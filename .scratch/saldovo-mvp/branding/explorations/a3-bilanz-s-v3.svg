@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Saldovo concept A3 — Bilanz-S</title>
+  <defs>
+    <mask id="gap-a3-bilanz-s-v3">
+      <rect width="256" height="256" fill="#fff"/>
+      <rect x="0" y="120.0" width="256" height="16.0" fill="#000"/>
+    </mask>
+  </defs>
+  <g mask="url(#gap-a3-bilanz-s-v3)">
+    <path d="M 170 66 C 118 66 78 54 78 96 C 78 122 116 106 128 128 C 140 150 178 134 178 160 C 178 202 138 190 86 190" fill="none" stroke="#111111" stroke-width="40" stroke-linecap="round"/>
+  </g>
+</svg>

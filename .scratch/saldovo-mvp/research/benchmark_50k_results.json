@@ -1,0 +1,225 @@
+{
+  "build_ms": 2378.5,
+  "n_tx": 50000,
+  "list_first_page": {
+    "median_ms": 0.163,
+    "p95_ms": 0.191,
+    "rows": 51
+  },
+  "list_offset_49950": {
+    "median_ms": 2.803,
+    "p95_ms": 3.273,
+    "rows": 50
+  },
+  "list_keyset_deep": {
+    "median_ms": 0.164,
+    "p95_ms": 0.196,
+    "rows": 50
+  },
+  "month_report": {
+    "median_ms": 0.496,
+    "p95_ms": 0.537,
+    "rows": 19
+  },
+  "month_report_account": {
+    "median_ms": 0.342,
+    "p95_ms": 0.374,
+    "rows": 19
+  },
+  "trend_12m": {
+    "median_ms": 7.932,
+    "p95_ms": 8.966,
+    "rows": 12
+  },
+  "balances_naive": {
+    "median_ms": 106.879,
+    "p95_ms": 136.115,
+    "rows": 5
+  },
+  "balances_correlated": {
+    "median_ms": 10.993,
+    "p95_ms": 18.682,
+    "rows": 5
+  },
+  "wealth_history_12m": {
+    "median_ms": 12.524,
+    "p95_ms": 18.0,
+    "rows": 12
+  },
+  "search_like_prefix": {
+    "median_ms": 3.035,
+    "p95_ms": 6.515,
+    "rows": 51
+  },
+  "search_like_contains": {
+    "median_ms": 0.754,
+    "p95_ms": 5.093,
+    "rows": 51
+  },
+  "search_like_contains_nomatch": {
+    "median_ms": 67.923,
+    "p95_ms": 83.823,
+    "rows": 0
+  },
+  "search_like_prefix_nomatch": {
+    "median_ms": 64.255,
+    "p95_ms": 90.244,
+    "rows": 0
+  },
+  "count_all": {
+    "median_ms": 4.334,
+    "p95_ms": 7.165,
+    "rows": 1
+  },
+  "plans": {
+    "list_first_page": [
+      "SCAN transactions USING INDEX idx_tx_date"
+    ],
+    "list_offset_49950": [
+      "SCAN transactions USING INDEX idx_tx_date"
+    ],
+    "list_keyset_deep": [
+      "SEARCH transactions USING INDEX idx_tx_date ((date,id)<(?,?))"
+    ],
+    "month_report": [
+      "SEARCH transactions USING INDEX idx_tx_type_date (type=? AND date>? AND date<?)",
+      "USE TEMP B-TREE FOR GROUP BY"
+    ],
+    "month_report_account": [
+      "SEARCH transactions USING INDEX idx_tx_account_date (account_id=? AND date>? AND date<?)",
+      "USE TEMP B-TREE FOR GROUP BY"
+    ],
+    "trend_12m": [
+      "SEARCH transactions USING INDEX idx_tx_type_date (type=? AND date>? AND date<?)",
+      "USE TEMP B-TREE FOR GROUP BY"
+    ],
+    "balances_naive": [
+      "MATERIALIZE deltas",
+      "COMPOUND QUERY",
+      "LEFT-MOST SUBQUERY",
+      "SCAN transactions USING INDEX idx_tx_account_cover",
+      "UNION ALL",
+      "SEARCH transactions USING INDEX idx_tx_type_date (type=?)",
+      "SCAN a USING INDEX sqlite_autoindex_accounts_1",
+      "SEARCH d USING AUTOMATIC COVERING INDEX (account_id=?) LEFT-JOIN"
+    ],
+    "balances_correlated": [
+      "SCAN a",
+      "CORRELATED SCALAR SUBQUERY 1",
+      "SEARCH t USING INDEX idx_tx_account_cover (account_id=?)",
+      "CORRELATED SCALAR SUBQUERY 2",
+      "SEARCH t USING INDEX idx_tx_target_cover (target_account_id=? AND type=?)"
+    ],
+    "wealth_history_12m": [
+      "CO-ROUTINE (subquery-4)",
+      "CO-ROUTINE monthly",
+      "SEARCH transactions USING INDEX idx_tx_type_date (type=? AND date>? AND date<?)",
+      "USE TEMP B-TREE FOR GROUP BY",
+      "SCAN monthly",
+      "USE TEMP B-TREE FOR ORDER BY",
+      "SCAN (subquery-4)",
+      "SCALAR SUBQUERY 2",
+      "SCAN accounts"
+    ],
+    "search_like_prefix": [
+      "SCAN transactions USING INDEX idx_tx_date"
+    ],
+    "search_like_contains": [
+      "SCAN transactions USING INDEX idx_tx_date"
+    ],
+    "search_like_contains_nomatch": [
+      "SCAN transactions USING INDEX idx_tx_date"
+    ],
+    "search_like_prefix_nomatch": [
+      "SCAN transactions USING INDEX idx_tx_date"
+    ],
+    "count_all": [
+      "SCAN transactions USING INDEX idx_tx_account_cover"
+    ],
+    "fts_prefix": [
+      "SCAN transactions_fts VIRTUAL TABLE INDEX 0:M2"
+    ],
+    "fts_word": [
+      "SCAN transactions_fts VIRTUAL TABLE INDEX 0:M2"
+    ],
+    "fts_phrase": [
+      "SCAN transactions_fts VIRTUAL TABLE INDEX 0:M2"
+    ],
+    "fts_join_list": [
+      "SCAN f VIRTUAL TABLE INDEX 0:M2",
+      "SEARCH t USING INTEGER PRIMARY KEY (rowid=?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "fts_nomatch": [
+      "SCAN transactions_fts VIRTUAL TABLE INDEX 0:M2"
+    ]
+  },
+  "db_size_mb_before_fts": 27.46,
+  "fts_prefix": {
+    "median_ms": 0.198,
+    "p95_ms": 0.236,
+    "rows": 51
+  },
+  "fts_word": {
+    "median_ms": 0.042,
+    "p95_ms": 0.053,
+    "rows": 51
+  },
+  "fts_phrase": {
+    "median_ms": 0.042,
+    "p95_ms": 0.05,
+    "rows": 51
+  },
+  "fts_join_list": {
+    "median_ms": 3.705,
+    "p95_ms": 4.313,
+    "rows": 51
+  },
+  "fts_nomatch": {
+    "median_ms": 0.017,
+    "p95_ms": 0.018,
+    "rows": 0
+  },
+  "db_size_mb_with_fts": 30.27,
+  "object_sizes_kb": {
+    "transactions": 8616.0,
+    "idx_tx_account_date": 3624.0,
+    "idx_tx_type_date": 3524.0,
+    "idx_tx_category_date": 3516.0,
+    "idx_tx_date": 3072.0,
+    "sqlite_autoindex_transactions_1": 2444.0,
+    "transactions_fts_data": 2200.0,
+    "idx_tx_account_cover": 1536.0,
+    "transactions_fts_docsize": 528.0,
+    "idx_tx_target_date": 300.0,
+    "idx_tx_target_cover": 136.0,
+    "sqlite_schema": 12.0,
+    "budgets": 12.0,
+    "transactions_fts_idx": 4.0,
+    "transactions_fts_config": 4.0,
+    "sqlite_autoindex_categories_1": 4.0,
+    "sqlite_autoindex_budgets_1": 4.0,
+    "sqlite_autoindex_accounts_1": 4.0,
+    "idx_budget_month": 4.0,
+    "idx_budget_cat_month": 4.0,
+    "categories": 4.0,
+    "accounts": 4.0
+  },
+  "single_insert": {
+    "median_ms": 0.128,
+    "p95_ms": 0.332
+  },
+  "batch_500_insert": 72.0,
+  "update_title": {
+    "median_ms": 0.048,
+    "p95_ms": 0.15
+  },
+  "soft_delete": {
+    "median_ms": 0.031,
+    "p95_ms": 0.077
+  },
+  "open_and_first_page": {
+    "median_ms": 0.49,
+    "p95_ms": 0.589
+  }
+}

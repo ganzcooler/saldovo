@@ -1,0 +1,1991 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saldovo · Monatsbericht · Ticket 13</title>
+<!--
+  PROTOTYP · Ticket 13 · Monatsbericht & automatische Vermögensprognose
+  Wegwerf-Artefakt, keine Produktionsimplementierung.
+
+  Frage: Wie ist der Monatsbericht aufgebaut, welche Kennzahlen zeigt er,
+  und wie wird die automatische Vermögensprognose ohne manuellen Input
+  verständlich? Ticket 06 legt Inhalt und Rechenregeln fest; dieses Artefakt
+  prüft drei Strukturen für dieselben Daten.
+
+  Drei Varianten, umschaltbar über die schwebende Leiste, ?variant=A|B|C
+  oder ←/→:
+    A · Erzählung   — Cashflow-Hero, Kategorien mit Vergleich, Budgets,
+                      Vermögen + Prognose, größte Einzelausgaben.
+    B · Cockpit     — Vermögen zuerst, KPI-Raster, Donut, kompakte Budgets.
+    C · Kontoauszug — Dokument-/Tabellenform, volle Monatsvergleiche,
+                      Prognose als Fußnote.
+
+  Demo: November 2026 (letzter abgeschlossener Monat), 12 Monate Historie.
+  Daten sind so gebaut, dass Cashflows, Kategorien, Budget-Ist und
+  Nettovermögen zusammenpassen. Die Prognose folgt Ticket 06:
+  Median der letzten 6 Cashflows bis einschließlich des gewählten Monats,
+  Anker = Nettovermögen am Monatsende, 12 Monate; unter 3 Monaten keine
+  Prognose, bei 3–5 Monaten vorläufig. Transfers und Saldenkorrekturen
+  zählen nicht in den Cashflow.
+
+  Gewählt am 2026-12-16: A · Erzählung (mit eigenem Einnahmen-Block und
+  Anhang „Größte Einzelausgaben“). B und C bleiben als Explorationsstand.
+-->
+<style>
+/* ============================================================
+   Bühne
+   ============================================================ */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background:
+    radial-gradient(1000px 620px at 50% -8%, #2A332D 0%, transparent 62%),
+    #0F1311;
+  color: #F3F5F2;
+  min-height: 100vh;
+  padding: 26px 28px 54px;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+input, textarea { border: 0; }
+svg.ic { width: 20px; height: 20px; flex: none; display: block; }
+:focus-visible { outline: 2px solid var(--focus, #9ED2B7); outline-offset: 2px; }
+
+.page-head {
+  max-width: 1210px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  color: #8E9992;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.brand b { color: #CFFA6E; font-weight: 700; }
+.brand i { width: 1px; height: 10px; background: #3A423C; }
+.page-head h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -.03em; }
+.page-head p { max-width: 640px; margin: 4px 0 0; color: #9AA49D; font-size: 12.5px; line-height: 1.55; }
+.head-note {
+  max-width: 320px;
+  padding: 10px 12px;
+  border: 1px solid #2A322D;
+  border-radius: 12px;
+  color: #A6AFA9;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.head-note b { color: #F3F5F2; font-weight: 600; }
+.head-note code { color: #CFFA6E; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+
+.workspace {
+  max-width: 1210px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 38px;
+}
+
+/* ============================================================
+   Telefon
+   ============================================================ */
+.phone-wrap { flex: 0 0 auto; position: sticky; top: 18px; align-self: flex-start; }
+.phone {
+  --fs: 1;
+  --t8: calc(8px * var(--fs));
+  --t9: calc(9px * var(--fs));
+  --t10: calc(10px * var(--fs));
+  --t11: calc(11px * var(--fs));
+  --t12: calc(12px * var(--fs));
+  --t13: calc(13px * var(--fs));
+  --t14: calc(14px * var(--fs));
+  --t16: calc(16px * var(--fs));
+  --t18: calc(18px * var(--fs));
+  --t20: calc(20px * var(--fs));
+  --t24: calc(24px * var(--fs));
+  --t28: calc(28px * var(--fs));
+  --t34: calc(34px * var(--fs));
+  --t40: calc(40px * var(--fs));
+  position: relative;
+  width: 390px;
+  height: min(844px, calc(100dvh - 330px));
+  min-height: 560px;
+  border-radius: 40px;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--t13);
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 0 0 10px #222722,
+    0 0 0 11px #3A423C,
+    0 44px 90px -30px rgba(0,0,0,.85);
+}
+.phone.t-light {
+  --bg: #F5F2EB;
+  --surface: #FFFFFF;
+  --surface-2: #ECE7DD;
+  --ink: #1C231F;
+  --muted: #68716B;
+  --faint: #8B938D;
+  --line: #E3DCCF;
+  --line-strong: #CFC5B4;
+  --primary: #1E5B45;
+  --on-primary: #FFFFFF;
+  --primary-soft: #DDEAE2;
+  --accent: #B4763B;
+  --accent-soft: #F1E4D3;
+  --positive: #1F6B4A;
+  --negative: #A23C2C;
+  --negative-soft: #F4DDD7;
+  --icon-bg: #EFEAE0;
+  --nav: #FFFCF7;
+  --snack-bg: #1C231F;
+  --snack-ink: #F5F2EB;
+  --snack-action: #B9E0CB;
+  --shadow: 0 2px 4px rgba(28,35,31,.04), 0 12px 30px rgba(28,35,31,.06);
+  --focus: #1E5B45;
+}
+.phone.t-dark {
+  --bg: #121614;
+  --surface: #1B211E;
+  --surface-2: #242B27;
+  --ink: #F1F4F1;
+  --muted: #A6AFA9;
+  --faint: #7F8982;
+  --line: #2D3530;
+  --line-strong: #3B453F;
+  --primary: #9ED2B7;
+  --on-primary: #102E22;
+  --primary-soft: #233A2E;
+  --accent: #D7A46E;
+  --accent-soft: #3A2D20;
+  --positive: #8FD2AC;
+  --negative: #F0A091;
+  --negative-soft: #3B2723;
+  --icon-bg: #252D28;
+  --nav: #171D1A;
+  --snack-bg: #E8EEE9;
+  --snack-ink: #131816;
+  --snack-action: #1E5B45;
+  --shadow: 0 2px 4px rgba(0,0,0,.2), 0 12px 30px rgba(0,0,0,.25);
+  --focus: #9ED2B7;
+}
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+.phone-hint {
+  margin: 16px 0 0;
+  text-align: center;
+  color: #7E8981;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+/* Statusleiste */
+.statusbar {
+  flex: none;
+  position: relative;
+  z-index: 4;
+  height: 30px;
+  padding: 9px 22px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  font-size: var(--t11);
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ink);
+}
+.sb-icons { display: flex; align-items: center; gap: 5px; opacity: .9; }
+.sb-signal { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.sb-signal i { display: block; width: 2.5px; background: currentColor; border-radius: 1px; }
+.sb-signal i:nth-child(1) { height: 3px; }
+.sb-signal i:nth-child(2) { height: 5px; }
+.sb-signal i:nth-child(3) { height: 7px; }
+.sb-signal i:nth-child(4) { height: 10px; }
+.sb-wifi { width: 14px; height: 14px; }
+.sb-batt { width: 18px; height: 9px; border: 1px solid currentColor; border-radius: 2.5px; padding: 1px; display: block; }
+.sb-batt i { display: block; height: 100%; width: 70%; background: currentColor; border-radius: 1px; }
+
+/* App-Kopf */
+.app-head {
+  flex: none;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.month-nav { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; }
+.icon-btn {
+  flex: none;
+  width: 30px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+.icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+.icon-btn:disabled { opacity: .25; cursor: default; }
+.icon-btn:disabled:hover { background: none; color: var(--muted); }
+.icon-btn svg { width: 18px; height: 18px; }
+.month-btn { flex: 1; min-width: 0; text-align: left; padding: 1px 4px; }
+.app-eyebrow {
+  display: block;
+  margin: 0;
+  font-size: var(--t8);
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.month-label {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--t20);
+  line-height: 1.08;
+  font-weight: 660;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.local-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--t8);
+  font-weight: 650;
+}
+.local-pill i { width: 5px; height: 5px; border-radius: 50%; background: var(--positive); }
+
+/* Scrollfläche */
+.report-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 16px 26px;
+  scrollbar-width: none;
+}
+.report-scroll::-webkit-scrollbar { display: none; }
+
+/* Dock */
+.dock {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+  align-items: end;
+  gap: 2px;
+  padding: 5px 6px 9px;
+  background: var(--nav);
+  border-top: 1px solid var(--line);
+}
+.dock-item {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 10px;
+  color: var(--faint);
+  font-size: var(--t8);
+  font-weight: 600;
+}
+.dock-item svg { width: 20px; height: 20px; }
+.dock-item.active { color: var(--primary); }
+.dock-item:hover { background: var(--surface-2); }
+.dock-fab { min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; color: var(--primary); font-size: var(--t8); font-weight: 650; }
+.dock-fab-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 5px 14px rgba(30,91,69,.28);
+  margin-top: -16px;
+  border: 3px solid var(--nav);
+}
+.dock-fab-circle svg { width: 22px; height: 22px; }
+
+/* ============================================================
+   Gemeinsame Bausteine
+   ============================================================ */
+.kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--t8);
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+.section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.section-head h2 { margin: 0; font-size: var(--t14); font-weight: 660; letter-spacing: -.015em; }
+.section-head p { margin: 2px 0 0; color: var(--muted); font-size: var(--t9); line-height: 1.35; }
+.link { color: var(--primary); font-size: var(--t9); font-weight: 700; white-space: nowrap; padding: 4px 0; }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 15px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--t8);
+  font-weight: 700;
+  letter-spacing: .03em;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.badge.new { background: var(--primary-soft); color: var(--primary); }
+.delta.pos { color: var(--positive); font-weight: 650; }
+.delta.neg { color: var(--negative); font-weight: 650; }
+.delta.zero { color: var(--muted); }
+.pos { color: var(--positive); }
+.neg { color: var(--negative); }
+.accent { color: var(--accent); }
+.flow { color: var(--primary); }
+.muted { color: var(--muted); }
+.faint { color: var(--faint); }
+.empty-note {
+  margin: 10px 0 2px;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: var(--t10);
+  line-height: 1.5;
+}
+.empty-note b { color: var(--ink); }
+.info-btn {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  background: var(--surface);
+}
+.info-btn:hover { color: var(--primary); border-color: var(--primary); }
+.info-btn svg { width: 14px; height: 14px; }
+
+/* ============================================================
+   A · Erzählung
+   ============================================================ */
+.a-body { display: flex; flex-direction: column; gap: 12px; }
+.a-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 16px;
+  border-radius: 18px;
+  background:
+    radial-gradient(260px 140px at 100% 0%, var(--primary-soft) 0%, transparent 72%),
+    var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.a-hero .hero-label { font-size: var(--t9); color: var(--muted); font-weight: 650; }
+.hero-amount {
+  margin: 3px 0 0;
+  font-size: var(--t40);
+  line-height: 1.02;
+  font-weight: 660;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+.hero-amount.neg { color: var(--negative); }
+.hero-amount.zero { color: var(--muted); }
+.hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 7px; color: var(--muted); font-size: var(--t9); }
+.hero-meta .pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+.a-cf { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line); }
+.a-cf-row { display: flex; align-items: baseline; gap: 8px; margin: 4px 0; font-size: var(--t11); }
+.a-cf-row span { flex: 1; color: var(--muted); }
+.a-cf-row b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.a-cf-row small { color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.a-section { padding: 14px; }
+.cat-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.cat-row:first-of-type { border-top: 0; }
+.cat-row:hover { background: var(--surface-2); }
+.cat-ic {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.cat-ic svg { width: 16px; height: 16px; }
+.cat-body { flex: 1; min-width: 0; }
+.cat-top { display: flex; align-items: baseline; gap: 8px; }
+.cat-top b { flex: 1; min-width: 0; font-size: var(--t11); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-amt { font-size: var(--t11); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cat-bar { position: relative; display: block; height: 4px; margin: 5px 0 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.cat-bar i { display: block; height: 100%; border-radius: 999px; }
+.cat-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.cat-sub span:last-child { text-align: right; }
+.cat-divider { display: flex; align-items: center; gap: 7px; margin: 9px 0 1px; color: var(--faint); font-size: var(--t8); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.cat-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.bud-row { display: block; width: 100%; padding: 8px 0; border-top: 1px solid var(--line); text-align: left; }
+.bud-row:first-of-type { border-top: 0; }
+.bud-top { display: flex; align-items: baseline; gap: 8px; font-size: var(--t10); }
+.bud-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bud-amt { color: var(--muted); font-size: var(--t9); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bud-bar { display: block; height: 5px; margin: 5px 0 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bud-bar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.bud-bar i.over { background: var(--accent); }
+.bud-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.bud-meta .prev { color: var(--faint); }
+.nw-amount { margin: 4px 0 0; font-size: var(--t28); line-height: 1.05; font-weight: 660; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.w-split { display: grid; grid-template-columns: 1fr 18px 1fr; align-items: end; gap: 6px; margin-top: 12px; padding: 9px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.w-split span { display: block; color: var(--muted); font-size: var(--t8); }
+.w-split b { display: block; margin-top: 1px; font-size: var(--t11); font-weight: 650; font-variant-numeric: tabular-nums; }
+.w-arrow { color: var(--faint); text-align: center; padding-bottom: 1px; }
+.w-recon { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; color: var(--muted); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.w-recon .total { color: var(--ink); font-weight: 650; }
+.chart-wrap { margin: 9px -3px 0; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: .8; }
+.chart .zero { stroke: var(--faint); stroke-width: .8; stroke-dasharray: 2 3; }
+.chart .area { fill: url(#areaGrad); }
+.chart .actual { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .forecast { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: round; }
+.chart .divider { stroke: var(--faint); stroke-width: .8; stroke-dasharray: 2 3; }
+.chart .dot { fill: var(--primary); }
+.chart .dot-fc { fill: var(--surface); stroke: var(--accent); stroke-width: 1.4; }
+.chart text { fill: var(--muted); font-size: 7.5px; font-family: inherit; font-variant-numeric: tabular-nums; }
+.chart .axis { fill: var(--faint); }
+.chart-empty { min-height: 108px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px dashed var(--line-strong); border-radius: 12px; color: var(--muted); font-size: var(--t9); text-align: center; padding: 10px; }
+.chart-empty b { color: var(--ink); font-size: var(--t16); font-variant-numeric: tabular-nums; }
+.chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 1px; color: var(--faint); font-size: var(--t8); }
+.chart-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.chart-legend i { display: block; width: 12px; height: 2px; border-radius: 2px; background: var(--primary); }
+.chart-legend i.dashed { background: none; border-top: 2px dashed var(--accent); height: 0; }
+.chart-legend .legend-end { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fc-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  padding: 8px 9px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  font-size: var(--t8);
+  line-height: 1.4;
+}
+.fc-note > div { flex: 1; min-width: 0; }
+.fc-note b { display: block; color: var(--ink); font-size: var(--t9); font-weight: 650; }
+.fc-note span { color: var(--muted); }
+.big-row { width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: var(--t10); text-align: left; }
+.big-row:first-of-type { border-top: 0; }
+.big-day { flex: none; width: 32px; color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.big-main { flex: 1; min-width: 0; }
+.big-main b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.big-main span { display: block; color: var(--faint); font-size: var(--t8); }
+.big-amt { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ============================================================
+   B · Cockpit
+   ============================================================ */
+.b-body { display: flex; flex-direction: column; gap: 10px; }
+.b-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 13px; box-shadow: var(--shadow); }
+.b-wealth {
+  background:
+    radial-gradient(260px 160px at 100% 0%, var(--primary-soft) 0%, transparent 74%),
+    var(--surface);
+}
+.b-wealth-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.b-nw { margin: 3px 0 0; font-size: var(--t34); line-height: 1.03; font-weight: 660; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.b-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 23px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--t8);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.b-chip.unavailable { background: var(--surface-2); color: var(--muted); }
+.b-chip svg { width: 12px; height: 12px; }
+.b-fc-note { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 6px 0 0; color: var(--faint); font-size: var(--t8); line-height: 1.4; }
+.b-fc-note button { color: var(--primary); font-weight: 700; white-space: nowrap; }
+.b-wmeta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 7px; padding-top: 8px; border-top: 1px solid var(--line); }
+.b-wmeta span { display: block; color: var(--faint); font-size: var(--t8); }
+.b-wmeta b { display: block; margin-top: 1px; font-size: var(--t10); font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.b-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.b-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px; box-shadow: var(--shadow); }
+.b-kpi span { display: block; color: var(--muted); font-size: var(--t8); font-weight: 650; }
+.b-kpi b { display: block; margin-top: 2px; font-size: var(--t18); line-height: 1.1; font-weight: 660; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.b-kpi small { display: block; margin-top: 2px; color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.b-donut-wrap { display: flex; justify-content: center; margin: 6px 0 4px; }
+.donut { width: 154px; height: 154px; overflow: visible; }
+.donut text { font-family: inherit; font-variant-numeric: tabular-nums; }
+.donut .d-amount { fill: var(--ink); font-size: 17px; font-weight: 660; letter-spacing: -.03em; }
+.donut .d-label { fill: var(--muted); font-size: 8px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.b-netlist { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-top: 5px; padding-top: 7px; border-top: 1px solid var(--line); }
+.b-netrow { display: flex; align-items: flex-start; gap: 5px; min-width: 0; font-size: var(--t9); line-height: 1.25; }
+.b-netrow i { flex: none; width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; }
+.b-netrow span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.b-netrow span small { display: block; color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-netrow b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.b-netdivider { grid-column: 1 / -1; margin: 3px 0 0; padding-top: 4px; border-top: 1px dashed var(--line); color: var(--faint); font-size: var(--t8); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.b-bud-row { display: block; width: 100%; padding: 7px 0; border-top: 1px solid var(--line); text-align: left; }
+.b-bud-row:first-of-type { border-top: 0; }
+.b-bud-top { display: flex; align-items: baseline; gap: 8px; font-size: var(--t9); }
+.b-bud-top span { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-bud-top b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.b-bud-top small { color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.b-bud-bar { display: block; height: 4px; margin: 5px 0 3px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.b-bud-bar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.b-bud-bar i.over { background: var(--accent); }
+.b-bud-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.b-big-row { width: 100%; display: flex; align-items: baseline; gap: 7px; padding: 6px 0; border-top: 1px solid var(--line); font-size: var(--t9); text-align: left; }
+.b-big-row:first-of-type { border-top: 0; }
+.b-big-row .day { flex: none; width: 30px; color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.b-big-row .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-big-row .name small { display: block; color: var(--faint); font-size: var(--t8); }
+.b-big-row b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ============================================================
+   C · Kontoauszug
+   ============================================================ */
+.c-body { margin: -2px -2px 0; padding: 3px 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); }
+.c-masthead { padding: 8px 0 12px; border-bottom: 2px solid var(--ink); }
+.c-overline { margin: 0; color: var(--muted); font-size: var(--t8); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.c-masthead h1 { margin: 3px 0 0; font-size: var(--t28); line-height: 1.02; font-weight: 660; letter-spacing: -.04em; }
+.c-masthead p { margin: 4px 0 0; color: var(--muted); font-size: var(--t9); }
+.c-sec { padding: 13px 0 12px; border-bottom: 1px solid var(--line); }
+.c-sec:last-of-type { border-bottom: 0; }
+.c-sec-head { display: flex; align-items: baseline; gap: 7px; margin-bottom: 6px; }
+.c-num { color: var(--faint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--t8); }
+.c-sec-head h2 { margin: 0; font-size: var(--t10); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.c-sec-head p { margin: 0 0 0 auto; color: var(--faint); font-size: var(--t8); text-align: right; }
+.c-table { width: 100%; border-collapse: collapse; font-size: var(--t9); font-variant-numeric: tabular-nums; }
+.c-table th { padding: 0 0 4px; color: var(--faint); font-size: var(--t8); font-weight: 600; text-align: right; white-space: nowrap; }
+.c-table th:first-child { text-align: left; }
+.c-table td { padding: 5px 0; border-top: 1px solid var(--line); vertical-align: baseline; }
+.c-table td:first-child { padding-right: 6px; }
+.c-table td.num, .c-table th.num { text-align: right; white-space: nowrap; padding-left: 4px; }
+.c-table tr.total td { border-top: 1px solid var(--ink); font-weight: 650; }
+.c-table tr.divider td { padding: 4px 0 2px; border-top: 1px dashed var(--line-strong); color: var(--faint); font-size: var(--t8); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.c-table .cat-cell { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.c-table .cat-cell i { flex: none; width: 5px; height: 5px; border-radius: 50%; margin-top: 4px; }
+.c-table .cat-cell span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-table .cat-cell small { display: block; color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.c-kpi-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); font-size: var(--t9); }
+.c-kpi-row span { color: var(--muted); }
+.c-kpi-row b { font-size: var(--t13); font-weight: 650; font-variant-numeric: tabular-nums; }
+.c-kpi-row small { color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.c-wrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: var(--t9); font-variant-numeric: tabular-nums; }
+.c-wrow span { color: var(--muted); }
+.c-wrow b { font-weight: 600; white-space: nowrap; }
+.c-wrow.total { margin-top: 3px; padding-top: 6px; border-top: 1px solid var(--ink); }
+.c-wrow.total span { color: var(--ink); font-weight: 650; }
+.c-wrow.total b { font-weight: 700; }
+.c-wrow.delta { margin-top: 2px; }
+.c-wrow.delta span { color: var(--ink); font-weight: 600; }
+.c-footnote { margin: 8px 0 0; color: var(--faint); font-size: var(--t8); line-height: 1.45; }
+.c-footnote b { color: var(--muted); }
+.c-footnote button { display: inline-flex; align-items: center; gap: 3px; color: var(--primary); font-weight: 700; }
+.c-footnote button svg { width: 11px; height: 11px; }
+.c-appendix { padding-top: 11px; }
+.c-big-row { display: flex; align-items: baseline; gap: 7px; padding: 4px 0; border-top: 1px solid var(--line); font-size: var(--t9); }
+.c-big-row:first-of-type { border-top: 0; }
+.c-big-row .day { flex: none; width: 30px; color: var(--faint); font-size: var(--t8); font-variant-numeric: tabular-nums; }
+.c-big-row .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-big-row .name small { color: var(--faint); font-size: var(--t8); }
+.c-big-row b { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ============================================================
+   Sheets, Toast
+   ============================================================ */
+.sheet-backdrop { position: absolute; inset: 0; z-index: 20; background: rgba(10,14,12,.48); backdrop-filter: blur(1.5px); }
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 21;
+  max-height: 82%;
+  overflow-y: auto;
+  padding: 10px 18px 24px;
+  border-radius: 22px 22px 0 0;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 -18px 40px rgba(0,0,0,.24);
+}
+.sheet-handle { width: 34px; height: 4px; margin: 0 auto 12px; border-radius: 99px; background: var(--line-strong); }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sheet-head h2 { margin: 2px 0 0; font-size: var(--t20); line-height: 1.1; font-weight: 660; letter-spacing: -.025em; }
+.sheet-close { flex: none; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); background: var(--surface-2); }
+.sheet-intro { margin: 9px 0 0; color: var(--muted); font-size: var(--t10); line-height: 1.5; }
+.sheet-sub { margin: 12px 0 6px; color: var(--faint); font-size: var(--t8); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 12px; }
+.month-cell { min-height: 44px; padding: 5px 4px; border: 1px solid var(--line); border-radius: 10px; text-align: left; }
+.month-cell b { display: block; font-size: var(--t10); font-weight: 600; }
+.month-cell span { display: block; color: var(--faint); font-size: var(--t8); }
+.month-cell.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.month-cell.active span { color: var(--primary); }
+.month-cell:disabled { opacity: .3; cursor: default; }
+.month-cell.live { border-style: dashed; }
+.forecast-list { margin: 7px 0 0; }
+.forecast-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); font-size: var(--t9); font-variant-numeric: tabular-nums; }
+.forecast-row span { color: var(--muted); }
+.forecast-row b { font-weight: 600; }
+.forecast-method { margin: 10px 0 0; padding: 10px; border-radius: 11px; background: var(--surface-2); font-size: var(--t9); line-height: 1.5; color: var(--muted); }
+.forecast-method b { color: var(--ink); }
+.forecast-status { display: inline-flex; align-items: center; gap: 5px; margin-top: 9px; padding: 3px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: var(--t8); font-weight: 700; }
+.forecast-status.warn { background: var(--accent-soft); color: var(--accent); }
+.forecast-status.off { background: var(--surface-2); color: var(--muted); }
+.toast {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 74px;
+  z-index: 30;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--snack-bg);
+  color: var(--snack-ink);
+  font-size: var(--t9);
+  line-height: 1.35;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.toast.show { opacity: 1; transform: none; }
+
+/* ============================================================
+   Prüf-Labor
+   ============================================================ */
+.lab {
+  flex: 0 0 304px;
+  width: 304px;
+  position: sticky;
+  top: 18px;
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  padding: 17px;
+  border: 1px solid #2A322D;
+  border-radius: 18px;
+  background: #151A17;
+  color: #EDF2EE;
+  box-shadow: 0 24px 50px -30px rgba(0,0,0,.7);
+}
+.lab::-webkit-scrollbar { display: none; }
+.lab-kicker { margin: 0 0 3px; font-size: 9px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; color: #7E8B83; }
+.lab h2 { margin: 0 0 4px; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+.lab-chosen { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 999px; background: #2A362F; color: #CFFA6E; font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; vertical-align: 3px; }
+.lab-intro { margin: 0 0 15px; color: #96A199; font-size: 10.5px; line-height: 1.55; }
+.lab-group { padding: 13px 0; border-top: 1px solid #262E29; }
+.lab-group:first-of-type { border-top: 0; padding-top: 0; }
+.lab-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.lab-label b { font-size: 11.5px; font-weight: 650; color: #EDF2EE; }
+.lab-label span { font-size: 8.5px; color: #7E8B83; }
+.lab-desc { margin: 7px 0 0; color: #8D9991; font-size: 9.5px; line-height: 1.45; }
+.lab-order { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.lab-order li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid #2A342D; border-radius: 7px; background: #0F1411; color: #AEB9B1; font-size: 8.5px; }
+.lab-order li b { color: #CFFA6E; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lab-seg { display: flex; gap: 2px; padding: 3px; background: #0F1411; border: 1px solid #29322C; border-radius: 10px; }
+.lab-seg button { flex: 1; min-height: 30px; padding: 0 5px; border-radius: 7px; color: #8D9991; font-size: 9.5px; font-weight: 650; white-space: nowrap; }
+.lab-seg button.active { background: #2A362F; color: #EAF4ED; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.lab-seg button:hover:not(.active) { color: #D6E0D9; }
+.lab-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.lab-grid2 button { min-height: 32px; padding: 0 8px; border: 1px solid #29322C; border-radius: 8px; background: #0F1411; color: #8D9991; font-size: 9.5px; font-weight: 650; white-space: nowrap; }
+.lab-grid2 button.active { background: #2A362F; color: #EAF4ED; border-color: #3B4A41; }
+.lab-grid2 button:hover:not(.active) { color: #D6E0D9; }
+.lab-grid2 button.wide { grid-column: span 2; }
+.lab-grid2 button.off { opacity: .45; text-decoration: line-through; }
+.lab-note { margin: 0; padding: 10px 11px; border: 1px dashed #334038; border-radius: 10px; color: #8D9991; font-size: 9px; line-height: 1.5; }
+.lab-note b { color: #C4D0C8; font-weight: 650; }
+.lab-reset { width: 100%; min-height: 34px; margin-top: 13px; border: 1px solid #334038; border-radius: 9px; color: #B8C4BC; font-size: 10px; font-weight: 650; }
+.lab-reset:hover { background: #1B241F; color: #EDF2EE; }
+
+/* ============================================================
+   Proto-Leiste
+   ============================================================ */
+.proto-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 100;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border: 1px solid #3A463E;
+  border-radius: 999px;
+  background: #171D19;
+  color: #EDF2EE;
+  box-shadow: 0 14px 34px rgba(0,0,0,.5);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.proto-tag { padding: 0 7px; color: #CFFA6E; font-size: 8px; font-weight: 800; letter-spacing: .14em; }
+.proto-bar button { min-width: 30px; min-height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #C9D3CC; }
+.proto-bar button:hover { background: #2A362F; color: #fff; }
+.proto-current { min-width: 98px !important; border-radius: 999px !important; padding: 0 12px; background: #2A362F; font-weight: 650; }
+.proto-sep { width: 1px; height: 16px; margin: 0 3px; background: #334038; }
+.proto-hint { padding-right: 6px; color: #7E8B83; font-size: 9px; }
+
+@media (max-width: 1040px) {
+  .workspace { flex-direction: column; align-items: center; }
+  .phone-wrap { position: static; }
+  .lab { position: static; width: min(100%, 760px); max-height: none; }
+  .lab-inner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+}
+@media (max-width: 720px) {
+  body { padding: 12px 10px 48px; }
+  .page-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .head-note { max-width: none; }
+  .phone { width: min(390px, calc(100vw - 20px)); height: calc(100dvh - 128px); min-height: 520px; border-radius: 28px; }
+  .lab { width: calc(100% - 4px); padding: 14px; }
+  .proto-hint, .proto-sep { display: none; }
+  .proto-current { min-width: 86px !important; }
+}
+@media (max-height: 700px) and (min-width: 721px) {
+  .phone { height: calc(100dvh - 120px); min-height: 520px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <div>
+    <div class="brand"><b>Saldovo</b><i></i>Prototyp · Ticket 13</div>
+    <h1>Monatsbericht: der abgeschlossene Monat</h1>
+    <p>Drei Explorationsrichtungen für dieselben November-Daten – und daraus gewählt <b>A · Erzählung</b>: Cashflow-Hero, alle Kategorien mit eigenem Einnahmen-Block, Budgets, Vermögen mit 12-Monats-Trend und Prognose, größte Einzelausgaben. B · Cockpit und C · Kontoauszug bleiben als Vergleich im Artefakt.</p>
+  </div>
+  <div class="head-note">
+    <b>Gewählt:</b> A · Erzählung (2026-12-16).<br>
+    <b>Demo:</b> November 2026, letzter abgeschlossener Monat · 12 Monate Historie · EUR · Reload setzt zurück.<br>
+    Variante: <code>←</code> / <code>→</code> oder <code>?variant=A|B|C</code>. Links: <code>?month=2026-11&amp;scenario=provisional&amp;theme=dark</code>.
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="phone-wrap">
+    <div class="phone t-light" id="phone">
+      <div class="screen" id="screen"></div>
+    </div>
+    <p class="phone-hint">390 × 844-Referenz · D-Tokens aus Ticket 08 · statische Demo-Daten</p>
+  </div>
+  <aside class="lab" id="lab" aria-label="Prototyp-Steuerung"></aside>
+</div>
+
+<div class="proto-bar" role="group" aria-label="Prototyp-Variante wechseln">
+  <span class="proto-tag">PROTOTYP</span>
+  <button data-proto="prev" aria-label="Vorherige Variante" title="Vorherige Variante (←)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <button class="proto-current" id="protoCurrent" data-proto="next" aria-label="Nächste Variante" title="Nächste Variante (→)">A · Erzählung</button>
+  <button data-proto="next" aria-label="Nächste Variante" title="Nächste Variante (→)">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+  </button>
+  <span class="proto-sep"></span>
+  <span class="proto-hint">← → wechseln</span>
+</div>
+
+<script>
+/* ============================================================
+   Daten (statisch, nur für den Prototyp)
+   ============================================================ */
+const CATS = {
+  wohnen:       { name: "Wohnen",         icon: "home",   color: "#8A6E4B", dark: "#C7A97A" },
+  lebensmittel: { name: "Lebensmittel",   icon: "cart",   color: "#3B7A57", dark: "#7FBF9B" },
+  mobilitaet:   { name: "Mobilität",      icon: "car",    color: "#4B6E8C", dark: "#86AECC" },
+  shopping:     { name: "Shopping",       icon: "bag",    color: "#A05B6E", dark: "#D09AAA" },
+  freizeit:     { name: "Freizeit",       icon: "coffee", color: "#7A5B8C", dark: "#B8A0CC" },
+  gesundheit:   { name: "Gesundheit",     icon: "heart",  color: "#B5543E", dark: "#E39A87" },
+  abos:         { name: "Abos",           icon: "repeat", color: "#6B6E8A", dark: "#A3A6C9" },
+  reisen:       { name: "Reisen",         icon: "bag",    color: "#B07A3B", dark: "#D9A76A" },
+  bildung:      { name: "Bildung",        icon: "book",   color: "#4B7A72", dark: "#8FC0B8" },
+  haustier:     { name: "Haustier",       icon: "paw",    color: "#6B7A4B", dark: "#A9C08A" },
+  sonstiges:    { name: "Sonstiges",      icon: "gift",   color: "#6B6B6B", dark: "#A9A9A9" },
+  ohne:         { name: "Ohne Kategorie", icon: "tag",    color: "#8B938D", dark: "#A6AFA9" },
+  gehalt:       { name: "Gehalt",         icon: "salary", color: "#3B7A57", dark: "#7FBF9B" },
+};
+const CAT_ARCHIVED = { haustier: "2026-10" };
+
+const DE_MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const DE_SHORT = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+
+const MONTHS = [
+  { key: "2025-12", label: "Dezember 2025", short: "Dez 25", income: 418000, expenses: 392000, corrections: 0 },
+  { key: "2026-01", label: "Januar 2026",   short: "Jan 26", income: 418000, expenses: 381000, corrections: 0 },
+  { key: "2026-02", label: "Februar 2026",  short: "Feb 26", income: 418000, expenses: 365000, corrections: 0 },
+  { key: "2026-03", label: "März 2026",     short: "Mär 26", income: 430000, expenses: 387000, corrections: 0 },
+  { key: "2026-04", label: "April 2026",    short: "Apr 26", income: 418000, expenses: 371000, corrections: 0 },
+  { key: "2026-05", label: "Mai 2026",      short: "Mai 26", income: 418000, expenses: 378000, corrections: 0 },
+  { key: "2026-06", label: "Juni 2026",     short: "Jun 26", income: 418000, expenses: 376000, corrections: 0 },
+  { key: "2026-07", label: "Juli 2026",     short: "Jul 26", income: 418000, expenses: 387000, corrections: 0 },
+  { key: "2026-08", label: "August 2026",   short: "Aug 26", income: 418000, expenses: 442000, corrections: 0 },
+  {
+    key: "2026-09", label: "September 2026", short: "Sep 26", income: 438000, expenses: 400000, corrections: 30000,
+    cats: { wohnen: 115000, lebensmittel: 54000, mobilitaet: 21000, shopping: 31000, freizeit: 22000, gesundheit: 9600, abos: 5990, reisen: 52000, bildung: 12900, haustier: 4200, sonstiges: 72310 },
+    catIncome: { gehalt: 438000 }
+  },
+  {
+    key: "2026-10", label: "Oktober 2026", short: "Okt 26", income: 418000, expenses: 369000, corrections: 0,
+    cats: { wohnen: 115000, lebensmittel: 51240, mobilitaet: 18820, shopping: 23600, freizeit: 31000, gesundheit: 14200, abos: 4990, reisen: 45800, bildung: 12900, haustier: 3850, sonstiges: 41000, ohne: 6600 },
+    catIncome: { gehalt: 418000 }
+  },
+  {
+    key: "2026-11", label: "November 2026", short: "Nov 26", income: 431250, expenses: 354025, corrections: 0,
+    cats: { wohnen: 115000, lebensmittel: 48635, mobilitaet: 29280, shopping: 46390, freizeit: 26450, gesundheit: 8400, abos: 5990, reisen: 34000, bildung: 12900, sonstiges: 22000, ohne: 4980 },
+    catIncome: { gehalt: 420000, gesundheit: 11250 }
+  },
+];
+
+const BUDGETS = [
+  { cat: "wohnen",       versions: [{ effective: "2025-12", amount: 120000 }] },
+  { cat: "lebensmittel", versions: [{ effective: "2025-12", amount: 42000 }, { effective: "2026-03", amount: 45000 }] },
+  { cat: "mobilitaet",   versions: [{ effective: "2026-06", amount: 25000 }] },
+  { cat: "shopping",     versions: [{ effective: "2026-02", amount: 20000 }] },
+  { cat: "freizeit",     versions: [{ effective: "2026-09", amount: 18000 }] },
+  { cat: "gesundheit",   versions: [{ effective: "2026-01", amount: 10000 }] },
+  { cat: "abos",         versions: [{ effective: "2026-11", amount: 6000 }] },
+  { cat: "haustier",     versions: [{ effective: "2025-12", amount: 8000 }] },
+];
+
+const BIG_EXPENSES = {
+  "2026-11": [
+    { day: "05.11.", title: "Miete",           cat: "wohnen",       amount: 115000 },
+    { day: "18.11.", title: "Reiseanzahlung",  cat: "reisen",       amount: 34000 },
+    { day: "03.11.", title: "Winterjacke",     cat: "shopping",     amount: 18990 },
+    { day: "09.11.", title: "REWE",            cat: "lebensmittel", amount: 12845 },
+    { day: "21.11.", title: "Konzertkarten",   cat: "freizeit",     amount: 11800 },
+  ],
+  "2026-10": [
+    { day: "05.10.", title: "Miete",           cat: "wohnen",       amount: 115000 },
+    { day: "14.10.", title: "Reise",           cat: "reisen",       amount: 45800 },
+    { day: "22.10.", title: "Möbel",           cat: "shopping",     amount: 18900 },
+    { day: "10.10.", title: "Wocheneinkauf",   cat: "lebensmittel", amount: 14320 },
+    { day: "07.10.", title: "Arztrechnung",    cat: "gesundheit",   amount: 14200 },
+  ],
+};
+
+const BASE_NET_WORTH = 1996817; // Nettovermögen vor Dezember 2025, in Cent
+
+/* ============================================================
+   Icons
+   ============================================================ */
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+  chart: '<path d="M3 20h18"/><path d="M6 16v-6M11 16V5M16 16v-8M21 16V7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  chevronLeft: '<path d="M15 18l-6-6 6-6"/>',
+  chevronRight: '<path d="M9 18l6-6-6-6"/>',
+  chevronDown: '<path d="M6 9l6 6 6-6"/>',
+  bank: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
+  wallet: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v16H6.5A2.5 2.5 0 0 1 4 17.5Z"/><path d="M4 7h16"/><path d="M16 12h4v4h-4a2 2 0 0 1 0-4Z"/>',
+  card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M6 15h4"/>',
+  piggy: '<path d="M4 13c0-3.3 3.6-6 8-6s8 2.7 8 6v3.5a2.5 2.5 0 0 1-2.5 2.5H15l-.6 2h-3l-.6-2H7.5A3.5 3.5 0 0 1 4 15.5Z"/><path d="M20 11h2M8 7 6 4M9.5 13h.01"/>',
+  cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2l2.6 12.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H6"/>',
+  coffee: '<path d="M4 8h13v6a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6Z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M7 2v3M11 2v3M15 2v3"/>',
+  car: '<path d="M3 16v-3l2-5h14l2 5v3"/><path d="M5 16h14"/><circle cx="7.5" cy="18.5" r="1.6"/><circle cx="16.5" cy="18.5" r="1.6"/><path d="M5 13h14"/>',
+  heart: '<path d="M12 20s-8-4.7-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.3-8 10-8 10Z"/>',
+  bag: '<path d="M5 8h14l-1 13H6Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  gift: '<rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 9v12"/><path d="M12 9C10 9 7.5 8.5 7.5 6.5A2.5 2.5 0 0 1 12 5a2.5 2.5 0 0 1 4.5 1.5C16.5 8.5 14 9 12 9Z"/>',
+  salary: '<path d="M12 2v20"/><path d="M17 5.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  repeat: '<path d="M17 2.5 21 6l-4 3.5"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 21.5 3 18l4-3.5"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  book: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5Z"/><path d="M4 17h16"/><path d="M8 6h8M8 10h6"/>',
+  paw: '<circle cx="7" cy="9" r="2"/><circle cx="12" cy="6.5" r="2"/><circle cx="17" cy="9" r="2"/><path d="M12 11c3 0 5 2.2 5 4.6 0 2.1-1.7 3.4-3.5 3.4-.8 0-1.1-.3-1.5-.3s-.7.3-1.5.3C8.7 19 7 17.7 7 15.6 7 13.2 9 11 12 11Z"/>',
+  tag: '<path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  arrowUpRight: '<path d="M7 17 17 7M8 7h9v9"/>',
+  arrowDownLeft: '<path d="M17 7 7 17M16 17H7V8"/>',
+  swap: '<path d="M3 8h15l-3-3M21 16H6l3 3"/>',
+};
+
+function icon(name, cls = "") {
+  return '<svg class="ic ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || "") + "</svg>";
+}
+
+/* ============================================================
+   Zustand & Helfer
+   ============================================================ */
+const VARIANTS = {
+  A: {
+    id: "A",
+    name: "Erzählung",
+    brief: "Der Monat wird von oben nach unten erzählt: Cashflow-Hero, alle Kategorien mit Vormonatsvergleich, Budgets, dann Vermögen mit 12-Monats-Trend und Prognose. Größte Einzelausgaben als Schlusspunkt.",
+    order: ["Cashflow", "Kategorien", "Budgets", "Vermögen + Prognose", "Größte Ausgaben"],
+    tradeoff: "Gewählt am 16.12.2026. Am besten lesbar und nah an der Startseite; die längste Seite. Die Prognose steht im Kontext des Vermögens, nicht als eigene Karte.",
+  },
+  B: {
+    id: "B",
+    name: "Cockpit",
+    brief: "Das Vermögen führt: großer Chart mit Prognose, darunter ein KPI-Raster, Kategorien als Donut mit Netto-Liste, kompakte Budgets. Dichter und stärker auf einen Blick.",
+    order: ["Vermögen + Prognose", "KPIs", "Kategorien (Donut)", "Budgets", "Größte Ausgaben"],
+    tradeoff: "Der Vermögensverlauf ist sofort da; der Monatsfluss wird zum Raster. Donut zeigt Brutto-Ausgaben, die Liste darunter Netto.",
+  },
+  C: {
+    id: "C",
+    name: "Kontoauszug",
+    brief: "Dokumentform statt Karten: Monatsvergleich als Tabellen, alle Kategorien in einer Zeile pro Kategorie, Budgets als Statement, Vermögen als Rechnung plus Chart. Prognose als Fußnote.",
+    order: ["Cashflow", "Kategorien", "Budgets", "Vermögen", "Anhang: Größte Ausgaben"],
+    tradeoff: "Sehr vergleichbar und ruhig; kleinere Typografie und weniger Narrativ. Die Prognose ist bewusst sekundär.",
+  },
+};
+
+const SCENARIOS = {
+  normal:      { label: "Normal",             desc: "November 2026, 12 Monate Historie. Prognose aus 6 Monaten verfügbar." },
+  first:       { label: "Erster Monat",       desc: "Nur November: kein Vormonatsvergleich, 1 Monat Historie, keine Prognose." },
+  provisional: { label: "Wenig Historie",     desc: "Juli–November: Prognose verfügbar, aber als vorläufig markiert." },
+  "no-budgets":{ label: "Ohne Budgets",       desc: "Die Budgetsektion entfällt vollständig; alles andere bleibt." },
+  negative:    { label: "Negatives Vermögen", desc: "Verbindlichkeiten überwiegen; das Nettovermögen und der Chart liegen unter 0." },
+  corrections: { label: "Saldenkorrektur",    desc: "+350 € Korrektur im November: Vermögensdelta ≠ Cashflow, beides wird getrennt gezeigt." },
+  empty:       { label: "Leerer Monat",       desc: "Keine Buchungen im November; Budgets und Vermögensstand bleiben sichtbar." },
+};
+
+const params = new URLSearchParams(location.search);
+const startVariant = ["A", "B", "C"].includes((params.get("variant") || "A").toUpperCase())
+  ? (params.get("variant") || "A").toUpperCase()
+  : "A";
+const startScenario = SCENARIOS[params.get("scenario")] ? params.get("scenario") : "normal";
+const startTheme = params.get("theme") === "dark" ? "dark" : "light";
+const startScale = [1, 1.12, 1.24].includes(Number(params.get("scale"))) ? Number(params.get("scale")) : 1;
+const paramMonth = MONTHS.findIndex(m => m.key === params.get("month"));
+
+const state = {
+  variant: startVariant,
+  scenario: startScenario,
+  monthIndex: paramMonth >= 0 ? paramMonth : MONTHS.length - 1,
+  theme: startTheme,
+  scale: startScale,
+  sections: { categories: true, budgets: true, wealth: true, big: true },
+  sheet: null,
+};
+
+function historyStart() {
+  if (state.scenario === "first") return MONTHS.length - 1;
+  if (state.scenario === "provisional") return MONTHS.length - 5;
+  return 0;
+}
+function clampMonth() {
+  const start = historyStart();
+  if (state.monthIndex < start) state.monthIndex = start;
+  if (state.monthIndex >= MONTHS.length) state.monthIndex = MONTHS.length - 1;
+}
+clampMonth();
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+function fmt(cents) {
+  return (Math.abs(cents) / 100).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function eur(cents) {
+  return (cents < 0 ? "−" : "") + fmt(cents) + " €";
+}
+function signedEur(cents) {
+  return (cents > 0 ? "+" : cents < 0 ? "−" : "") + fmt(cents) + " €";
+}
+function expenseEur(cents) {
+  return (cents > 0 ? "−" : "") + fmt(cents) + " €";
+}
+function amountNoEuro(cents) {
+  return (cents < 0 ? "−" : "") + fmt(cents);
+}
+function signedAmountNoEuro(cents) {
+  return (cents > 0 ? "+" : cents < 0 ? "−" : "") + fmt(cents);
+}
+function pctText(value, digits = 1) {
+  return (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toFixed(digits).replace(".", ",") + " %";
+}
+function pctOne(value) {
+  return (value < 0 ? "−" : "") + Math.abs(value).toFixed(1).replace(".", ",") + " %";
+}
+function pctInt(value) {
+  return (value < 0 ? "−" : "") + Math.abs(value) + " %";
+}
+function comparePct(curr, prev) {
+  if (!prev) return curr ? "neu" : "0 %";
+  const d = ((curr - prev) / Math.abs(prev)) * 100;
+  if (Math.abs(d) < 0.05) return "0 %";
+  return (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1).replace(".", ",") + " %";
+}
+function deltaClass(n) { return n > 0 ? "pos" : n < 0 ? "neg" : "zero"; }
+function catColor(key) {
+  const c = CATS[key] || CATS.sonstiges;
+  return state.theme === "dark" ? c.dark : c.color;
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+}
+function monthShort(key) {
+  const [y, m] = key.split("-").map(Number);
+  return DE_SHORT[m - 1] + " " + String(y).slice(2);
+}
+function monthLabel(key) {
+  const found = MONTHS.find(m => m.key === key);
+  if (found) return found.label;
+  const [y, m] = key.split("-").map(Number);
+  return DE_MONTHS[m - 1] + " " + y;
+}
+function addMonths(key, n) {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+function compactEur(cents) {
+  const v = cents / 100;
+  const abs = Math.abs(v);
+  if (abs >= 10000) {
+    const digits = abs < 100000 ? 1 : 0;
+    return (v < 0 ? "−" : "") + (abs / 1000).toFixed(digits).replace(".", ",") + "k €";
+  }
+  return (v < 0 ? "−" : "") + Math.round(abs).toLocaleString("de-DE") + " €";
+}
+
+/* ============================================================
+   Abgeleitete Monatsdaten
+   ============================================================ */
+function genCats(expenseTotal, key) {
+  const beforeArchive = key < "2026-10";
+  const weights = [
+    ["wohnen", 30], ["lebensmittel", 15], ["mobilitaet", 8], ["shopping", 9],
+    ["freizeit", 9], ["gesundheit", 4], ["abos", 2], ["reisen", 8],
+    ["bildung", 3], ["sonstiges", 10], ["ohne", 2],
+  ];
+  if (beforeArchive) weights.push(["haustier", 1]);
+  const sum = weights.reduce((s, w) => s + w[1], 0);
+  const out = {};
+  let used = 0;
+  weights.forEach(([cat, w], i) => {
+    if (i === weights.length - 1) {
+      out[cat] = (out[cat] || 0) + (expenseTotal - used);
+    } else {
+      const v = Math.round(expenseTotal * w / sum);
+      out[cat] = (out[cat] || 0) + v;
+      used += v;
+    }
+  });
+  return out;
+}
+
+function monthData(index) {
+  const base = MONTHS[index];
+  if (!base) return null;
+  let income = base.income;
+  let expenses = base.expenses;
+  let corrections = base.corrections || 0;
+  let cats = base.cats ? { ...base.cats } : genCats(base.expenses, base.key);
+  let catIncome = base.catIncome ? { ...base.catIncome } : { gehalt: base.income };
+
+  if (state.scenario === "empty" && index === state.monthIndex) {
+    income = 0;
+    expenses = 0;
+    corrections = 0;
+    cats = {};
+    catIncome = {};
+  }
+  if (state.scenario === "corrections" && base.key === "2026-11") {
+    corrections += 35000;
+  }
+  return { ...base, income, expenses, corrections, cats, catIncome };
+}
+
+function currentData() { return monthData(state.monthIndex); }
+function hasPrevMonth() { return state.monthIndex - 1 >= historyStart(); }
+function prevData() { return hasPrevMonth() ? monthData(state.monthIndex - 1) : null; }
+function catNet(data, cat) {
+  if (!data) return null;
+  const out = (data.cats && data.cats[cat]) || 0;
+  const inc = (data.catIncome && data.catIncome[cat]) || 0;
+  return out - inc;
+}
+function isBlankMonth(data) { return data.income === 0 && data.expenses === 0; }
+
+function wealthAt(index) {
+  let value = BASE_NET_WORTH;
+  for (let i = 0; i <= index; i++) {
+    const m = monthData(i);
+    value += (m.income - m.expenses) + m.corrections;
+  }
+  if (state.scenario === "negative") value -= 3000000;
+  return value;
+}
+function wealthStart() {
+  return state.monthIndex > 0 ? wealthAt(state.monthIndex - 1) : BASE_NET_WORTH;
+}
+function wealthEnd() { return wealthAt(state.monthIndex); }
+
+function forecastInfo() {
+  const idx = state.monthIndex;
+  const start = historyStart();
+  const from = Math.max(start, idx - 5);
+  const months = [];
+  for (let i = from; i <= idx; i++) {
+    const d = monthData(i);
+    months.push({ index: i, label: MONTHS[i].short, cashflow: d.income - d.expenses });
+  }
+  const anchor = wealthEnd();
+  if (months.length < 3) {
+    return { available: false, provisional: false, count: months.length, months, anchor, median: 0, points: [] };
+  }
+  const vals = months.map(x => x.cashflow).sort((a, b) => a - b);
+  const mid = Math.floor(vals.length / 2);
+  const median = vals.length % 2 ? vals[mid] : Math.round((vals[mid - 1] + vals[mid]) / 2);
+  const points = [];
+  for (let n = 1; n <= 12; n++) points.push({ n, value: anchor + median * n });
+  return { available: true, provisional: months.length < 6, count: months.length, months, anchor, median, points };
+}
+
+function savingsRate(data) {
+  return data.income > 0 ? (data.income - data.expenses) / data.income * 100 : null;
+}
+
+function categoryRows(data, prev) {
+  if (!data) return [];
+  const keys = new Set([...Object.keys(data.cats || {}), ...Object.keys(data.catIncome || {})]);
+  const rows = [];
+  keys.forEach(key => {
+    const expenses = (data.cats && data.cats[key]) || 0;
+    const income = (data.catIncome && data.catIncome[key]) || 0;
+    if (expenses === 0 && income === 0) return;
+    const prevNet = prev ? catNet(prev, key) : null;
+    const prevHas = !!prev && ((prev.cats && prev.cats[key]) || 0) + ((prev.catIncome && prev.catIncome[key]) || 0) > 0;
+    rows.push({ key, expenses, income, net: expenses - income, prevNet, prevHas, prevExists: !!prev });
+  });
+  return rows.sort((a, b) => (b.net - a.net) || CATS[a.key].name.localeCompare(CATS[b.key].name, "de"));
+}
+
+function budgetRows(data, prev) {
+  if (!data) return [];
+  if (state.scenario === "no-budgets") return [];
+  const rows = [];
+  BUDGETS.forEach(def => {
+    const versions = def.versions.filter(v => v.effective <= data.key);
+    if (!versions.length) return;
+    const version = versions[versions.length - 1];
+    const actual = catNet(data, def.cat) || 0;
+    const previous = prev ? catNet(prev, def.cat) : null;
+    const rawPct = (actual * 100) / version.amount;
+    const percent = (rawPct < 0 ? -1 : 1) * Math.round(Math.abs(rawPct));
+    rows.push({
+      cat: def.cat,
+      amount: version.amount,
+      actual,
+      previous,
+      percent,
+      remaining: version.amount - actual,
+      over: actual > version.amount,
+      newInMonth: version.effective === data.key,
+      archived: !!CAT_ARCHIVED[def.cat],
+      effective: version.effective,
+    });
+  });
+  return rows.sort((a, b) => (b.actual - a.actual) || CATS[a.cat].name.localeCompare(CATS[b.cat].name, "de"));
+}
+
+function bigExpenses(data) {
+  if (!data || isBlankMonth(data)) return [];
+  if (BIG_EXPENSES[data.key]) return BIG_EXPENSES[data.key];
+  const shares = { wohnen: .95, lebensmittel: .32, mobilitaet: .38, shopping: .42, freizeit: .4, gesundheit: .55, abos: .5, reisen: .78, bildung: .7, haustier: .5, sonstiges: .35, ohne: .4 };
+  const titles = { wohnen: "Miete", lebensmittel: "Wocheneinkauf", mobilitaet: "Tankstelle", shopping: "Online-Bestellung", freizeit: "Konzertkarten", gesundheit: "Arztrechnung", abos: "Jahresabo", reisen: "Reise", bildung: "Kurs", haustier: "Tierarzt", sonstiges: "Sonstiges", ohne: "Ohne Kategorie" };
+  return Object.keys(data.cats || {})
+    .filter(k => data.cats[k] > 0)
+    .sort((a, b) => data.cats[b] - data.cats[a])
+    .slice(0, 4)
+    .map((k, i) => ({
+      day: String(3 + i * 5).padStart(2, "0") + "." + data.key.slice(5, 7) + ".",
+      title: titles[k] || CATS[k].name,
+      cat: k,
+      amount: Math.round(data.cats[k] * (shares[k] || .4)),
+    }))
+    .sort((a, b) => b.amount - a.amount);
+}
+
+/* ============================================================
+   Chart & Donut
+   ============================================================ */
+function wealthChart(opts = {}) {
+  const compact = !!opts.compact;
+  const W = 340;
+  const H = compact ? 132 : 168;
+  const idx = state.monthIndex;
+  const startIdx = Math.max(historyStart(), idx - 11);
+  const actual = [];
+  for (let i = startIdx; i <= idx; i++) actual.push({ key: MONTHS[i].key, value: wealthAt(i) });
+  const f = forecastInfo();
+  const future = f.available ? f.points : [];
+  const all = [...actual, ...future];
+
+  if (all.length < 2) {
+    return '<div class="chart-empty"><b>' + eur(actual[0].value) + '</b><span>Erster Monat · noch kein Verlauf</span><span>Die Prognose startet ab 3 abgeschlossenen Monaten.</span></div>';
+  }
+
+  const padL = compact ? 30 : 36;
+  const padR = 7;
+  const padT = 12;
+  const padB = compact ? 14 : 20;
+  const vals = all.map(p => p.value);
+  let minV = Math.min(...vals);
+  let maxV = Math.max(...vals);
+  if (maxV - minV < 100000) {
+    const mid = (minV + maxV) / 2;
+    minV = mid - 50000;
+    maxV = mid + 50000;
+  }
+  const span = maxV - minV;
+  let lo = minV - span * .09;
+  let hi = maxV + span * .09;
+  if (minV < 0 && maxV > 0) {
+    lo = Math.min(lo, -span * .02);
+    hi = Math.max(hi, span * .02);
+  }
+
+  const n = all.length;
+  const x = i => padL + (i / (n - 1)) * (W - padL - padR);
+  const y = v => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+
+  const actualPath = actual.map((p, i) => (i ? "L " : "M ") + x(i).toFixed(1) + " " + y(p.value).toFixed(1)).join(" ");
+  const areaPath = actual.length > 1
+    ? actualPath + " L " + x(actual.length - 1).toFixed(1) + " " + y(lo).toFixed(1) + " L " + x(0).toFixed(1) + " " + y(lo).toFixed(1) + " Z"
+    : "";
+
+  const forecastStart = actual.length - 1;
+  const fcPts = f.available ? [{ value: f.anchor }, ...f.points] : [];
+  const forecastPath = fcPts.map((p, j) => (j ? "L " : "M ") + x(forecastStart + j).toFixed(1) + " " + y(p.value).toFixed(1)).join(" ");
+
+  const gridVals = [maxV, (maxV + minV) / 2, minV];
+  const grid = gridVals.map(v => '<line class="grid" x1="' + padL + '" y1="' + y(v).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y(v).toFixed(1) + '"></line><text class="axis" x="' + (padL - 3) + '" y="' + (y(v) + 2.3).toFixed(1) + '" text-anchor="end">' + compactEur(v) + '</text>').join("");
+
+  const zeroLine = lo < 0 && hi > 0
+    ? '<line class="zero" x1="' + padL + '" y1="' + y(0).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y(0).toFixed(1) + '"></line>'
+    : "";
+
+  const labels = [];
+  labels.push({ i: 0, text: monthShort(actual[0].key), anchor: "start" });
+  if (actual.length > 1) labels.push({ i: actual.length - 1, text: monthShort(MONTHS[idx].key), anchor: "middle" });
+  if (future.length) labels.push({ i: n - 1, text: monthShort(addMonths(MONTHS[idx].key, 12)), anchor: "end" });
+  const seen = new Set();
+  const xLabels = labels.filter(l => {
+    if (seen.has(l.text)) return false;
+    seen.add(l.text);
+    return true;
+  }).map(l => '<text class="axis" x="' + x(l.i).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="' + l.anchor + '">' + l.text + '</text>').join("");
+
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Nettovermögen: Verlauf der letzten Monate und Prognose">' +
+    '<defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (state.theme === "dark" ? "#9ED2B7" : "#1E5B45") + '" stop-opacity=".18"></stop><stop offset="1" stop-color="' + (state.theme === "dark" ? "#9ED2B7" : "#1E5B45") + '" stop-opacity="0"></stop></linearGradient></defs>' +
+    grid + zeroLine +
+    (areaPath ? '<path class="area" d="' + areaPath + '"></path>' : "") +
+    '<path class="actual" d="' + actualPath + '"></path>' +
+    (f.available ? '<line class="divider" x1="' + x(forecastStart).toFixed(1) + '" y1="' + padT + '" x2="' + x(forecastStart).toFixed(1) + '" y2="' + (H - padB) + '"></line><path class="forecast" d="' + forecastPath + '"></path>' : "") +
+    '<circle class="dot" cx="' + x(actual.length - 1).toFixed(1) + '" cy="' + y(actual[actual.length - 1].value).toFixed(1) + '" r="2.8"></circle>' +
+    (f.available ? '<circle class="dot-fc" cx="' + x(n - 1).toFixed(1) + '" cy="' + y(f.points[11].value).toFixed(1) + '" r="2.4"></circle>' : "") +
+    xLabels +
+    '</svg>';
+}
+
+function donutChart(data) {
+  const rows = Object.keys(data.cats || {})
+    .filter(k => data.cats[k] > 0)
+    .map(k => ({ key: k, value: data.cats[k] }))
+    .sort((a, b) => b.value - a.value);
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  if (!total) {
+    return '<svg class="donut" viewBox="0 0 160 160" role="img" aria-label="Keine Ausgaben im Monat"><circle cx="80" cy="80" r="54" fill="none" stroke="var(--surface-2)" stroke-width="18"></circle><text class="d-amount" x="80" y="78" text-anchor="middle">0,00 €</text><text class="d-label" x="80" y="92" text-anchor="middle">Ausgaben</text></svg>';
+  }
+  const r = 54;
+  const C = 2 * Math.PI * r;
+  let offset = 0;
+  const segs = rows.map(row => {
+    const len = row.value / total * C;
+    const seg = '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="' + catColor(row.key) + '" stroke-width="18" stroke-dasharray="' + Math.max(0.5, len - 1).toFixed(2) + ' ' + (C - Math.max(0.5, len - 1)).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 80 80)"></circle>';
+    offset += len;
+    return seg;
+  }).join("");
+  return '<svg class="donut" viewBox="0 0 160 160" role="img" aria-label="Ausgaben nach Kategorie">' +
+    '<circle cx="80" cy="80" r="' + r + '" fill="none" stroke="var(--surface-2)" stroke-width="18"></circle>' +
+    segs +
+    '<text class="d-amount" x="80" y="78" text-anchor="middle">' + fmt(total) + ' €</text>' +
+    '<text class="d-label" x="80" y="92" text-anchor="middle">Ausgaben</text>' +
+    '</svg>';
+}
+
+/* ============================================================
+   Shell
+   ============================================================ */
+function statusbar() {
+  return '<div class="statusbar"><span>9:41</span><span class="sb-icons"><span class="sb-signal"><i></i><i></i><i></i><i></i></span>' +
+    '<svg class="sb-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9a15 15 0 0 1 18 0"/><path d="M6.5 12.5a10 10 0 0 1 11 0"/><path d="M10 16a5 5 0 0 1 4 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></svg>' +
+    '<span class="sb-batt"><i></i></span></span></div>';
+}
+
+function appHeader() {
+  const m = MONTHS[state.monthIndex];
+  const canPrev = state.monthIndex > historyStart();
+  const canNext = state.monthIndex < MONTHS.length - 1;
+  return '<header class="app-head">' +
+    '<div class="month-nav">' +
+    '<button class="icon-btn" data-action="month-prev" aria-label="Vorheriger Monat"' + (canPrev ? "" : " disabled") + '>' + icon("chevronLeft") + '</button>' +
+    '<button class="month-btn" data-action="pick-month" aria-label="Monat wählen">' +
+    '<span class="app-eyebrow">Monatsbericht · abgeschlossen</span>' +
+    '<span class="month-label">' + m.label + '</span>' +
+    '</button>' +
+    '<button class="icon-btn" data-action="month-next" aria-label="Nächster Monat"' + (canNext ? "" : " disabled") + '>' + icon("chevronRight") + '</button>' +
+    '</div>' +
+    '<span class="local-pill"><i></i>lokal</span>' +
+    '</header>';
+}
+
+function dock() {
+  const item = (label, ic, action, value) => '<button class="dock-item" data-action="' + action + '"' + (value ? ' data-value="' + value + '"' : '') + '>' + icon(ic) + '<span>' + label + '</span></button>';
+  return '<nav class="dock" aria-label="Hauptnavigation">' +
+    item("Start", "home", "toast", "") +
+    item("Buchungen", "list", "toast", "") +
+    '<button class="dock-fab" data-action="toast" aria-label="Buchung erfassen">' + '<span class="dock-fab-circle">' + icon("plus") + '</span><span>Erfassen</span></button>' +
+    '<button class="dock-item active" aria-current="page" data-action="noop">' + icon("chart") + '<span>Auswertungen</span></button>' +
+    item("Mehr", "more", "toast", "") +
+    '</nav>';
+}
+
+function sectionHead(title, sub, right = "") {
+  return '<div class="section-head"><div><h2>' + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : "") + '</div>' + right + '</div>';
+}
+
+/* ============================================================
+   Variante A · Erzählung
+   ============================================================ */
+function aHero(data) {
+  const flow = data.income - data.expenses;
+  const rate = savingsRate(data);
+  const prev = prevData();
+  const prevFlow = prev ? prev.income - prev.expenses : null;
+  const prevRate = prev ? savingsRate(prev) : null;
+  const blank = isBlankMonth(data);
+  const compare = prev && !blank ? comparePct(flow, prevFlow) : null;
+  const cmpIncome = blank ? "—" : (prev ? comparePct(data.income, prev.income) : "—");
+  const cmpExpenses = blank ? "—" : (prev ? comparePct(data.expenses, prev.expenses) : "—");
+  const cmpFlow = blank ? "—" : (prev ? comparePct(flow, prevFlow) : "—");
+  const rateDelta = rate !== null && prevRate !== null
+    ? (rate - prevRate >= 0 ? "+" : "−") + Math.abs(rate - prevRate).toFixed(1).replace(".", ",") + " Pp."
+    : null;
+  return '<section class="a-hero">' +
+    '<p class="hero-label">Cashflow · ' + data.label + '</p>' +
+    '<p class="hero-amount ' + (blank ? "zero" : flow < 0 ? "neg" : "flow") + '">' + (blank ? "0,00 €" : signedEur(flow)) + '</p>' +
+    '<div class="hero-meta">' +
+    '<span class="pill">' + (rate !== null ? pctOne(rate) + ' Sparquote' : 'Sparquote —') + (rateDelta ? ' · ' + rateDelta : '') + '</span>' +
+    (compare ? '<span>' + compare + ' vs. ' + prev.label.split(" ")[0] + '</span>' : '<span>' + (blank ? "Keine Buchungen im Monat" : "Kein Vormonat") + '</span>') +
+    '</div>' +
+    '<div class="a-cf">' +
+    '<div class="a-cf-row"><span>Einnahmen</span><b class="' + (data.income > 0 ? "pos" : "") + '">' + signedEur(data.income) + '</b><small>' + cmpIncome + '</small></div>' +
+    '<div class="a-cf-row"><span>Ausgaben</span><b>' + expenseEur(data.expenses) + '</b><small>' + cmpExpenses + '</small></div>' +
+    '<div class="a-cf-row"><span>Cashflow</span><b class="' + (flow > 0 ? "flow" : flow < 0 ? "neg" : "") + '">' + signedEur(flow) + '</b><small>' + cmpFlow + '</small></div>' +
+    '</div>' +
+    '</section>';
+}
+
+function catAmount(net) {
+  return net < 0 ? "−" + fmt(net) + " €" : fmt(net) + " €";
+}
+
+function aCategoryRow(row, maxNet) {
+  const c = CATS[row.key];
+  const width = row.net > 0 ? Math.max(1.5, row.net / maxNet * 100) : 0;
+  const prevText = row.prevHas ? "Okt. " + catAmount(row.prevNet) : (row.prevExists ? "Okt. —" : "—");
+  const diff = row.prevHas && row.prevNet > 0 && row.net > 0 ? " · " + comparePct(row.net, row.prevNet) : "";
+  const split = row.income > 0
+    ? (row.expenses > 0 ? fmt(row.expenses) + " € Ausgaben · " + fmt(row.income) + " € Einnahmen" : fmt(row.income) + " € Einnahmen")
+    : "";
+  return '<button class="cat-row" data-action="toast" data-toast="Gefilterte Buchungsliste folgt in Ticket 14">' +
+    '<span class="cat-ic" style="background:' + hexA(catColor(row.key), .12) + ';color:' + catColor(row.key) + '">' + icon(c.icon) + '</span>' +
+    '<span class="cat-body">' +
+    '<span class="cat-top"><b>' + c.name + '</b><span class="cat-amt ' + (row.net < 0 ? "pos" : "") + '">' + catAmount(row.net) + '</span></span>' +
+    '<span class="cat-bar"><i style="width:' + width.toFixed(1) + '%;background:' + catColor(row.key) + '"></i></span>' +
+    '<span class="cat-sub"><span>' + prevText + diff + '</span>' + (split ? '<span>' + split + '</span>' : '') + '</span>' +
+    '</span></button>';
+}
+
+function aCategories(data, prev) {
+  const rows = categoryRows(data, prev);
+  const sub = "Netto · Ausgaben − Einnahmen" + (prev ? " · Vergleich " + prev.label.split(" ")[0] : " · kein Vormonat");
+  if (!rows.length) {
+    return '<section class="card a-section">' + sectionHead("Kategorien", sub) +
+      '<div class="empty-note"><b>Keine Kategorien mit Aktivität.</b> Im gewählten Monat gibt es keine Ausgaben oder Einnahmen.</div></section>';
+  }
+  const maxNet = Math.max(...rows.filter(r => r.net > 0).map(r => r.net), 1);
+  let inIncome = false;
+  const body = rows.map(row => {
+    let divider = "";
+    if (row.net < 0 && !inIncome) {
+      divider = '<p class="cat-divider"><span>Einnahmen</span></p>';
+      inIncome = true;
+    }
+    return divider + aCategoryRow(row, maxNet);
+  }).join("");
+  return '<section class="card a-section">' + sectionHead("Kategorien", sub) + body + '</section>';
+}
+
+function aBudgetRow(row) {
+  const c = CATS[row.cat];
+  const width = row.actual > 0 ? Math.max(0, Math.min(100, Math.abs(row.percent))) : 0;
+  const archived = row.archived ? ' <span class="badge">Archiviert</span>' : "";
+  const fresh = row.newInMonth ? ' <span class="badge new">neu</span>' : "";
+  return '<button type="button" class="bud-row" data-action="toast" data-toast="Gefilterte Buchungsliste folgt in Ticket 14">' +
+    '<span class="bud-top"><span class="bud-name">' + c.name + archived + fresh + '</span><span class="bud-amt">' + amountNoEuro(row.actual) + ' / ' + fmt(row.amount) + ' €</span></span>' +
+    '<span class="bud-bar"><i class="' + (row.over ? "over" : "") + '" style="width:' + width.toFixed(0) + '%"></i></span>' +
+    '<span class="bud-meta"><span>' + pctInt(row.percent) + ' · ' + (row.remaining >= 0 ? fmt(row.remaining) + ' € übrig' : fmt(-row.remaining) + ' € über') + '</span><span class="prev">Vormonat ' + (row.previous !== null ? amountNoEuro(row.previous) + ' €' : "—") + '</span></span>' +
+    '</button>';
+}
+
+function aBudgets(data, prev) {
+  const rows = budgetRows(data, prev);
+  if (!rows.length) return "";
+  return '<section class="card a-section">' + sectionHead("Budgets", "Gültig im " + data.label + " · Vergleich: Ist im Vormonat") + rows.map(aBudgetRow).join("") + '</section>';
+}
+
+function forecastNote(f) {
+  const text = f.available
+    ? (f.provisional ? "Vorläufig · " + fmt(f.median) + " €/Monat aus " + f.count + " Monaten · 12 Monate fortgeschrieben" : "Median der letzten " + f.count + " Monate: " + signedEur(f.median) + "/Monat · 12 Monate fortgeschrieben")
+    : "Noch keine Prognose · " + f.count + " von mindestens 3 abgeschlossenen Monaten";
+  return '<div class="fc-note"><div><b>Prognose' + (f.provisional ? " · vorläufig" : "") + '</b><span>' + text + '</span></div><button class="info-btn" data-action="forecast" aria-label="Prognose-Methode">' + icon("info") + '</button></div>';
+}
+
+function aWealth(data) {
+  const start = wealthStart();
+  const end = wealthEnd();
+  const delta = end - start;
+  const f = forecastInfo();
+  return '<section class="card a-section">' +
+    sectionHead("Vermögen", "Nettovermögen · Ende " + data.label, '<button class="info-btn" data-action="forecast" aria-label="Prognose-Methode">' + icon("info") + '</button>') +
+    '<p class="nw-amount">' + eur(end) + '</p>' +
+    '<p class="delta ' + deltaClass(delta) + '">' + signedEur(delta) + ' im Monat</p>' +
+    '<div class="w-split"><div><span>Anfang</span><b>' + eur(start) + '</b></div><div class="w-arrow">→</div><div><span>Ende</span><b>' + eur(end) + '</b></div></div>' +
+    (data.corrections ? '<div class="w-recon"><span>Cashflow ' + signedEur(data.income - data.expenses) + '</span><span>Saldenkorrekturen ' + signedEur(data.corrections) + '</span><span class="total">= ' + signedEur(delta) + '</span></div>' : '') +
+    '<div class="chart-wrap">' + wealthChart({ width: 342, height: 168 }) + '</div>' +
+    '<div class="chart-legend"><span><i></i>Verlauf</span>' + (f.available ? '<span><i class="dashed"></i>Prognose</span>' : "") + '<span class="legend-end">' + (f.available ? monthShort(addMonths(data.key, 12)) + ": " + eur(f.points[11].value) : "—") + '</span></div>' +
+    forecastNote(f) +
+    '</section>';
+}
+
+function aBig(data) {
+  const rows = bigExpenses(data);
+  if (!rows.length) {
+    return '<section class="card a-section">' + sectionHead("Größte Ausgaben", "Einzelbuchungen im Monat") +
+      '<div class="empty-note"><b>Keine Einzelbuchungen.</b> Der Monat enthält keine Ausgaben.</div></section>';
+  }
+  return '<section class="card a-section">' + sectionHead("Größte Ausgaben", "Einzelbuchungen · " + data.label) +
+    rows.slice(0, 5).map(r => '<button class="big-row" data-action="toast" data-toast="Buchungsdetail folgt in Ticket 14">' +
+      '<span class="big-day">' + r.day + '</span>' +
+      '<span class="big-main"><b>' + r.title + '</b><span>' + CATS[r.cat].name + '</span></span>' +
+      '<span class="big-amt">' + expenseEur(r.amount) + '</span></button>').join("") +
+    '</section>';
+}
+
+function variantA(data, prev) {
+  return '<div class="a-body">' + aHero(data) +
+    (state.sections.categories ? aCategories(data, prev) : "") +
+    (state.sections.budgets ? aBudgets(data, prev) : "") +
+    (state.sections.wealth ? aWealth(data) : "") +
+    (state.sections.big ? aBig(data) : "") +
+    '</div>';
+}
+
+/* ============================================================
+   Variante B · Cockpit
+   ============================================================ */
+function bWealth(data) {
+  const start = wealthStart();
+  const end = wealthEnd();
+  const delta = end - start;
+  const f = forecastInfo();
+  const forecastEnd = f.available ? eur(f.points[11].value) : "—";
+  const note = f.available
+    ? (f.provisional ? "Prognose vorläufig · " + f.count + " von 6 Monaten" : "Prognose aus " + f.count + " Monaten · " + signedEur(f.median) + "/Monat")
+    : "Noch keine Prognose · " + f.count + " von mindestens 3 Monaten";
+  return '<section class="b-card b-wealth">' +
+    '<div class="b-wealth-top"><div><p class="kicker">Nettovermögen · Ende ' + data.label + '</p><p class="b-nw">' + eur(end) + '</p><p class="delta ' + deltaClass(delta) + '">' + signedEur(delta) + ' im Monat</p></div>' +
+    '<button class="b-chip ' + (f.available ? "" : "unavailable") + '" data-action="forecast" aria-label="Prognose-Methode">' + (f.available ? "+" + fmt(f.median) + " €/M" : "keine Prognose") + icon("info") + '</button></div>' +
+    '<div class="chart-wrap">' + wealthChart({ width: 330, height: 132, compact: true }) + '</div>' +
+    '<div class="b-wmeta"><div><span>Anfang</span><b>' + eur(start) + '</b></div><div><span>Ende</span><b>' + eur(end) + '</b></div><div><span>' + (f.available ? monthShort(addMonths(data.key, 12)) : "Prognose") + '</span><b>' + forecastEnd + '</b></div></div>' +
+    '<p class="b-fc-note"><span>' + note + '</span><button data-action="forecast">Methode</button></p>' +
+    (data.corrections ? '<div class="w-recon"><span>Cashflow ' + signedEur(data.income - data.expenses) + '</span><span>Saldenkorrekturen ' + signedEur(data.corrections) + '</span><span class="total">= ' + signedEur(delta) + '</span></div>' : '') +
+    '</section>';
+}
+
+function bKpis(data, prev) {
+  const flow = data.income - data.expenses;
+  const rate = savingsRate(data);
+  const prevFlow = prev ? prev.income - prev.expenses : null;
+  const prevRate = prev ? savingsRate(prev) : null;
+  const blank = isBlankMonth(data);
+  const rateDelta = rate !== null && prevRate !== null ? (rate - prevRate >= 0 ? "+" : "−") + Math.abs(rate - prevRate).toFixed(1).replace(".", ",") + " Pp." : "—";
+  const sub = (curr, prevValue) => blank ? "keine Buchungen" : (prev ? comparePct(curr, prevValue) + " vs. " + prev.label.split(" ")[0] : "kein Vormonat");
+  return '<div class="b-kpis">' +
+    '<div class="b-kpi"><span>Einnahmen</span><b class="pos">' + signedEur(data.income) + '</b><small>' + sub(data.income, prev ? prev.income : 0) + '</small></div>' +
+    '<div class="b-kpi"><span>Ausgaben</span><b>' + expenseEur(data.expenses) + '</b><small>' + sub(data.expenses, prev ? prev.expenses : 0) + '</small></div>' +
+    '<div class="b-kpi"><span>Cashflow</span><b class="flow">' + signedEur(flow) + '</b><small>' + sub(flow, prevFlow) + '</small></div>' +
+    '<div class="b-kpi"><span>Sparquote</span><b>' + (rate !== null ? pctOne(rate) : "—") + '</b><small>' + rateDelta + '</small></div>' +
+    '</div>';
+}
+
+function bNetRow(row) {
+  const prevText = row.prevHas ? "Okt. " + catAmount(row.prevNet) : (row.prevExists ? "Okt. —" : "—");
+  return '<div class="b-netrow"><i style="background:' + catColor(row.key) + '"></i><span>' + CATS[row.key].name + '<small>' + prevText + '</small></span><b class="' + (row.net < 0 ? "pos" : "") + '">' + catAmount(row.net) + '</b></div>';
+}
+
+function bCategories(data, prev) {
+  const rows = categoryRows(data, prev);
+  const firstNegative = rows.findIndex(r => r.net < 0);
+  const body = rows.length
+    ? rows.map((r, i) => (i === firstNegative ? '<p class="b-netdivider">Einnahmen</p>' : "") + bNetRow(r)).join("")
+    : '<div class="empty-note" style="grid-column:1/-1"><b>Keine Kategorien mit Aktivität.</b></div>';
+  return '<section class="b-card">' +
+    sectionHead("Kategorien", "Donut: Brutto-Ausgaben · Liste: Netto" + (prev ? " · Vergleich Vormonat" : "")) +
+    '<div class="b-donut-wrap">' + donutChart(data) + '</div>' +
+    '<div class="b-netlist">' + body + '</div>' +
+    '</section>';
+}
+
+function bBudgetRow(row) {
+  const c = CATS[row.cat];
+  const width = row.actual > 0 ? Math.max(0, Math.min(100, Math.abs(row.percent))) : 0;
+  return '<button type="button" class="b-bud-row" data-action="toast" data-toast="Gefilterte Buchungsliste folgt in Ticket 14">' +
+    '<span class="b-bud-top"><span>' + c.name + (row.archived ? ' <span class="badge">Archiviert</span>' : "") + (row.newInMonth ? ' <span class="badge new">neu</span>' : "") + '</span><b>' + amountNoEuro(row.actual) + '</b><small>/ ' + fmt(row.amount) + ' €</small></span>' +
+    '<span class="b-bud-bar"><i class="' + (row.over ? "over" : "") + '" style="width:' + width.toFixed(0) + '%"></i></span>' +
+    '<span class="b-bud-meta"><span>' + pctInt(row.percent) + ' · ' + (row.remaining >= 0 ? fmt(row.remaining) + ' € übrig' : fmt(-row.remaining) + ' € über') + '</span><span>Vormonat ' + (row.previous !== null ? amountNoEuro(row.previous) + ' €' : "—") + '</span></span>' +
+    '</button>';
+}
+
+function bBudgets(data, prev) {
+  const rows = budgetRows(data, prev);
+  if (!rows.length) return "";
+  return '<section class="b-card">' + sectionHead("Budgets", "Gültig im " + data.label + " · neutral, kein Rollover") + rows.map(bBudgetRow).join("") + '</section>';
+}
+
+function bBig(data) {
+  const rows = bigExpenses(data);
+  if (!rows.length) return "";
+  return '<section class="b-card">' + sectionHead("Größte Ausgaben", "Einzelbuchungen", '<button class="link" data-action="toast" data-toast="Buchungsliste folgt in Ticket 14">Alle</button>') +
+    rows.slice(0, 4).map(r => '<button class="b-big-row" data-action="toast" data-toast="Buchungsdetail folgt in Ticket 14">' +
+      '<span class="day">' + r.day + '</span><span class="name">' + r.title + '<small>' + CATS[r.cat].name + '</small></span><b>' + expenseEur(r.amount) + '</b></button>').join("") +
+    '</section>';
+}
+
+function variantB(data, prev) {
+  return '<div class="b-body">' +
+    (state.sections.wealth ? bWealth(data) : "") +
+    bKpis(data, prev) +
+    (state.sections.categories ? bCategories(data, prev) : "") +
+    (state.sections.budgets ? bBudgets(data, prev) : "") +
+    (state.sections.big ? bBig(data) : "") +
+    '</div>';
+}
+
+/* ============================================================
+   Variante C · Kontoauszug
+   ============================================================ */
+function cCashflow(data, prev) {
+  const flow = data.income - data.expenses;
+  const rate = savingsRate(data);
+  const prevFlow = prev ? prev.income - prev.expenses : null;
+  const prevRate = prev ? savingsRate(prev) : null;
+  const blank = isBlankMonth(data);
+  const prevShort = prev ? prev.label.split(" ")[0].slice(0, 3) : "—";
+  const diffPp = rate !== null && prevRate !== null ? (rate - prevRate >= 0 ? "+" : "−") + Math.abs(rate - prevRate).toFixed(1).replace(".", ",") + " Pp." : "—";
+  const dIncome = blank ? "—" : (prev ? comparePct(data.income, prev.income) : "—");
+  const dExpenses = blank ? "—" : (prev ? comparePct(data.expenses, prev.expenses) : "—");
+  const dFlow = blank ? "—" : (prev ? comparePct(flow, prevFlow) : "—");
+  return '<section class="c-sec">' +
+    '<div class="c-sec-head"><span class="c-num">01</span><h2>Cashflow</h2><p>Voller Monat</p></div>' +
+    '<table class="c-table"><thead><tr><th></th><th class="num">Nov</th><th class="num">' + prevShort + '</th><th class="num">Δ</th></tr></thead><tbody>' +
+    '<tr><td>Einnahmen</td><td class="num pos">' + signedAmountNoEuro(data.income) + '</td><td class="num muted">' + (prev ? signedAmountNoEuro(prev.income) : "—") + '</td><td class="num">' + dIncome + '</td></tr>' +
+    '<tr><td>Ausgaben</td><td class="num">' + expenseEur(data.expenses).replace(" €", "") + '</td><td class="num muted">' + (prev ? expenseEur(prev.expenses).replace(" €", "") : "—") + '</td><td class="num">' + dExpenses + '</td></tr>' +
+    '<tr class="total"><td>Cashflow</td><td class="num ' + (flow >= 0 ? "pos" : "neg") + '">' + signedAmountNoEuro(flow) + '</td><td class="num muted">' + (prev ? signedAmountNoEuro(prevFlow) : "—") + '</td><td class="num">' + dFlow + '</td></tr>' +
+    '</tbody></table>' +
+    '<div class="c-kpi-row"><span>Sparquote</span><b>' + (rate !== null ? pctOne(rate) : "—") + '</b><small>' + diffPp + '</small></div>' +
+    '</section>';
+}
+
+function cCategories(data, prev) {
+  const rows = categoryRows(data, prev);
+  const prevShort = prev ? prev.label.split(" ")[0].slice(0, 3) : "—";
+  let firstNegative = rows.findIndex(r => r.net < 0);
+  const body = rows.length ? rows.map((r, i) => {
+    const divider = i === firstNegative ? '<tr class="divider"><td colspan="4">Einnahmen</td></tr>' : "";
+    return divider + '<tr><td><span class="cat-cell"><i style="background:' + catColor(r.key) + '"></i><span>' + CATS[r.key].name + '</span></span></td>' +
+      '<td class="num ' + (r.net < 0 ? "pos" : "") + '">' + catAmount(r.net).replace(" €", "") + '</td>' +
+      '<td class="num muted">' + (r.prevHas ? catAmount(r.prevNet).replace(" €", "") : "—") + '</td>' +
+      '<td class="num">' + (r.prevHas && r.prevNet > 0 && r.net > 0 ? comparePct(r.net, r.prevNet) : "—") + '</td></tr>';
+  }).join("") : '<tr><td colspan="4" class="muted">Keine Kategorien mit Aktivität</td></tr>';
+  return '<section class="c-sec">' +
+    '<div class="c-sec-head"><span class="c-num">02</span><h2>Kategorien</h2><p>Netto · Ausgaben − Einnahmen</p></div>' +
+    '<table class="c-table"><thead><tr><th>Kategorie</th><th class="num">Nov</th><th class="num">' + prevShort + '</th><th class="num">Δ</th></tr></thead><tbody>' + body + '</tbody></table>' +
+    (rows.length ? '<p class="c-footnote">Negative Werte sind Einnahmenüberschüsse (z. B. Gehalt oder Erstattungen).</p>' : "") +
+    '</section>';
+}
+
+function cBudgets(data, prev) {
+  const rows = budgetRows(data, prev);
+  if (!rows.length) return "";
+  return '<section class="c-sec">' +
+    '<div class="c-sec-head"><span class="c-num">03</span><h2>Budgets</h2><p>Gültig im ' + data.label + '</p></div>' +
+    '<table class="c-table"><thead><tr><th>Kategorie</th><th class="num">Budget</th><th class="num">Ist</th><th class="num">Rest</th><th class="num">%</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td><span class="cat-cell"><i style="background:' + catColor(r.cat) + '"></i><span>' + CATS[r.cat].name + (r.archived ? ' (Archiv)' : "") + (r.newInMonth ? ' (neu)' : "") + '<small>Vormonat ' + (r.previous !== null ? amountNoEuro(r.previous) : "—") + '</small></span></span></td>' +
+      '<td class="num">' + fmt(r.amount) + '</td><td class="num">' + amountNoEuro(r.actual) + '</td>' +
+      '<td class="num ' + (r.over ? "accent" : "") + '">' + amountNoEuro(r.remaining) + '</td><td class="num ' + (r.over ? "accent" : "") + '">' + pctInt(r.percent) + '</td></tr>').join("") +
+    '</tbody></table>' +
+    '<p class="c-footnote">Rest = Budget − Ist; negativ bedeutet über Budget. Vormonat = Ist des Vormonats, nicht dessen Budget.</p>' +
+    '</section>';
+}
+
+function cWealth(data) {
+  const start = wealthStart();
+  const end = wealthEnd();
+  const delta = end - start;
+  const f = forecastInfo();
+  return '<section class="c-sec">' +
+    '<div class="c-sec-head"><span class="c-num">04</span><h2>Vermögen</h2><p>Nettovermögen</p></div>' +
+    '<div class="c-wrow"><span>Anfang ' + data.label.split(" ")[0] + '</span><b>' + eur(start) + '</b></div>' +
+    '<div class="c-wrow"><span>Cashflow</span><b class="' + (data.income - data.expenses >= 0 ? "pos" : "neg") + '">' + signedEur(data.income - data.expenses) + '</b></div>' +
+    (data.corrections ? '<div class="c-wrow"><span>Saldenkorrekturen</span><b>' + signedEur(data.corrections) + '</b></div>' : "") +
+    '<div class="c-wrow total"><span>Ende ' + data.label.split(" ")[0] + '</span><b>' + eur(end) + '</b></div>' +
+    '<div class="c-wrow delta"><span>Vermögensdelta</span><b class="' + deltaClass(delta) + '">' + signedEur(delta) + '</b></div>' +
+    '<div class="chart-wrap">' + wealthChart({ width: 342, height: 154 }) + '</div>' +
+    '<div class="chart-legend"><span><i></i>Verlauf</span>' + (f.available ? '<span><i class="dashed"></i>Prognose</span>' : "") + '<span class="legend-end">' + (f.available ? monthShort(addMonths(data.key, 12)) + ": " + eur(f.points[11].value) : "—") + '</span></div>' +
+    '<p class="c-footnote"><b>Prognose:</b> ' + (f.available
+      ? (f.provisional ? "vorläufig · " : "") + fmt(f.median) + ' €/Monat · Median aus ' + f.count + ' Monaten · 12 Monate fortgeschrieben ab ' + eur(f.anchor) + '.'
+      : 'noch nicht verfügbar · ' + f.count + ' von mindestens 3 abgeschlossenen Monaten.') +
+    ' Transfers und Saldenkorrekturen zählen nicht in den Cashflow. <button data-action="forecast">' + icon("info") + ' Methode</button></p>' +
+    '</section>';
+}
+
+function cAppendix(data) {
+  const rows = bigExpenses(data);
+  if (!rows.length) {
+    return '<section class="c-sec c-appendix"><div class="c-sec-head"><span class="c-num">05</span><h2>Größte Ausgaben</h2><p>Anhang</p></div><p class="c-footnote">Keine Einzelbuchungen im Monat.</p></section>';
+  }
+  return '<section class="c-sec c-appendix">' +
+    '<div class="c-sec-head"><span class="c-num">05</span><h2>Größte Ausgaben</h2><p>Anhang · Einzelbuchungen</p></div>' +
+    rows.slice(0, 5).map(r => '<div class="c-big-row"><span class="day">' + r.day + '</span><span class="name">' + r.title + ' <small>· ' + CATS[r.cat].name + '</small></span><b>' + expenseEur(r.amount) + '</b></div>').join("") +
+    '</section>';
+}
+
+function variantC(data, prev) {
+  return '<div class="c-body">' +
+    '<div class="c-masthead"><p class="c-overline">Monatsbericht · EUR</p><h1>' + data.label + '</h1><p>Abgeschlossen · ' + (prev ? "Vergleich " + prev.label : "Kein Vormonat") + '</p></div>' +
+    cCashflow(data, prev) +
+    (state.sections.categories ? cCategories(data, prev) : "") +
+    (state.sections.budgets ? cBudgets(data, prev) : "") +
+    (state.sections.wealth ? cWealth(data) : "") +
+    (state.sections.big ? cAppendix(data) : "") +
+    '</div>';
+}
+
+function variantContent() {
+  const data = currentData();
+  const prev = prevData();
+  if (state.variant === "B") return variantB(data, prev);
+  if (state.variant === "C") return variantC(data, prev);
+  return variantA(data, prev);
+}
+
+/* ============================================================
+   Sheets
+   ============================================================ */
+function monthSheet() {
+  const cells = MONTHS.map((m, i) => {
+    const available = i >= historyStart();
+    return '<button class="month-cell ' + (i === state.monthIndex ? "active" : "") + '" ' + (available ? "" : "disabled") + ' data-action="set-month" data-value="' + i + '"><b>' + m.label.split(" ")[0] + '</b><span>' + m.label.split(" ")[1] + '</span></button>';
+  }).join("") +
+    '<button class="month-cell live" disabled><b>Dezember</b><span>2026 · laufend</span></button>';
+  return '<div class="sheet-backdrop" data-action="close-sheet"></div>' +
+    '<section class="sheet" role="dialog" aria-modal="true" aria-label="Monat wählen">' +
+    '<div class="sheet-handle"></div>' +
+    '<div class="sheet-head"><div><p class="kicker">Monatsbericht</p><h2>Monat wählen</h2></div><button class="sheet-close" data-action="close-sheet" aria-label="Schließen">' + icon("close") + '</button></div>' +
+    '<p class="sheet-intro">Nur abgeschlossene Kalendermonate. Der laufende Dezember bleibt auf der Startseite.</p>' +
+    '<div class="month-grid">' + cells + '</div>' +
+    '</section>';
+}
+
+function forecastSheet() {
+  const data = currentData();
+  const f = forecastInfo();
+  const status = !f.available
+    ? '<span class="forecast-status off">' + f.count + ' von mindestens 3 Monaten</span>'
+    : f.provisional
+      ? '<span class="forecast-status warn">Vorläufig · ' + f.count + ' von 6 Monaten</span>'
+      : '<span class="forecast-status">Verfügbar · ' + f.count + ' Monate</span>';
+  const rows = f.months.map(m => '<div class="forecast-row"><span>' + m.label + '</span><b class="' + (m.cashflow >= 0 ? "pos" : "neg") + '">' + signedEur(m.cashflow) + '</b></div>').join("");
+  return '<div class="sheet-backdrop" data-action="close-sheet"></div>' +
+    '<section class="sheet" role="dialog" aria-modal="true" aria-label="Prognose-Methode">' +
+    '<div class="sheet-handle"></div>' +
+    '<div class="sheet-head"><div><p class="kicker">Prognose</p><h2>So entsteht die Linie</h2></div><button class="sheet-close" data-action="close-sheet" aria-label="Schließen">' + icon("close") + '</button></div>' +
+    status +
+    '<p class="sheet-intro">Median des monatlichen Cashflows der letzten bis zu 6 abgeschlossenen Monate bis einschließlich <b>' + data.label + '</b>. Der Anker ist das Nettovermögen am Monatsende; fortgeschrieben werden 12 Monate.</p>' +
+    '<p class="sheet-sub">Verwendete Monate</p>' +
+    '<div class="forecast-list">' + rows + '</div>' +
+    (f.available
+      ? '<div class="forecast-method"><b>Median: ' + signedEur(f.median) + ' pro Monat.</b><br>Anker: ' + eur(f.anchor) + ' · ' + monthShort(addMonths(data.key, 12)) + ': ' + eur(f.points[11].value) + '.</div>'
+      : '<div class="forecast-method"><b>Noch keine Prognose.</b><br>Es braucht mindestens 3 abgeschlossene Monate mit Cashflow; aktuell sind es ' + f.count + '.</div>') +
+    '<p class="sheet-sub">Ausgeschlossen</p>' +
+    '<p class="sheet-intro">Umbuchungen und Saldenkorrekturen zählen nicht in den Cashflow. Erstattungen zählen als Einnahmen. Es gibt keinen manuellen Input, keine Schätzung und keine Garantie.</p>' +
+    '</section>';
+}
+
+function sheetMarkup() {
+  if (state.sheet === "months") return monthSheet();
+  if (state.sheet === "forecast") return forecastSheet();
+  return "";
+}
+
+/* ============================================================
+   Labor
+   ============================================================ */
+function renderLab() {
+  const v = VARIANTS[state.variant];
+  const m = MONTHS[state.monthIndex];
+  const start = historyStart();
+  const quick = [];
+  for (let i = Math.max(start, MONTHS.length - 3); i < MONTHS.length; i++) quick.push(i);
+  const lab = document.getElementById("lab");
+  lab.innerHTML =
+    '<p class="lab-kicker">Prüf-Labor · Ticket 13</p>' +
+    '<h2>' + v.id + ' · ' + v.name + (state.variant === "A" ? ' <span class="lab-chosen">Gewählt</span>' : '') + '</h2>' +
+    '<p class="lab-intro">' + v.brief + '</p>' +
+    '<div class="lab-group">' +
+    '<div class="lab-label"><b>Reihenfolge</b><span>Struktur</span></div>' +
+    '<ol class="lab-order">' + v.order.map((x, i) => '<li><b>' + String(i + 1).padStart(2, "0") + '</b>' + x + '</li>').join("") + '</ol>' +
+    '<p class="lab-desc">' + v.tradeoff + '</p>' +
+    '</div>' +
+    '<div class="lab-group">' +
+    '<div class="lab-label"><b>Monat</b><span>' + m.label + '</span></div>' +
+    '<div class="lab-grid2">' + quick.map(i => '<button data-action="set-month" data-value="' + i + '" class="' + (i === state.monthIndex ? "active" : "") + '">' + MONTHS[i].label.split(" ")[0] + '</button>').join("") +
+    '<button class="wide" data-action="pick-month">Alle Monate …</button></div>' +
+    '</div>' +
+    '<div class="lab-group">' +
+    '<div class="lab-label"><b>Szenario</b><span>' + SCENARIOS[state.scenario].label + '</span></div>' +
+    '<div class="lab-grid2">' + Object.keys(SCENARIOS).map(key => '<button data-action="set-scenario" data-value="' + key + '" class="' + (state.scenario === key ? "active" : "") + (key === "negative" || key === "corrections" ? " wide" : "") + '">' + SCENARIOS[key].label + '</button>').join("") + '</div>' +
+    '<p class="lab-desc">' + SCENARIOS[state.scenario].desc + '</p>' +
+    '</div>' +
+    '<div class="lab-group">' +
+    '<div class="lab-label"><b>Darstellung</b><span>Light / Dark</span></div>' +
+    '<div class="lab-seg"><button data-action="set-theme" data-value="light" class="' + (state.theme === "light" ? "active" : "") + '">Light</button><button data-action="set-theme" data-value="dark" class="' + (state.theme === "dark" ? "active" : "") + '">Dark</button></div>' +
+    '<div class="lab-label" style="margin-top:10px"><b>Textgröße</b><span>Dynamic Type</span></div>' +
+    '<div class="lab-seg"><button data-action="set-scale" data-value="1" class="' + (state.scale === 1 ? "active" : "") + '">Standard</button><button data-action="set-scale" data-value="1.12" class="' + (state.scale === 1.12 ? "active" : "") + '">Groß</button><button data-action="set-scale" data-value="1.24" class="' + (state.scale === 1.24 ? "active" : "") + '">Sehr groß</button></div>' +
+    '</div>' +
+    '<div class="lab-group">' +
+    '<div class="lab-label"><b>Sektionen</b><span>an / aus</span></div>' +
+    '<div class="lab-grid2">' +
+    ['categories', 'budgets', 'wealth', 'big'].map(key => '<button data-action="toggle-section" data-value="' + key + '" class="' + (state.sections[key] ? "active" : "off") + '">' + ({ categories: "Kategorien", budgets: "Budgets", wealth: "Vermögen", big: "Größte Ausgaben" })[key] + '</button>').join("") +
+    '</div>' +
+    '</div>' +
+    '<p class="lab-note"><b>Prognose:</b> Median der letzten 6 Cashflows bis einschließlich des Monats, 12 Monate fortgeschrieben. Unter 3 Monaten keine Prognose; bei 3–5 Monaten vorläufig. Kein manueller Input.</p>' +
+    '<button class="lab-reset" data-action="reset">Alles zurücksetzen</button>';
+}
+
+/* ============================================================
+   Render & Events
+   ============================================================ */
+function syncUrl() {
+  const p = new URLSearchParams();
+  p.set("variant", state.variant);
+  p.set("month", MONTHS[state.monthIndex].key);
+  if (state.scenario !== "normal") p.set("scenario", state.scenario);
+  if (state.theme !== "light") p.set("theme", state.theme);
+  if (state.scale !== 1) p.set("scale", String(state.scale));
+  try { window.history.replaceState(null, "", "?" + p.toString()); } catch (e) { /* file:// */ }
+}
+
+function render() {
+  const phone = document.getElementById("phone");
+  phone.className = "phone t-" + state.theme;
+  phone.style.setProperty("--fs", state.scale);
+  document.getElementById("screen").innerHTML =
+    statusbar() + appHeader() +
+    '<main class="report-scroll" id="reportScroll">' + variantContent() + '</main>' +
+    dock() + sheetMarkup() +
+    '<div class="toast" id="toast" role="status"></div>';
+  renderLab();
+  const current = document.getElementById("protoCurrent");
+  if (current) current.textContent = state.variant + " · " + VARIANTS[state.variant].name;
+  syncUrl();
+}
+
+function rerender(resetScroll = false) {
+  const sc = document.getElementById("reportScroll");
+  const top = resetScroll ? 0 : (sc ? sc.scrollTop : 0);
+  render();
+  const next = document.getElementById("reportScroll");
+  if (next) next.scrollTop = top;
+}
+
+function showToast(message) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => el.classList.remove("show"), 2300);
+}
+
+function setVariant(variant) {
+  if (!VARIANTS[variant]) return;
+  state.variant = variant;
+  state.sheet = null;
+  rerender(true);
+}
+
+function setMonth(index) {
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < historyStart() || i >= MONTHS.length) return;
+  state.monthIndex = i;
+  state.sheet = null;
+  rerender(true);
+}
+
+function setScenario(key) {
+  if (!SCENARIOS[key]) return;
+  state.scenario = key;
+  if (key === "first" || key === "provisional" || key === "empty") state.monthIndex = MONTHS.length - 1;
+  clampMonth();
+  state.sheet = null;
+  rerender(true);
+}
+
+document.addEventListener("click", event => {
+  const el = event.target.closest("[data-action]");
+  if (!el) return;
+  const action = el.dataset.action;
+  if (action === "noop") return;
+  if (action === "toast") {
+    showToast(el.dataset.toast || "Dieser Bereich ist nicht Teil von Ticket 13.");
+    return;
+  }
+  if (action === "set-variant") { setVariant(el.dataset.value); return; }
+  if (action === "set-month") { setMonth(el.dataset.value); return; }
+  if (action === "set-scenario") { setScenario(el.dataset.value); return; }
+  if (action === "set-theme") { state.theme = el.dataset.value === "dark" ? "dark" : "light"; rerender(); return; }
+  if (action === "set-scale") { state.scale = Number(el.dataset.value); rerender(); return; }
+  if (action === "toggle-section") {
+    const key = el.dataset.value;
+    state.sections[key] = !state.sections[key];
+    rerender();
+    return;
+  }
+  if (action === "month-prev") { setMonth(state.monthIndex - 1); return; }
+  if (action === "month-next") { setMonth(state.monthIndex + 1); return; }
+  if (action === "pick-month") { state.sheet = "months"; rerender(); return; }
+  if (action === "forecast") { state.sheet = "forecast"; rerender(); return; }
+  if (action === "close-sheet") { state.sheet = null; rerender(); return; }
+  if (action === "reset") {
+    state.variant = "A";
+    state.scenario = "normal";
+    state.theme = "light";
+    state.scale = 1;
+    state.monthIndex = MONTHS.length - 1;
+    state.sections = { categories: true, budgets: true, wealth: true, big: true };
+    state.sheet = null;
+    rerender(true);
+    return;
+  }
+});
+
+document.querySelectorAll("[data-proto]").forEach(button => {
+  button.addEventListener("click", () => {
+    const order = ["A", "B", "C"];
+    const current = order.indexOf(state.variant);
+    const dir = button.dataset.proto === "prev" ? -1 : 1;
+    setVariant(order[(current + dir + order.length) % order.length]);
+  });
+});
+
+document.addEventListener("keydown", event => {
+  if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (event.key === "Escape" && state.sheet) {
+    state.sheet = null;
+    rerender();
+    return;
+  }
+  if (state.sheet) return;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const order = ["A", "B", "C"];
+  const current = order.indexOf(state.variant);
+  const dir = event.key === "ArrowLeft" ? -1 : 1;
+  setVariant(order[(current + dir + order.length) % order.length]);
+});
+
+render();
+</script>
+</body>
+</html>

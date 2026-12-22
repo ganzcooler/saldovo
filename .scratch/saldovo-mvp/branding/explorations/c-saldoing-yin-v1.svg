@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Saldovo concept C — Saldo-Ring</title>
+  <defs>
+    <mask id="cut-c">
+      <rect width="256" height="256" fill="#fff"/>
+      <path d="M 128 24 A 52 52 0 0 1 128 128 A 52 52 0 0 0 128 232" fill="none" stroke="#000" stroke-width="18"/>
+    </mask>
+  </defs>
+  <g mask="url(#cut-c)">
+    <circle cx="128" cy="128" r="104" fill="#111111"/>
+  </g>
+</svg>

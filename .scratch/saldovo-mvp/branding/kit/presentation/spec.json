@@ -1,0 +1,44 @@
+{
+  "brand": "Saldovo",
+  "tagline": "Dein Geld bleibt bei dir.",
+  "brief": "Saldovo ist eine lokale Android-Finanz-App für DACH: Betrag-first, ruhig, schnell, ohne Cloud, Konto oder Telemetrie. Das Zeichen soll Ausgeglichenheit und Vertrauen ausstrahlen — warm und präzise statt Fintech-Einheitsblau.",
+  "adjectives": ["ruhig", "klar", "lokal", "warm", "solide", "präzise"],
+  "criteria": "Erfolgskriterien: eigenständig gegen payments-fintech (37 Referenzen), lesbar ab 16 px, Ein-Farb- und Monochrome-fähig, ruhig/warm/präzise, GPL-3.0, keine fremden Assets.",
+  "mockups": ["app-icon", "favicon-tab", "website", "social", "readme", "sticker"],
+  "nav": ["Funktionen", "Datenschutz", "Download"],
+  "brand_color": "#1E5B45",
+  "greyscale": false,
+  "final": true,
+  "date": "2026-12-22",
+  "designer": "Ticket 28 · GPL-3.0",
+  "label": "Finales Logo-Kit",
+  "concepts": [
+    {
+      "name": "Zwei Hälften",
+      "symbol": "../logos/symbol/saldovo-symbol-mono-1e5b45.svg",
+      "lockup": "../logos/horizontal/saldovo-horizontal-color.svg",
+      "stacked": "../logos/stacked/saldovo-stacked-color.svg",
+      "avatar": "../app/icons/saldovo-app-icon.svg",
+      "symbol_on_tile": "../logos/symbol/saldovo-symbol-mono-f5f2eb.svg",
+      "stacked_on_tile": "../logos/stacked/saldovo-stacked-mono-f5f2eb.svg",
+      "lockup_on_tile": "../logos/horizontal/saldovo-horizontal-mono-f5f2eb.svg",
+      "symbol_on_dark": "../logos/symbol/saldovo-symbol-mono-f5f2eb.svg",
+      "lockup_on_dark": "../logos/horizontal/saldovo-horizontal-mono-f5f2eb.svg",
+      "stacked_on_dark": "../logos/stacked/saldovo-stacked-mono-f5f2eb.svg",
+      "idea": "Zwei gleiche Hälften, versetzt über einer Waagerechten — Balance und Ausgleich, als S gelesen.",
+      "rationale": [
+        "Zwei gleich gewichtige Seiten: Vermögen/Verbindlichkeiten, Einnahmen/Ausgaben",
+        "Die Waagerechte ist Schutzzone und Raster zugleich (Spalt = x)",
+        "Ruhige, warme Geometrie — eigenständig gegen den blauen Fintech-Shelf",
+        "Funktioniert in einer Farbe, ab 16 px (Small-Size-Cut) und als Monochrome-Layer"
+      ]
+    }
+  ],
+  "recommendation": "Gewählt und ausgebaut: Zwei Hälften. Primär ist Primary-Grün #1E5B45 als Icon-Fläche mit Paper #F5F2EB als Symbol (Kontrast 7,12:1); die helle Variante dreht die Rollen für helle Präsentationsflächen. Alle Varianten, Lockups, App-Icons, Web-Icons, Android-Adaptive-Layer und Guidelines liegen im Kit.",
+  "next_steps": [
+    "Master und Varianten aus kit/ in die App-Assets bzw. Android-res übernehmen (dieses Kit ist Doku/Prototyp, keine Implementierung)",
+    "Adaptive-Icon-Layer aus kit/app/android/res/ in das Flutter-Android-Projekt kopieren (ic_launcher, ic_launcher_round, Monochrome)",
+    "In-App: Icon + „Saldovo“ als Live-Text nur auf Onboarding und „Über“ (Ticket 27); kein eigener Splash",
+    "Vor Veröffentlichung: Markenrecherche/Trademark-Search; CMYK/Pantone vor Druck prüfen"
+  ]
+}
