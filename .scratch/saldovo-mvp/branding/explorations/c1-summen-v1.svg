@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Saldovo concept C1 — Summen-S</title>
+  <path d="M 172 48 H 105 A 21 21 0 0 0 84 69 V 79.7 A 21 21 0 0 0 105 100.7 H 151 A 21 21 0 0 1 172 121.7 V 132.3 A 21 21 0 0 1 151 153.3 H 84" fill="none" stroke="#111111" stroke-width="31" stroke-linecap="round"/>
+  <rect x="52" y="188" width="152" height="14" rx="7" fill="#111111"/>
+  <rect x="52" y="212" width="152" height="14" rx="7" fill="#111111"/>
+</svg>

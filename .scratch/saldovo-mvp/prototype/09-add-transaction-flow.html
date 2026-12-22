@@ -1,0 +1,1790 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saldovo · Betrag-first-Erfassung · Ticket 09</title>
+<!--
+  PROTOTYP · Ticket 09 · Betrag-first-Erfassungsflow
+  Wegwerf-Artefakt, keine Produktionsimplementierung.
+
+  Frage: Wie funktioniert der Betrag-first-Flow im Detail – Typ-Default,
+  System-Numpad, Bezeichnungsvorschläge, Last-Used-Defaults, Speichern/Undo
+  und Fehlerfälle –, sodass er schneller als jede andere Haushaltsapp ist?
+
+  Das Regel-Labor rechts schaltet die offenen Verhaltensentscheidungen live um.
+  Demo-Datum: 8. Dezember 2026. Alles bleibt im Speicher; Reload setzt zurück.
+-->
+<style>
+/* ============================================================
+   Bühne
+   ============================================================ */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background:
+    radial-gradient(1000px 620px at 50% -8%, #2A332D 0%, transparent 62%),
+    #0F1311;
+  color: #F3F5F2;
+  min-height: 100vh;
+  padding: 26px 28px 54px;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+input, textarea { border: 0; }
+svg.ic { width: 20px; height: 20px; flex: none; display: block; }
+:focus-visible { outline: 2px solid var(--focus, #9ED2B7); outline-offset: 2px; }
+
+.page-head {
+  max-width: 1210px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  color: #8E9992;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.brand b { color: #CFFA6E; font-weight: 700; }
+.brand i { width: 1px; height: 10px; background: #3A423C; }
+.page-head h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -.03em; }
+.page-head p { max-width: 540px; margin: 4px 0 0; color: #9AA49D; font-size: 12.5px; line-height: 1.55; }
+.head-note {
+  max-width: 300px;
+  padding: 10px 12px;
+  border: 1px solid #2A322D;
+  border-radius: 12px;
+  color: #A6AFA9;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.head-note b { color: #F3F5F2; font-weight: 600; }
+.head-note code { color: #CFFA6E; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; }
+
+.workspace {
+  max-width: 1210px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 38px;
+}
+
+/* ============================================================
+   Telefon
+   ============================================================ */
+.phone-wrap { flex: 0 0 auto; position: sticky; top: 18px; align-self: flex-start; }
+.phone {
+  position: relative;
+  width: 390px;
+  height: min(844px, calc(100dvh - 176px));
+  min-height: 600px;
+  border-radius: 40px;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: calc(14px * var(--fs, 1));
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 0 0 10px #222722,
+    0 0 0 11px #3A423C,
+    0 44px 90px -30px rgba(0,0,0,.85);
+}
+.phone.v-d.t-light {
+  --bg: #F5F2EB;
+  --surface: #FFFFFF;
+  --surface-2: #ECE7DD;
+  --ink: #1C231F;
+  --muted: #68716B;
+  --faint: #8B938D;
+  --line: #E3DCCF;
+  --primary: #1E5B45;
+  --on-primary: #FFFFFF;
+  --primary-soft: #DDEAE2;
+  --accent: #B4763B;
+  --accent-soft: #F1E4D3;
+  --positive: #1F6B4A;
+  --negative: #A23C2C;
+  --negative-soft: #F4DDD7;
+  --icon-bg: #EFEAE0;
+  --nav: #FFFCF7;
+  --snack-bg: #1C231F;
+  --snack-ink: #F5F2EB;
+  --snack-action: #B9E0CB;
+  --shadow: 0 2px 4px rgba(28,35,31,.04), 0 12px 30px rgba(28,35,31,.06);
+  --focus: #1E5B45;
+}
+.phone.v-d.t-dark {
+  --bg: #121614;
+  --surface: #1B211E;
+  --surface-2: #242B27;
+  --ink: #F1F4F1;
+  --muted: #A6AFA9;
+  --faint: #7F8982;
+  --line: #2D3530;
+  --primary: #9ED2B7;
+  --on-primary: #102E22;
+  --primary-soft: #233A2E;
+  --accent: #D7A46E;
+  --accent-soft: #3A2D20;
+  --positive: #8FD2AC;
+  --negative: #F0A091;
+  --negative-soft: #3B2723;
+  --icon-bg: #252D28;
+  --nav: #171D1A;
+  --snack-bg: #E8EEE9;
+  --snack-ink: #131816;
+  --snack-action: #1E5B45;
+  --shadow: 0 2px 4px rgba(0,0,0,.2), 0 12px 30px rgba(0,0,0,.25);
+  --focus: #9ED2B7;
+}
+.phone-hint {
+  margin: 16px 0 0;
+  text-align: center;
+  color: #7E8981;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+/* Statusleiste */
+.statusbar {
+  flex: none;
+  position: relative;
+  z-index: 4;
+  height: 30px;
+  padding: 9px 22px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ink);
+}
+.sb-icons { display: flex; align-items: center; gap: 5px; opacity: .9; }
+.sb-signal { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+.sb-signal i { display: block; width: 2.5px; background: currentColor; border-radius: 1px; }
+.sb-signal i:nth-child(1) { height: 3px; }
+.sb-signal i:nth-child(2) { height: 5px; }
+.sb-signal i:nth-child(3) { height: 7px; }
+.sb-signal i:nth-child(4) { height: 10px; }
+.sb-wifi { width: 14px; height: 14px; }
+.sb-batt { width: 18px; height: 9px; border: 1px solid currentColor; border-radius: 2.5px; padding: 1px; display: block; }
+.sb-batt i { display: block; height: 100%; width: 70%; background: currentColor; border-radius: 1px; }
+
+/* ============================================================
+   Start-Screen (D · Gewählt)
+   ============================================================ */
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
+.app-head { flex: none; padding: 4px 20px 12px; display: flex; align-items: flex-start; gap: 12px; }
+.app-head .eyebrow { margin: 0 0 2px; font-size: 9.5px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.app-head h1 { margin: 0; font-size: 25px; font-weight: 650; letter-spacing: -.035em; }
+.app-head .icon-btn { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+.app-main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 20px 108px; scrollbar-width: none; }
+.app-main::-webkit-scrollbar { display: none; }
+.hero { margin: 2px 0 18px; }
+.hero-label { margin: 0 0 1px; font-size: 9.5px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.hero-amount { margin: 0; font-size: 40px; font-weight: 650; letter-spacing: -.045em; line-height: 1.08; font-variant-numeric: tabular-nums; }
+.hero-amount .cur { font-size: 20px; font-weight: 500; color: var(--muted); }
+.hero-delta { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+.hero-delta b { color: var(--positive); font-weight: 600; }
+.acct-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.acct-card { min-height: 76px; padding: 11px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 15px; display: flex; flex-direction: column; gap: 4px; }
+.acct-top { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; font-weight: 600; }
+.acct-top .ic { width: 14px; height: 14px; }
+.acct-amount { margin-top: auto; font-size: 17px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.acct-amount.neg { color: var(--negative); }
+.section-head { margin: 22px 0 7px; display: flex; align-items: baseline; justify-content: space-between; }
+.section-head h2 { margin: 0; font-size: 10.5px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.section-head span { font-size: 10px; color: var(--faint); }
+.tx-row { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.tx-row:last-child { border-bottom: 0; }
+.tx-ic { width: 34px; height: 34px; flex: none; border-radius: 11px; display: grid; place-items: center; background: var(--icon-bg); }
+.tx-ic .ic { width: 17px; height: 17px; }
+.tx-main { flex: 1; min-width: 0; }
+.tx-title { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-sub { display: block; margin-top: 1px; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx-amount { flex: none; text-align: right; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tx-amount.neg { color: var(--negative); }
+.tx-amount.pos { color: var(--positive); }
+.tx-amount.neutral { color: var(--muted); }
+.tx-row.is-new { animation: newRow 1.2s ease both; }
+@keyframes newRow { 0% { background: var(--primary-soft); border-radius: 10px; } 100% { background: transparent; } }
+.dock {
+  flex: none;
+  position: absolute;
+  left: 14px; right: 14px; bottom: 12px;
+  height: 74px;
+  padding: 7px 4px 5px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  background: var(--nav);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  z-index: 6;
+}
+.dock-item { min-height: 54px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--faint); font-size: 8.5px; font-weight: 600; }
+.dock-item .ic { width: 20px; height: 20px; }
+.dock-item.active { color: var(--primary); background: var(--primary-soft); }
+.dock-fab { align-self: start; margin-top: -20px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--primary); font-size: 8.5px; font-weight: 700; }
+.dock-fab-circle { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); box-shadow: 0 8px 18px rgba(30,91,69,.3); }
+.dock-fab-circle .ic { width: 25px; height: 25px; }
+.dock-fab:active .dock-fab-circle { transform: scale(.96); }
+
+/* ============================================================
+   Erfassungs-Overlay
+   ============================================================ */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  animation: overlayIn .22s ease both;
+}
+@keyframes overlayIn { from { transform: translateY(18px); opacity: .35; } to { transform: translateY(0); opacity: 1; } }
+.cap-head { flex: none; position: relative; z-index: 3; height: 58px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--bg); }
+.cap-head h1 { flex: 1; margin: 0; text-align: center; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+.cap-head button, .cap-head-spacer { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: var(--ink); }
+.cap-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 20px; display: flex; flex-direction: column; gap: 13px; scrollbar-width: none; }
+.cap-body::-webkit-scrollbar { display: none; }
+
+/* Typ */
+.type-seg { flex: none; display: flex; gap: 22px; border-bottom: 1px solid var(--line); }
+.type-seg button { position: relative; min-height: 38px; padding: 0 1px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.type-seg button.active { color: var(--ink); }
+.type-seg button.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--primary); }
+
+/* Betrag */
+.amount-block { flex: none; padding: 6px 2px 0; display: flex; flex-direction: column; align-items: flex-end; }
+.amount-label { font-size: 9.5px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.amount-line { display: flex; align-items: baseline; gap: 6px; max-width: 100%; }
+.amount-cur { font-size: 20px; font-weight: 500; color: var(--muted); }
+.amount-input {
+  width: auto;
+  min-width: 4ch;
+  max-width: calc(100% - 30px);
+  padding: 0 0 1px;
+  border: 0;
+  border-bottom: 1px solid var(--primary);
+  outline: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 44px;
+  font-weight: 650;
+  letter-spacing: -.045em;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  caret-color: var(--primary);
+  field-sizing: content;
+}
+.amount-input::placeholder { color: var(--faint); }
+.amount-block.invalid .amount-input { border-bottom-color: var(--negative); color: var(--negative); }
+.amount-hint { margin: 5px 0 0; font-size: 9.5px; color: var(--muted); text-align: right; }
+.amount-hint.err { color: var(--negative); font-weight: 600; }
+.amount-hint .ic { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
+.hint-link { margin-left: 7px; color: var(--primary); font-size: 9.5px; font-weight: 700; }
+.hint-link:hover { text-decoration: underline; }
+
+/* Bezeichnung */
+.title-block { flex: none; display: flex; flex-direction: column; gap: 7px; }
+.block-label { margin-left: 2px; font-size: 9.5px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.title-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 6px 10px 6px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.title-input-wrap:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.title-input-wrap.invalid { border-color: var(--negative); box-shadow: 0 0 0 3px var(--negative-soft); }
+.title-input { flex: 1; min-width: 0; padding: 4px 0; background: transparent; color: var(--ink); font-size: 15px; font-weight: 550; outline: 0; }
+.title-input::placeholder { color: var(--faint); font-weight: 500; }
+.clear-title { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--faint); background: var(--surface-2); }
+.clear-title .ic { width: 14px; height: 14px; }
+.clear-title[hidden] { display: none; }
+.title-err { margin: 0 2px; color: var(--negative); font-size: 10.5px; font-weight: 600; }
+.title-err:empty { display: none; }
+
+.suggest-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 1px 2px 0; }
+.suggest-head span:first-child { font-size: 9.5px; font-weight: 650; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.suggest-rule { font-size: 9px; color: var(--faint); }
+.suggest-list { display: flex; flex-direction: column; gap: 5px; }
+.sug-row {
+  width: 100%;
+  min-height: 45px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  text-align: left;
+}
+.sug-row:active { background: var(--surface-2); }
+.sug-ic { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; background: var(--icon-bg); }
+.sug-ic .ic { width: 15px; height: 15px; }
+.sug-main { flex: 1; min-width: 0; }
+.sug-title { display: block; font-size: 12.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sug-meta { display: block; margin-top: 1px; font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sug-side { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.sug-count { font-size: 10px; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sug-when { font-size: 8.5px; color: var(--faint); }
+.sug-switch { margin-top: 1px; padding: 1px 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 8px; font-weight: 700; letter-spacing: .02em; }
+.sug-empty { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 11px; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.sug-empty b { color: var(--ink); font-weight: 650; }
+
+/* Zusammenfassung */
+.summary-card { flex: none; background: var(--surface); border: 1px solid var(--line); border-radius: 15px; overflow: hidden; }
+.sum-row { width: 100%; min-height: 47px; display: flex; align-items: center; gap: 9px; padding: 7px 13px; border-bottom: 1px solid var(--line); text-align: left; }
+.sum-row:last-child { border-bottom: 0; }
+.sum-row.invalid { background: var(--negative-soft); }
+.sum-label { width: 72px; flex: none; font-size: 10.5px; color: var(--muted); }
+.sum-value { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum-value.placeholder { color: var(--faint); font-weight: 500; }
+.sum-sub { display: block; margin-top: 1px; font-size: 9px; color: var(--negative); font-weight: 600; }
+.sum-row .ic.chev { width: 16px; height: 16px; color: var(--faint); flex: none; }
+.sum-row .cat-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.more-fields { padding: 12px 13px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); }
+.more-field { display: flex; flex-direction: column; gap: 4px; }
+.more-field span { font-size: 9px; font-weight: 650; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); }
+.more-field input, .more-field textarea {
+  width: 100%;
+  padding: 9px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 12.5px;
+  outline: 0;
+}
+.more-field textarea { resize: none; min-height: 56px; }
+.more-field input:focus, .more-field textarea:focus { border-color: var(--primary); }
+
+/* Fuß */
+.cap-foot { flex: none; display: flex; gap: 8px; padding: 9px 18px calc(16px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+.cap-foot .btn-primary { flex: 1; }
+.cap-foot .btn-ghost { flex: 0 0 42%; }
+.btn-primary, .btn-ghost, .btn-danger {
+  min-height: 50px;
+  border-radius: 13px;
+  padding: 0 18px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:active { opacity: .86; }
+.btn-ghost { background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.btn-ghost:active { background: var(--surface-2); }
+.btn-danger { background: var(--negative); color: #fff; }
+.cap-tip { flex: none; margin: -3px 2px 0; text-align: center; font-size: 9px; color: var(--faint); }
+.cap-tip b { color: var(--muted); font-weight: 650; }
+
+/* Inline-Undo bei „Speichern & Neu“ */
+.inline-snack {
+  position: absolute;
+  left: 18px; right: 18px; bottom: 84px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--snack-bg);
+  color: var(--snack-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(0,0,0,.25);
+}
+.inline-snack .ic { width: 15px; height: 15px; color: var(--snack-action); }
+.inline-snack button { margin-left: auto; color: var(--snack-action); font-size: 11px; font-weight: 700; }
+
+/* Snackbar */
+.snackbar {
+  position: absolute;
+  left: 16px; right: 16px; bottom: 14px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 11px 12px 12px 15px;
+  border-radius: 14px;
+  background: var(--snack-bg);
+  color: var(--snack-ink);
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: 0 14px 32px rgba(0,0,0,.28);
+  overflow: hidden;
+}
+.snackbar button { margin-left: auto; color: var(--snack-action); font-weight: 700; font-size: 11.5px; }
+.snack-count { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--snack-action); animation: countdown linear forwards; }
+@keyframes countdown { from { width: 100%; } to { width: 0; } }
+
+/* ============================================================
+   Sheets & Dialoge
+   ============================================================ */
+.sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(10,14,12,.42);
+  animation: fadeIn .16s ease both;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.sheet {
+  width: 100%;
+  max-height: 78%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -18px 44px rgba(0,0,0,.25);
+  animation: sheetIn .2s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes sheetIn { from { transform: translateY(28px); } to { transform: translateY(0); } }
+.sheet-grab { width: 34px; height: 4px; margin: 8px auto 2px; border-radius: 999px; background: var(--line); flex: none; }
+.sheet-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 12px 8px 20px; }
+.sheet-head h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+.sheet-head button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px calc(18px + env(safe-area-inset-bottom)); scrollbar-width: none; }
+.sheet-body::-webkit-scrollbar { display: none; }
+.sheet-list { display: flex; flex-direction: column; gap: 2px; }
+.sheet-row { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 11px; text-align: left; }
+.sheet-row:active { background: var(--surface-2); }
+.sheet-row.selected { background: var(--primary-soft); }
+.sheet-ic { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--icon-bg); }
+.sheet-ic .ic { width: 16px; height: 16px; }
+.sheet-main { flex: 1; min-width: 0; }
+.sheet-title { display: block; font-size: 13px; font-weight: 600; }
+.sheet-sub { display: block; margin-top: 1px; font-size: 9.5px; color: var(--muted); }
+.sheet-check { width: 18px; height: 18px; color: var(--primary); flex: none; }
+.sheet-note { margin: 6px 10px 14px; color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+.quick-dates { display: flex; gap: 7px; padding: 2px 6px 12px; }
+.quick-dates button { min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 11px; font-weight: 600; }
+.quick-dates button.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.cal-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px 8px; }
+.cal-head h3 { flex: 1; margin: 0; text-align: center; font-size: 13px; font-weight: 650; }
+.cal-head button { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
+.cal-head button:disabled { color: var(--faint); opacity: .35; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 0 4px 12px; }
+.cal-wd { height: 24px; display: grid; place-items: center; font-size: 8.5px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); }
+.cal-day { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.cal-day:hover { background: var(--surface-2); }
+.cal-day.today { color: var(--primary); font-weight: 750; }
+.cal-day.selected { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.cal-day:disabled { color: var(--faint); opacity: .32; cursor: default; }
+.cal-day.empty { visibility: hidden; }
+
+/* Duplikat */
+.dup-box { margin: 2px 4px 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.dup-title { font-size: 14px; font-weight: 650; }
+.dup-sub { margin-top: 3px; font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+.dup-actions { display: flex; flex-direction: column; gap: 7px; padding: 4px; }
+.dup-warning { margin: 0 10px 12px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 10.5px; line-height: 1.5; font-weight: 600; }
+
+/* Toast */
+.toast {
+  position: absolute;
+  left: 50%; bottom: 96px;
+  z-index: 70;
+  transform: translateX(-50%);
+  max-width: 82%;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--snack-bg);
+  color: var(--snack-ink);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 10px 24px rgba(0,0,0,.25);
+  animation: fadeIn .15s ease both;
+}
+
+/* ============================================================
+   Regel-Labor
+   ============================================================ */
+.lab {
+  width: 356px;
+  flex: none;
+  position: sticky;
+  top: 18px;
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3A463E transparent;
+  background: #161C18;
+  border: 1px solid #2A332D;
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 24px 60px -30px rgba(0,0,0,.8);
+}
+.lab-kicker { margin: 0 0 3px; font-size: 9px; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; color: #7E8B83; }
+.lab h2 { margin: 0 0 4px; font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+.lab-intro { margin: 0 0 16px; color: #96A199; font-size: 10.5px; line-height: 1.55; }
+.lab-group { padding: 12px 0; border-top: 1px solid #262E29; }
+.lab-group:first-of-type { border-top: 0; padding-top: 0; }
+.lab-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+.lab-label b { font-size: 11.5px; font-weight: 650; color: #EDF2EE; }
+.lab-label span { font-size: 8.5px; color: #7E8B83; }
+.lab-desc { margin: 0 0 8px; color: #8D9991; font-size: 9.5px; line-height: 1.45; }
+.lab-seg { display: flex; gap: 2px; padding: 3px; background: #0F1411; border: 1px solid #29322C; border-radius: 10px; }
+.lab-seg button { flex: 1; min-height: 30px; padding: 0 5px; border-radius: 7px; color: #8D9991; font-size: 9.5px; font-weight: 650; white-space: nowrap; }
+.lab-seg button.active { background: #2A362F; color: #EAF4ED; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.lab-seg button:hover:not(.active) { color: #D6E0D9; }
+.scenario-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.scenario-grid button { min-height: 34px; padding: 0 8px; border-radius: 8px; background: #101512; border: 1px solid #2A332D; color: #B7C2BA; font-size: 9.5px; font-weight: 600; }
+.scenario-grid button:hover { border-color: #435248; color: #EDF2EE; }
+.scenario-grid button.wide { grid-column: 1 / -1; }
+.rule-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.rule-list li { position: relative; padding-left: 14px; color: #A3AFA6; font-size: 9.5px; line-height: 1.5; }
+.rule-list li::before { content: ""; position: absolute; left: 0; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: #CFFA6E; }
+.rule-list b { color: #EAF4ED; font-weight: 650; }
+.rule-foot { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #262E29; color: #748078; font-size: 9px; line-height: 1.5; }
+
+@media (max-width: 1080px) {
+  .workspace { flex-direction: column; align-items: center; gap: 24px; }
+  .phone-wrap { position: static; }
+  .lab { position: static; width: min(100%, 760px); max-height: none; overflow: visible; }
+  .lab-inner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+  .lab-inner-grid .lab-group:nth-child(-n+2) { padding-top: 0; }
+}
+@media (max-width: 620px) {
+  body { padding: 0; background: #000; }
+  .page-head { display: none; }
+  .workspace { display: block; }
+  .phone { width: 100vw; height: 100dvh; min-height: 620px; border-radius: 0; box-shadow: none; }
+  .phone-hint { display: none; }
+  .lab { width: calc(100% - 20px); margin: 14px 10px 24px; position: static; }
+  .lab-inner-grid { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <div>
+    <div class="brand"><b>Saldovo</b><i></i>Ticket 09<i></i>Prototyp</div>
+    <h1>Betrag-first erfassen</h1>
+    <p>Die schnelle Reise: Betrag tippen → Enter → Bezeichnung antippen → Speichern. Das Regel-Labor schaltet die offenen Entscheidungen live um; probiere auch die Fehler- und Duplikatfälle.</p>
+  </div>
+  <div class="head-note"><b>Demo-Datum:</b> 8. Dezember 2026. <b>Kein echtes Speichern:</b> alles bleibt im Browser-Speicher und wird beim Reload zurückgesetzt.<br><code>Enter</code> im Betrag springt zur Bezeichnung.</div>
+</header>
+
+<div class="workspace">
+  <div class="phone-wrap">
+    <div class="phone v-d t-light" id="phone"></div>
+    <p class="phone-hint">Tippen zum Testen · <b>X</b> schließt die Erfassung · <b>Esc</b> schließt Sheets</p>
+  </div>
+  <aside class="lab" id="lab" aria-label="Regel-Labor"></aside>
+</div>
+
+<script>
+/* ============================================================
+   Icons
+   ============================================================ */
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+  chart: '<path d="M3 20h18"/><path d="M6 16v-6M11 16V5M16 16v-8M21 16V7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chevronLeft: '<path d="M15 18l-6-6 6-6"/>',
+  chevronRight: '<path d="M9 18l6-6-6-6"/>',
+  chevronDown: '<path d="M6 9l6 6 6-6"/>',
+  bank: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
+  wallet: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v16H6.5A2.5 2.5 0 0 1 4 17.5Z"/><path d="M4 7h16"/><path d="M16 12h4v4h-4a2 2 0 0 1 0-4Z"/>',
+  card: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M6 15h4"/>',
+  piggy: '<path d="M4 13c0-3.3 3.6-6 8-6s8 2.7 8 6v3.5a2.5 2.5 0 0 1-2.5 2.5H15l-.6 2h-3l-.6-2H7.5A3.5 3.5 0 0 1 4 15.5Z"/><path d="M20 11h2M8 7 6 4M9.5 13h.01"/>',
+  cart: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2l2.6 12.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H6"/>',
+  coffee: '<path d="M4 8h13v6a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6Z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M7 2v3M11 2v3M15 2v3"/>',
+  car: '<path d="M3 16v-3l2-5h14l2 5v3"/><path d="M5 16h14"/><circle cx="7.5" cy="18.5" r="1.6"/><circle cx="16.5" cy="18.5" r="1.6"/><path d="M5 13h14"/>',
+  heart: '<path d="M12 20s-8-4.7-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.3-8 10-8 10Z"/>',
+  salary: '<path d="M12 2v20"/><path d="M17 5.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  repeat: '<path d="M17 2.5 21 6l-4 3.5"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 21.5 3 18l4-3.5"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  tag: '<path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  check: '<path d="m4 12.5 5 5L20 6.5"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  swap: '<path d="M3 8h15l-3-3M21 16H6l3 3"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  edit: '<path d="M4 20h4l11-11-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
+  alert: '<path d="M12 3 2.7 20h18.6Z"/><path d="M12 9v5M12 17h.01"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  arrowRight: '<path d="M4 12h16"/><path d="m14 6 6 6-6 6"/>',
+  backspace: '<path d="M20 5H9l-6 7 6 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/><path d="M12 9l4 6M16 9l-4 6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
+  spark: '<path d="M12 2v4M12 18v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M2 12h4M18 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>'
+};
+function icon(name, cls = "") {
+  return '<svg class="ic ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || "") + '</svg>';
+}
+
+/* ============================================================
+   Daten
+   ============================================================ */
+const TODAY = "2026-12-08";
+const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const MONTHS_SHORT = ["Jan.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sept.","Okt.","Nov.","Dez."];
+const TYPE_LABEL = { expense: "Ausgabe", income: "Einnahme", transfer: "Umbuchung" };
+
+const ACCOUNTS = [
+  { id: "giro", name: "Girokonto", kind: "asset", base: 3184.52, icon: "bank", lastUsed: true },
+  { id: "tagesgeld", name: "Tagesgeld", kind: "asset", base: 12500.00, icon: "piggy", lastUsed: false },
+  { id: "bargeld", name: "Bargeld", kind: "asset", base: 84.30, icon: "wallet", lastUsed: false },
+  { id: "kreditkarte", name: "Kreditkarte", kind: "liability", base: -642.18, icon: "card", lastUsed: false }
+];
+const CATEGORIES = [
+  { id: "lebensmittel", name: "Lebensmittel", icon: "cart", color: "#1F6B4A" },
+  { id: "wohnen", name: "Wohnen", icon: "home", color: "#B4763B" },
+  { id: "mobilitaet", name: "Mobilität", icon: "car", color: "#4C6E91" },
+  { id: "freizeit", name: "Freizeit", icon: "coffee", color: "#A23C2C" },
+  { id: "gesundheit", name: "Gesundheit", icon: "heart", color: "#7A5C9E" },
+  { id: "gehalt", name: "Gehalt", icon: "salary", color: "#1E5B45" },
+  { id: "sonstiges", name: "Sonstiges", icon: "tag", color: "#68716B" }
+];
+const SEED_TXS = [
+  { id: "s1", title: "Rewe", type: "expense", cents: 2340, categoryId: "lebensmittel", accountId: "giro", targetAccountId: null, date: "2026-12-08" },
+  { id: "s2", title: "Bäckerei", type: "expense", cents: 480, categoryId: "lebensmittel", accountId: "bargeld", targetAccountId: null, date: "2026-12-08" },
+  { id: "s3", title: "Miete", type: "expense", cents: 85000, categoryId: "wohnen", accountId: "giro", targetAccountId: null, date: "2026-12-07" },
+  { id: "s4", title: "Gehalt", type: "income", cents: 245000, categoryId: "gehalt", accountId: "giro", targetAccountId: null, date: "2026-12-05" },
+  { id: "s5", title: "Tankstelle", type: "expense", cents: 6210, categoryId: "mobilitaet", accountId: "kreditkarte", targetAccountId: null, date: "2026-12-04" },
+  { id: "s6", title: "Kino", type: "expense", cents: 1400, categoryId: "freizeit", accountId: "giro", targetAccountId: null, date: "2026-12-02" },
+  { id: "s7", title: "Umbuchung Tagesgeld", type: "transfer", cents: 30000, categoryId: null, accountId: "giro", targetAccountId: "tagesgeld", date: "2026-12-01" }
+];
+let HISTORY = [
+  { id: "h1", title: "Rewe", type: "expense", categoryId: "lebensmittel", accountId: "giro", targetAccountId: null, count: 18, last: 0 },
+  { id: "h2", title: "Bäckerei", type: "expense", categoryId: "lebensmittel", accountId: "bargeld", targetAccountId: null, count: 11, last: 0 },
+  { id: "h3", title: "Miete", type: "expense", categoryId: "wohnen", accountId: "giro", targetAccountId: null, count: 6, last: 1 },
+  { id: "h4", title: "Gehalt", type: "income", categoryId: "gehalt", accountId: "giro", targetAccountId: null, count: 6, last: 5 },
+  { id: "h5", title: "Tankstelle", type: "expense", categoryId: "mobilitaet", accountId: "kreditkarte", targetAccountId: null, count: 9, last: 4 },
+  { id: "h6", title: "Kino", type: "expense", categoryId: "freizeit", accountId: "giro", targetAccountId: null, count: 3, last: 2 },
+  { id: "h7", title: "Apotheke", type: "expense", categoryId: "gesundheit", accountId: "giro", targetAccountId: null, count: 2, last: 20 },
+  { id: "h8", title: "Umbuchung Tagesgeld", type: "transfer", categoryId: null, accountId: "giro", targetAccountId: "tagesgeld", count: 8, last: 1 },
+  { id: "h9", title: "Strom", type: "expense", categoryId: "wohnen", accountId: "giro", targetAccountId: null, count: 2, last: 25 },
+  { id: "h10", title: "Netflix", type: "expense", categoryId: "freizeit", accountId: "giro", targetAccountId: null, count: 5, last: 12 },
+  { id: "h11", title: "Döner", type: "expense", categoryId: "lebensmittel", accountId: "bargeld", targetAccountId: null, count: 14, last: 6 },
+  { id: "h12", title: "Fahrkarte", type: "expense", categoryId: "mobilitaet", accountId: "giro", targetAccountId: null, count: 4, last: 9 }
+];
+const LAST_USED = {
+  expense: { categoryId: "lebensmittel", accountId: "giro", targetAccountId: null },
+  income: { categoryId: "gehalt", accountId: "giro", targetAccountId: null },
+  transfer: { categoryId: null, accountId: "giro", targetAccountId: "tagesgeld" }
+};
+
+/* ============================================================
+   Regel-Labor
+   ============================================================ */
+const LAB = {
+  category: "optional",      // optional | required
+  saveAgain: "on",           // on | off
+  ranking: "mixed",          // mixed | hybrid | frequent | recent
+  topN: 3,                   // 3 | 5 | 8
+  duplicate: "warn",         // warn | block | off
+  undo: 5,                   // 5 | 8 | 10
+  enterSaves: "on",          // on | off
+  autoTransferTitle: "on",   // on | off
+  crossType: "on",           // on | off
+  theme: "light"             // light | dark
+};
+
+/* ============================================================
+   Zustand
+   ============================================================ */
+const state = {
+  overlay: null,
+  sheet: null,
+  sheetReturn: null,
+  type: "expense",
+  amountText: "",
+  title: "",
+  titleAuto: false,
+  titleFocused: false,
+  categoryId: "lebensmittel",
+  accountId: "giro",
+  targetAccountId: "tagesgeld",
+  date: TODAY,
+  payee: "",
+  note: "",
+  moreOpen: false,
+  errors: {},
+  focus: null,
+  saved: [],
+  delta: {},
+  justSavedId: null,
+  snackbar: null,
+  inlineSnack: null,
+  toast: null,
+  calY: 2026,
+  calM: 11,
+  duplicate: null,
+  afterSave: "close",
+  undoSnapshot: null
+};
+let snackTimer = null;
+let inlineTimer = null;
+let toastTimer = null;
+
+/* ============================================================
+   Helfer
+   ============================================================ */
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function norm(s) {
+  return String(s || "").toLowerCase().trim().replace(/\s+/g, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+function fmt(n) {
+  return Math.abs(n).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function eur(n) { return (n < 0 ? "−" : "") + fmt(n) + " €"; }
+function signedEur(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + fmt(n) + " €"; }
+function catById(id) { return CATEGORIES.find(c => c.id === id) || null; }
+function accountById(id) { return ACCOUNTS.find(a => a.id === id) || null; }
+function accountName(id) { const a = accountById(id); return a ? a.name : "Konto wählen"; }
+function typeLabel(t) { return TYPE_LABEL[t] || t; }
+function parseAmount(raw) {
+  let s = String(raw || "").trim().replace(/\s|€/g, "");
+  if (!s) return null;
+  if (s.includes(",") && s.includes(".")) {
+    if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+    else s = s.replace(/,/g, "");
+  } else if (s.includes(",")) {
+    s = s.replace(",", ".");
+  } else if ((s.match(/\./g) || []).length > 1) {
+    s = s.replace(/\./g, "");
+  } else if (s.includes(".")) {
+    const parts = s.split(".");
+    if (parts[1] && parts[1].length === 3) s = parts[0] + parts[1];
+  }
+  const n = Number(s);
+  return isFinite(n) ? n : null;
+}
+function amountCents() {
+  const n = parseAmount(state.amountText);
+  return n == null ? null : Math.round(n * 100);
+}
+function dateLabel(iso) {
+  if (iso === TODAY) return "Heute · 8. Dez.";
+  const d = new Date(iso + "T12:00:00");
+  const short = MONTHS_SHORT[d.getMonth()];
+  return d.getDate() + ". " + short;
+}
+function dateLong(iso) {
+  const d = new Date(iso + "T12:00:00");
+  return d.getDate() + ". " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+}
+function isoOf(y, m, d) {
+  return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+}
+function weekdayShort(iso) {
+  const d = new Date(iso + "T12:00:00");
+  const wd = ["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()];
+  return wd + ", " + d.getDate() + ". " + MONTHS_SHORT[d.getMonth()];
+}
+function accountBalance(id) {
+  const a = accountById(id);
+  return (a ? a.base : 0) + (state.delta[id] || 0);
+}
+function netWorth() {
+  return ACCOUNTS.reduce((sum, a) => sum + accountBalance(a.id), 0);
+}
+function currentTitle() {
+  return state.title || "Buchung";
+}
+
+/* ============================================================
+   Vorschläge
+   ============================================================ */
+function suggestionScore(h) {
+  if (LAB.ranking === "frequent") return h.count * 100 - h.last;
+  if (LAB.ranking === "recent") return -h.last * 1000 + h.count;
+  return h.count * 2 + Math.max(0, 30 - h.last);
+}
+function typeBias(a, b) {
+  return (a.type === state.type ? 0 : 1) - (b.type === state.type ? 0 : 1);
+}
+function hybridSort(a, b) {
+  return typeBias(a, b) || suggestionScore(b) - suggestionScore(a);
+}
+function suggestionsFor(query) {
+  const q = norm(query);
+  let pool = HISTORY.slice();
+  if (LAB.crossType === "off") pool = pool.filter(h => h.type === state.type);
+  if (q) {
+    pool = pool.filter(h => norm(h.title).startsWith(q) || norm(h.title).includes(q));
+    pool.sort((a, b) => {
+      const as = norm(a.title).startsWith(q) ? 0 : 1;
+      const bs = norm(b.title).startsWith(q) ? 0 : 1;
+      return typeBias(a, b) || as - bs || suggestionScore(b) - suggestionScore(a);
+    });
+    return pool.slice(0, LAB.topN);
+  }
+  if (LAB.ranking === "mixed") {
+    const freqN = Math.max(1, Math.ceil(LAB.topN / 2));
+    const recentN = Math.max(1, LAB.topN - freqN);
+    const freq = pool.slice().sort((a, b) => typeBias(a, b) || b.count - a.count || a.last - b.last).slice(0, freqN);
+    const recent = pool.slice().sort((a, b) => typeBias(a, b) || a.last - b.last || b.count - a.count);
+    const out = [];
+    freq.forEach(h => { if (!out.some(x => x.id === h.id)) out.push(h); });
+    let added = 0;
+    for (const h of recent) {
+      if (added >= recentN) break;
+      if (!out.some(x => x.id === h.id)) { out.push(h); added++; }
+    }
+    if (out.length < LAB.topN) {
+      pool.slice().sort(hybridSort).forEach(h => {
+        if (out.length < LAB.topN && !out.some(x => x.id === h.id)) out.push(h);
+      });
+    }
+    return out.slice(0, LAB.topN);
+  }
+  pool.sort(hybridSort);
+  return pool.slice(0, LAB.topN);
+}
+function suggestionMeta(h) {
+  if (h.type === "transfer") {
+    return "Umbuchung · " + accountName(h.accountId) + " → " + accountName(h.targetAccountId);
+  }
+  const cat = h.categoryId ? (catById(h.categoryId) || {}).name : "Ohne Kategorie";
+  return typeLabel(h.type) + " · " + cat + " · " + accountName(h.accountId);
+}
+function whenLabel(days) {
+  if (days < 0) return "gerade";
+  if (days === 0) return "heute";
+  if (days === 1) return "gestern";
+  if (days < 7) return "vor " + days + " T.";
+  if (days < 30) return "vor " + Math.round(days / 7) + " Wo.";
+  return "vor " + Math.round(days / 30) + " Mon.";
+}
+function suggestionsMarkup() {
+  const list = suggestionsFor(state.titleAuto ? "" : state.title);
+  if (!list.length) {
+    return '<div class="sug-empty"><b>Neue Bezeichnung.</b> Kategorie und Konto kommen aus deinen letzten Buchungen und bleiben änderbar.</div>';
+  }
+  return list.map(h => {
+    const c = h.categoryId ? catById(h.categoryId) : null;
+    const color = c ? c.color : "var(--muted)";
+    const switchHint = h.type !== state.type ? '<span class="sug-switch">wechselt zu ' + typeLabel(h.type) + '</span>' : "";
+    return '<button class="sug-row" data-action="pick-suggestion" data-value="' + h.id + '">' +
+      '<span class="sug-ic" style="color:' + color + '">' + icon(h.type === "transfer" ? "swap" : (c ? c.icon : "tag")) + '</span>' +
+      '<span class="sug-main"><span class="sug-title">' + esc(h.title) + '</span><span class="sug-meta">' + esc(suggestionMeta(h)) + '</span>' + switchHint + '</span>' +
+      '<span class="sug-side"><span class="sug-count">' + h.count + '×</span><span class="sug-when">' + whenLabel(h.last) + '</span></span>' +
+    '</button>';
+  }).join("");
+}
+function renderSuggestions() {
+  const list = document.getElementById("suggestList");
+  if (list) list.innerHTML = suggestionsMarkup();
+  const clear = document.getElementById("clearTitle");
+  if (clear) clear.hidden = !state.title;
+}
+
+/* ============================================================
+   Start-Screen
+   ============================================================ */
+function statusbar() {
+  return '<div class="statusbar"><span>9:41</span><span class="sb-icons"><span class="sb-signal"><i></i><i></i><i></i><i></i></span>' +
+    '<svg class="sb-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9a15 15 0 0 1 18 0M6 12.5a10 10 0 0 1 12 0M9.5 16a5 5 0 0 1 5 0"/><circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none"/></svg>' +
+    '<span class="sb-batt"><i></i></span></span></div>';
+}
+function allTxs() {
+  return state.saved.concat(SEED_TXS);
+}
+function txSub(t) {
+  if (t.type === "transfer") return accountName(t.accountId) + " → " + accountName(t.targetAccountId);
+  const cat = t.categoryId ? (catById(t.categoryId) || {}).name : "Ohne Kategorie";
+  return cat + " · " + accountName(t.accountId);
+}
+function txAmount(t) {
+  const v = t.cents / 100;
+  if (t.type === "expense") return "−" + fmt(v) + " €";
+  if (t.type === "income") return "+" + fmt(v) + " €";
+  return fmt(v) + " €";
+}
+function txClass(t) {
+  if (t.type === "expense") return "neg";
+  if (t.type === "income") return "pos";
+  return "neutral";
+}
+function txRow(t, isNew) {
+  const c = t.categoryId ? catById(t.categoryId) : null;
+  const color = c ? c.color : "var(--muted)";
+  return '<div class="tx-row' + (isNew ? ' is-new' : '') + '">' +
+    '<span class="tx-ic" style="color:' + color + '">' + icon(t.type === "transfer" ? "swap" : (c ? c.icon : "tag")) + '</span>' +
+    '<span class="tx-main"><span class="tx-title">' + esc(t.title) + '</span><span class="tx-sub">' + esc(txSub(t)) + '</span></span>' +
+    '<span class="tx-amount ' + txClass(t) + '">' + txAmount(t) + '</span>' +
+  '</div>';
+}
+function homeScreen() {
+  const list = allTxs().slice(0, 5);
+  const nw = netWorth();
+  return '<div class="screen">' + statusbar() +
+    '<header class="app-head"><div><p class="eyebrow">Laufender Monat</p><h1>Dezember 2026</h1></div>' +
+      '<button class="icon-btn" data-action="open-capture" aria-label="Buchung erfassen">' + icon("plus") + '</button></header>' +
+    '<main class="app-main">' +
+      '<section class="hero"><p class="hero-label">Nettovermögen</p><p class="hero-amount">' + fmt(nw) + ' <span class="cur">€</span></p>' +
+        '<p class="hero-delta"><b>+312,18 €</b> seit Monatsbeginn</p></section>' +
+      '<div class="acct-grid">' + ACCOUNTS.map(a => {
+        const bal = accountBalance(a.id);
+        return '<div class="acct-card"><div class="acct-top">' + icon(a.icon) + '<span>' + esc(a.name) + '</span></div>' +
+          '<span class="acct-amount' + (bal < 0 ? ' neg' : '') + '">' + eur(bal) + '</span></div>';
+      }).join("") + '</div>' +
+      '<div class="section-head"><h2>Letzte Buchungen</h2><span>Dezember</span></div>' +
+      list.map(t => txRow(t, t.id === state.justSavedId)).join("") +
+    '</main>' +
+    '<nav class="dock" aria-label="Hauptnavigation">' +
+      '<button class="dock-item active">' + icon("home") + '<span>Start</span></button>' +
+      '<button class="dock-item" data-action="toast" data-toast="Buchungsliste ist Ticket 14">' + icon("list") + '<span>Buchungen</span></button>' +
+      '<button class="dock-fab" data-action="open-capture" aria-label="Buchung erfassen"><span class="dock-fab-circle">' + icon("plus") + '</span><span>Erfassen</span></button>' +
+      '<button class="dock-item" data-action="toast" data-toast="Auswertungen sind Ticket 13">' + icon("chart") + '<span>Auswertungen</span></button>' +
+      '<button class="dock-item" data-action="toast" data-toast="Einstellungen sind Ticket 08/16">' + icon("more") + '<span>Mehr</span></button>' +
+    '</nav>' +
+  '</div>';
+}
+
+/* ============================================================
+   Erfassung
+   ============================================================ */
+function captureTitle() {
+  return state.type === "expense" ? "Neue Ausgabe" : state.type === "income" ? "Neue Einnahme" : "Neue Umbuchung";
+}
+function transferAutoTitle() {
+  return "Umbuchung " + accountName(state.accountId) + " → " + accountName(state.targetAccountId);
+}
+function applyType(type) {
+  state.type = type;
+  state.errors = {};
+  if (type === "transfer") {
+    if (!state.targetAccountId || state.targetAccountId === state.accountId) {
+      const other = ACCOUNTS.find(a => a.id !== state.accountId);
+      state.targetAccountId = other ? other.id : null;
+    }
+    if ((!state.title || state.titleAuto) && LAB.autoTransferTitle === "on") {
+      state.title = transferAutoTitle();
+      state.titleAuto = true;
+    }
+  } else {
+    if (state.titleAuto) { state.title = ""; state.titleAuto = false; }
+    if (!state.title) {
+      state.categoryId = LAST_USED[type].categoryId;
+      state.accountId = LAST_USED[type].accountId;
+    }
+  }
+  state.focus = "amount";
+}
+function openCapture() {
+  state.overlay = "capture";
+  state.sheet = null;
+  state.type = "expense";
+  state.amountText = "";
+  state.title = "";
+  state.titleAuto = false;
+  state.titleFocused = true;
+  state.categoryId = LAST_USED.expense.categoryId;
+  state.accountId = LAST_USED.expense.accountId;
+  state.targetAccountId = LAST_USED.transfer.targetAccountId;
+  state.date = TODAY;
+  state.payee = "";
+  state.note = "";
+  state.moreOpen = false;
+  state.errors = {};
+  state.focus = "amount";
+  state.inlineSnack = null;
+  state.duplicate = null;
+  state.afterSave = "close";
+  render();
+}
+function closeCapture() {
+  state.overlay = null;
+  state.sheet = null;
+  state.duplicate = null;
+  state.errors = {};
+  state.inlineSnack = null;
+  render();
+}
+function amountBlock() {
+  const err = state.errors.amount;
+  return '<section class="amount-block' + (err ? ' invalid' : '') + '">' +
+    '<span class="amount-label">Betrag</span>' +
+    '<div class="amount-line"><span class="amount-cur">€</span>' +
+      '<input id="amountInput" class="amount-input" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" spellcheck="false" placeholder="0,00" value="' + esc(state.amountText) + '" aria-label="Betrag in Euro">' +
+    '</div>' +
+    (err
+      ? '<p class="amount-hint err" id="amountErr">' + icon("alert") + esc(err) + '</p>'
+      : '<p class="amount-hint" id="amountErr">System-Numpad · Komma oder Punkt<button class="hint-link" data-action="focus-title">Weiter →</button></p>') +
+  '</section>';
+}
+function titleBlock() {
+  const err = state.errors.title;
+  const ruleText = LAB.ranking === "mixed" ? "Häufig + zuletzt" : LAB.ranking === "hybrid" ? "Häufigkeit + Recency" : LAB.ranking === "frequent" ? "nach Häufigkeit" : "nach Recency";
+  return '<section class="title-block">' +
+    '<span class="block-label">Bezeichnung</span>' +
+    '<div class="title-input-wrap' + (err ? ' invalid' : '') + '">' +
+      '<input id="titleInput" class="title-input" type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="z. B. Rewe, Miete, Gehalt" value="' + esc(state.title) + '" aria-label="Bezeichnung">' +
+      '<button class="clear-title" id="clearTitle" data-action="clear-title" aria-label="Bezeichnung löschen"' + (state.title ? '' : ' hidden') + '>' + icon("close") + '</button>' +
+    '</div>' +
+    '<p class="title-err" id="titleErr">' + (err ? esc(err) : '') + '</p>' +
+    '<div class="suggest-head"><span>Häufig &amp; zuletzt</span><span class="suggest-rule">' + ruleText + ' · Top ' + LAB.topN + '</span></div>' +
+    '<div class="suggest-list" id="suggestList">' + suggestionsMarkup() + '</div>' +
+  '</section>';
+}
+function summaryRow(label, value, action, opts = {}) {
+  const invalid = opts.invalid;
+  const rowId = opts.id || ("row-" + action.replace("sheet-", ""));
+  return '<button id="' + rowId + '" class="sum-row' + (invalid ? ' invalid' : '') + '" data-action="' + action + '">' +
+    '<span class="sum-label">' + label + '</span>' +
+    '<span class="sum-value' + (opts.placeholder ? ' placeholder' : '') + '">' +
+      (opts.dot ? '<span class="cat-dot" style="background:' + opts.dot + '"></span>' : '') + esc(value) +
+      (invalid ? '<span class="sum-sub">' + esc(opts.error || "Bitte wählen") + '</span>' : '') +
+    '</span>' +
+    icon(opts.icon || "chevronRight", "chev") +
+  '</button>';
+}
+function summaryBlock() {
+  const isTransfer = state.type === "transfer";
+  let rows = "";
+  if (isTransfer) {
+    rows += summaryRow("Von", accountName(state.accountId), "sheet-account", { invalid: !!state.errors.account, error: state.errors.account });
+    rows += summaryRow("Nach", state.targetAccountId ? accountName(state.targetAccountId) : "Zielkonto wählen", "sheet-target", {
+      placeholder: !state.targetAccountId,
+      invalid: !!state.errors.target,
+      error: state.errors.target
+    });
+  } else {
+    const c = state.categoryId ? catById(state.categoryId) : null;
+    rows += summaryRow("Kategorie", c ? c.name : "Ohne Kategorie", "sheet-category", {
+      placeholder: !c,
+      dot: c ? c.color : "",
+      invalid: !!state.errors.category,
+      error: state.errors.category
+    });
+    rows += summaryRow("Konto", accountName(state.accountId), "sheet-account", { invalid: !!state.errors.account, error: state.errors.account });
+  }
+  rows += summaryRow("Datum", dateLabel(state.date), "sheet-date", { invalid: !!state.errors.date, error: state.errors.date });
+  rows += summaryRow(state.moreOpen ? "Weniger" : "Mehr", state.moreOpen ? "Empfänger & Notiz ausblenden" : "Empfänger, Notiz", "toggle-more", {
+    icon: state.moreOpen ? "chevronDown" : "more"
+  });
+  return '<section class="summary-card">' + rows + '</section>';
+}
+function moreBlock() {
+  if (!state.moreOpen) return "";
+  const isTransfer = state.type === "transfer";
+  return '<section class="summary-card"><div class="more-fields">' +
+    (isTransfer ? "" :
+      '<label class="more-field"><span>Empfänger / Zahlungspartner</span><input id="payeeInput" type="text" autocomplete="off" placeholder="optional" value="' + esc(state.payee) + '"></label>') +
+    '<label class="more-field"><span>Notiz</span><textarea id="noteInput" placeholder="optional">' + esc(state.note) + '</textarea></label>' +
+  '</div></section>';
+}
+function captureScreen() {
+  const types = [["expense", "Ausgabe"], ["income", "Einnahme"], ["transfer", "Umbuchung"]];
+  const showSaveAgain = LAB.saveAgain === "on";
+  const inline = state.inlineSnack
+    ? '<div class="inline-snack">' + icon("check") + '<span>' + esc(state.inlineSnack.message) + '</span>' +
+      (state.inlineSnack.undoId ? '<button data-action="undo-inline">Rückgängig</button>' : '') + '</div>'
+    : "";
+  return '<div class="overlay capture">' + statusbar() +
+    '<header class="cap-head"><button data-action="close-capture" aria-label="Schließen">' + icon("close") + '</button>' +
+      '<h1>' + captureTitle() + '</h1><span class="cap-head-spacer"></span></header>' +
+    '<div class="cap-body" id="capBody">' +
+      '<div class="type-seg" role="group" aria-label="Buchungstyp">' +
+        types.map(([id, label]) => '<button class="' + (state.type === id ? "active" : "") + '" data-action="capture-type" data-value="' + id + '" aria-pressed="' + (state.type === id) + '">' + label + '</button>').join("") +
+      '</div>' +
+      amountBlock() + titleBlock() + summaryBlock() + moreBlock() +
+      '<p class="cap-tip"><b>Enter</b>: Betrag → Bezeichnung' + (LAB.enterSaves === "on" ? ' → Speichern' : '') + ' · <b>Speichern</b> nutzt Defaults</p>' +
+    '</div>' +
+    '<footer class="cap-foot">' +
+      (showSaveAgain ? '<button class="btn-ghost" data-action="save-again">Speichern &amp; Neu</button>' : "") +
+      '<button class="btn-primary" data-action="save" data-value="close">Speichern</button>' +
+    '</footer>' + inline +
+  '</div>';
+}
+
+/* ============================================================
+   Sheets
+   ============================================================ */
+function sheetShell(title, body, foot = "") {
+  return '<div class="sheet-backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+    '<div class="sheet-grab"></div><header class="sheet-head"><h2>' + esc(title) + '</h2>' +
+    '<button data-action="close-sheet" aria-label="Schließen">' + icon("close") + '</button></header>' +
+    '<div class="sheet-body">' + body + foot + '</div>' +
+  '</div></div>';
+}
+function categorySheet() {
+  const none = LAB.category === "optional"
+    ? '<button class="sheet-row' + (!state.categoryId ? ' selected' : '') + '" data-action="pick-category" data-value="none">' +
+        '<span class="sheet-ic">' + icon("tag") + '</span><span class="sheet-main"><span class="sheet-title">Ohne Kategorie</span><span class="sheet-sub">Buchung erscheint als „Ohne Kategorie“ in Reports</span></span>' +
+        (!state.categoryId ? icon("check", "sheet-check") : '') + '</button>'
+    : "";
+  const rows = CATEGORIES.map(c => '<button class="sheet-row' + (state.categoryId === c.id ? ' selected' : '') + '" data-action="pick-category" data-value="' + c.id + '">' +
+    '<span class="sheet-ic" style="color:' + c.color + '">' + icon(c.icon) + '</span>' +
+    '<span class="sheet-main"><span class="sheet-title">' + esc(c.name) + '</span><span class="sheet-sub">für Ausgaben und Einnahmen</span></span>' +
+    (state.categoryId === c.id ? icon("check", "sheet-check") : '') + '</button>').join("");
+  return sheetShell("Kategorie", '<div class="sheet-list">' + none + rows + '</div>',
+    '<p class="sheet-note">Kategorien sind untypisiert: dieselbe Kategorie kann für Ausgaben und Einnahmen genutzt werden. Budgets rechnen Einnahmen gegen Ausgaben.</p>');
+}
+function accountSheet(target) {
+  const selected = target ? state.targetAccountId : state.accountId;
+  const rows = ACCOUNTS.filter(a => !target || a.id !== state.accountId).map(a => {
+    const bal = accountBalance(a.id);
+    return '<button class="sheet-row' + (selected === a.id ? ' selected' : '') + '" data-action="' + (target ? 'pick-target' : 'pick-account') + '" data-value="' + a.id + '">' +
+      '<span class="sheet-ic" style="color:var(--primary)">' + icon(a.icon) + '</span>' +
+      '<span class="sheet-main"><span class="sheet-title">' + esc(a.name) + '</span><span class="sheet-sub">' + (a.kind === "asset" ? "Vermögenskonto" : "Verbindlichkeit") + ' · ' + eur(bal) + '</span></span>' +
+      (selected === a.id ? icon("check", "sheet-check") : '') + '</button>';
+  }).join("");
+  return sheetShell(target ? "Zielkonto" : (state.type === "transfer" ? "Quellkonto" : "Konto"), '<div class="sheet-list">' + rows + '</div>',
+    '<p class="sheet-note">' + (target ? "Bei einer Umbuchung wird das Zielkonto erhöht; die Kategorie bleibt leer." : "Archivierte Konten erscheinen hier nicht. Verbindlichkeiten können als Ziel einer Umbuchung gewählt werden.") + '</p>');
+}
+function dateSheet() {
+  const first = new Date(state.calY, state.calM, 1);
+  const days = new Date(state.calY, state.calM + 1, 0).getDate();
+  const offset = (first.getDay() + 6) % 7; // Monday first
+  const cells = [];
+  for (let i = 0; i < offset; i++) cells.push('<span class="cal-day empty"></span>');
+  for (let d = 1; d <= days; d++) {
+    const iso = isoOf(state.calY, state.calM, d);
+    const future = iso > TODAY;
+    const cls = ["cal-day"];
+    if (iso === TODAY) cls.push("today");
+    if (iso === state.date) cls.push("selected");
+    cells.push('<button class="' + cls.join(" ") + '" data-action="pick-date" data-value="' + iso + '"' + (future ? " disabled" : "") + '>' + d + '</button>');
+  }
+  const atCurrent = state.calY === 2026 && state.calM === 11;
+  const quick = '<div class="quick-dates">' +
+    '<button class="' + (state.date === TODAY ? "active" : "") + '" data-action="pick-date" data-value="' + TODAY + '">Heute</button>' +
+    '<button class="' + (state.date === "2026-12-07" ? "active" : "") + '" data-action="pick-date" data-value="2026-12-07">Gestern</button>' +
+  '</div>';
+  const cal = '<div class="cal-head">' +
+    '<button data-action="cal-prev" aria-label="Vorheriger Monat">' + icon("chevronLeft") + '</button>' +
+    '<h3>' + MONTHS[state.calM] + ' ' + state.calY + '</h3>' +
+    '<button data-action="cal-next" aria-label="Nächster Monat"' + (atCurrent ? " disabled" : "") + '>' + icon("chevronRight") + '</button></div>' +
+    '<div class="cal-grid">' + ["Mo","Di","Mi","Do","Fr","Sa","So"].map(w => '<span class="cal-wd">' + w + '</span>').join("") + cells.join("") + '</div>';
+  return sheetShell("Datum", quick + cal,
+    '<p class="sheet-note">Nur Datum in der UI; gespeichert wird der lokale Wanduhrzeitpunkt. Zukünftige Tage sind gesperrt, kleine Clock-Skew-Toleranz ist Implementierungssache.</p>');
+}
+function duplicateSheet() {
+  const tx = state.duplicate && state.duplicate.tx;
+  const block = LAB.duplicate === "block";
+  if (!tx) return "";
+  return sheetShell("Mögliche Doppelbuchung",
+    '<div class="dup-box"><div class="dup-title">' + esc(tx.title) + ' · ' + eur(tx.cents / 100) + '</div>' +
+      '<div class="dup-sub">' + typeLabel(tx.type) + ' · ' + esc(txSub(tx)) + ' · ' + dateLong(tx.date) + '</div></div>' +
+    '<p class="dup-warning">' + (block
+      ? 'Es gibt bereits eine Buchung mit gleicher Bezeichnung, Betrag und Datum. Bitte prüfe die Eingabe – doppelt speichern ist blockiert.'
+      : 'Es gibt bereits eine Buchung mit gleicher Bezeichnung, Betrag und Datum. Trotzdem speichern?') + '</p>' +
+    '<div class="dup-actions">' +
+      (block ? '' : '<button class="btn-primary" data-action="confirm-duplicate">Trotzdem speichern</button>') +
+      '<button class="btn-ghost" data-action="close-sheet">Zurück zur Buchung</button>' +
+    '</div>');
+}
+
+/* ============================================================
+   Validierung & Speichern
+   ============================================================ */
+function validate() {
+  const errors = {};
+  const cents = amountCents();
+  if (cents == null || cents <= 0) errors.amount = "Bitte einen Betrag größer als 0 eingeben.";
+  if (!state.title.trim()) errors.title = "Bitte eine Bezeichnung eingeben.";
+  if (state.type === "transfer") {
+    if (!state.accountId) errors.account = "Bitte ein Quellkonto wählen.";
+    if (!state.targetAccountId) errors.target = "Bitte ein Zielkonto wählen.";
+    else if (state.targetAccountId === state.accountId) errors.target = "Zielkonto muss sich vom Quellkonto unterscheiden.";
+  } else {
+    if (!state.accountId) errors.account = "Bitte ein Konto wählen.";
+    if (LAB.category === "required" && !state.categoryId) errors.category = "Bitte eine Kategorie wählen.";
+  }
+  if (state.date > TODAY) errors.date = "Das Datum darf nicht in der Zukunft liegen.";
+  return errors;
+}
+function findDuplicate() {
+  if (LAB.duplicate === "off") return null;
+  const cents = amountCents();
+  if (!cents) return null;
+  const title = norm(state.title);
+  return allTxs().find(t =>
+    t.type === state.type &&
+    norm(t.title) === title &&
+    t.cents === cents &&
+    t.date === state.date
+  ) || null;
+}
+function focusFirstError(errors) {
+  if (errors.amount) state.focus = "amount";
+  else if (errors.title) state.focus = "title";
+  else if (errors.category) state.focus = "row-category";
+  else if (errors.account) state.focus = "row-account";
+  else if (errors.target) state.focus = "row-target";
+  else if (errors.date) state.focus = "row-date";
+  else state.focus = null;
+}
+function requestSave(afterSave) {
+  state.afterSave = afterSave;
+  const errors = validate();
+  state.errors = errors;
+  if (Object.keys(errors).length) {
+    focusFirstError(errors);
+    render();
+    return;
+  }
+  const dup = findDuplicate();
+  if (dup) {
+    state.duplicate = { tx: dup };
+    state.sheet = "duplicate";
+    render();
+    return;
+  }
+  commitSave(afterSave);
+}
+function commitSave(afterSave) {
+  const cents = amountCents();
+  const tx = {
+    id: "new-" + Date.now() + "-" + Math.random().toString(16).slice(2, 6),
+    title: state.title.trim(),
+    type: state.type,
+    cents: cents,
+    categoryId: state.type === "transfer" ? null : state.categoryId,
+    accountId: state.accountId,
+    targetAccountId: state.type === "transfer" ? state.targetAccountId : null,
+    date: state.date,
+    payee: state.payee.trim() || null,
+    note: state.note.trim() || null
+  };
+  state.undoSnapshot = {
+    id: tx.id,
+    history: JSON.parse(JSON.stringify(HISTORY)),
+    lastUsed: JSON.parse(JSON.stringify(LAST_USED))
+  };
+  state.saved.unshift(tx);
+  state.justSavedId = tx.id;
+  applyDelta(tx, 1);
+  learn(tx);
+  state.sheet = null;
+  state.duplicate = null;
+  state.errors = {};
+  if (afterSave === "again") {
+    state.amountText = "";
+    state.title = "";
+    state.titleAuto = false;
+    state.payee = "";
+    state.note = "";
+    state.moreOpen = false;
+    state.inlineSnack = { message: typeLabel(tx.type) + " gespeichert · " + eur(cents / 100), undoId: tx.id };
+    state.focus = "amount";
+    render();
+    startInlineTimer();
+  } else {
+    state.overlay = null;
+    state.inlineSnack = null;
+    state.snackbar = { message: typeLabel(tx.type) + " gespeichert · " + eur(cents / 100), undoId: tx.id, seconds: LAB.undo };
+    state.focus = null;
+    render();
+    startSnackTimer();
+  }
+}
+function applyDelta(tx, sign) {
+  const amount = (tx.cents / 100) * sign;
+  if (tx.type === "expense") state.delta[tx.accountId] = (state.delta[tx.accountId] || 0) - amount;
+  else if (tx.type === "income") state.delta[tx.accountId] = (state.delta[tx.accountId] || 0) + amount;
+  else {
+    state.delta[tx.accountId] = (state.delta[tx.accountId] || 0) - amount;
+    state.delta[tx.targetAccountId] = (state.delta[tx.targetAccountId] || 0) + amount;
+  }
+}
+function learn(tx) {
+  LAST_USED[tx.type] = { categoryId: tx.categoryId, accountId: tx.accountId, targetAccountId: tx.targetAccountId };
+  const existing = HISTORY.find(h => norm(h.title) === norm(tx.title) && h.type === tx.type);
+  if (existing) {
+    existing.count += 1;
+    existing.last = -1; // -1 = gerade eben; sortiert vor allen Tageswerten
+    existing.categoryId = tx.categoryId;
+    existing.accountId = tx.accountId;
+    existing.targetAccountId = tx.targetAccountId;
+  } else {
+    HISTORY.push({
+      id: "h" + Date.now(),
+      title: tx.title,
+      type: tx.type,
+      categoryId: tx.categoryId,
+      accountId: tx.accountId,
+      targetAccountId: tx.targetAccountId,
+      count: 1,
+      last: -1
+    });
+  }
+}
+function undoById(id) {
+  const idx = state.saved.findIndex(t => t.id === id);
+  if (idx === -1) return false;
+  const tx = state.saved[idx];
+  applyDelta(tx, -1);
+  state.saved.splice(idx, 1);
+  if (state.justSavedId === id) state.justSavedId = null;
+  if (state.undoSnapshot && state.undoSnapshot.id === id) {
+    HISTORY = state.undoSnapshot.history;
+    Object.keys(LAST_USED).forEach(k => { LAST_USED[k] = state.undoSnapshot.lastUsed[k]; });
+    state.undoSnapshot = null;
+  }
+  return true;
+}
+function startSnackTimer() {
+  clearTimeout(snackTimer);
+  if (!state.snackbar) return;
+  snackTimer = setTimeout(() => {
+    state.snackbar = null;
+    render();
+  }, state.snackbar.seconds * 1000);
+}
+function startInlineTimer(ms = 5000) {
+  clearTimeout(inlineTimer);
+  if (!state.inlineSnack) return;
+  inlineTimer = setTimeout(() => {
+    state.inlineSnack = null;
+    render();
+  }, ms);
+}
+function showToast(message) {
+  state.toast = message;
+  clearTimeout(toastTimer);
+  render();
+  toastTimer = setTimeout(() => {
+    state.toast = null;
+    render();
+  }, 2200);
+}
+
+/* ============================================================
+   Snackbar / Toast
+   ============================================================ */
+function snackbarMarkup() {
+  if (!state.snackbar) return "";
+  const s = state.snackbar;
+  return '<div class="snackbar"><span>' + esc(s.message) + '</span>' +
+    (s.undoId ? '<button data-action="undo-snack">Rückgängig</button>' : '') +
+    '<span class="snack-count" style="animation-duration:' + s.seconds + 's"></span></div>';
+}
+function toastMarkup() {
+  if (!state.toast) return "";
+  return '<div class="toast">' + esc(state.toast) + '</div>';
+}
+
+/* ============================================================
+   Regel-Labor rendern
+   ============================================================ */
+function seg(key, options, current) {
+  return '<div class="lab-seg">' + options.map(([value, label]) =>
+    '<button class="' + (String(current) === String(value) ? "active" : "") + '" data-action="lab" data-key="' + key + '" data-value="' + value + '">' + label + '</button>'
+  ).join("") + '</div>';
+}
+function renderLab() {
+  const freqN = Math.max(1, Math.ceil(LAB.topN / 2));
+  const recentN = Math.max(1, LAB.topN - freqN);
+  const rules = [
+    'Kategorie <b>' + (LAB.category === "optional" ? "optional" : "Pflicht") + '</b> · Reports zeigen sonst „Ohne Kategorie“.',
+    'Speichern &amp; Neu <b>' + (LAB.saveAgain === "on" ? "an" : "aus") + '</b> · Formular bleibt offen; Typ, Kategorie, Konto, Zielkonto und Datum bleiben, Betrag/Bezeichnung/Empfänger/Notiz werden geleert.',
+    'Vorschläge <b>' + (LAB.ranking === "mixed" ? freqN + " häufig + " + recentN + " zuletzt" : LAB.ranking === "hybrid" ? "Häufigkeit + Recency" : LAB.ranking === "frequent" ? "nur Häufigkeit" : "nur Recency") + '</b>, Top <b>' + LAB.topN + '</b>.',
+    'Doppelbuchung <b>' + (LAB.duplicate === "warn" ? "warnen" : LAB.duplicate === "block" ? "blockieren" : "nicht prüfen") + '</b> · gleicher Typ, gleiche Bezeichnung, gleicher Betrag, gleiches Datum.',
+    'Undo <b>' + LAB.undo + ' s</b> · eine gelöschte Buchung wird vollständig wiederhergestellt.',
+    'Enter in der Bezeichnung <b>' + (LAB.enterSaves === "on" ? "speichert" : "springt zum Button") + '</b> · Betrag-Enter springt immer zur Bezeichnung.',
+    'Umbuchungstitel <b>' + (LAB.autoTransferTitle === "on" ? "automatisch" : "manuell") + '</b> · „Umbuchung Girokonto → Tagesgeld“ ist editierbar.',
+    'Typwechsel per Vorschlag <b>' + (LAB.crossType === "on" ? "erlaubt" : "gesperrt") + '</b> · ' + (LAB.crossType === "on" ? '„Gehalt“ wechselt die Erfassung zu Einnahme.' : 'Vorschläge bleiben beim aktuellen Typ.'),
+    '<b>Last-Used:</b> pro Typ; eine gewählte Bezeichnung übernimmt ihre letzten Werte (Typ, Kategorie, Konto).',
+    '<b>Neue Bezeichnung:</b> sichtbare Defaults aus der letzten Buchung; ohne Kategorie ist erlaubt (optional) bzw. blockiert (Pflicht).',
+    '<b>Kein Konto:</b> blockierender Empty State mit „Konto anlegen“; der Speichern-Button führt nicht an der Einrichtung vorbei.'
+  ];
+  document.getElementById("lab").innerHTML =
+    '<p class="lab-kicker">Regel-Labor</p><h2>Verhalten einstellen</h2>' +
+    '<p class="lab-intro">Die offenen Entscheidungen aus Ticket 09 live umschalten. Der Prototyp merkt sich die Wahl nur im Browser.</p>' +
+    '<div class="lab-inner-grid">' +
+      '<div class="lab-group"><div class="lab-label"><b>Kategorie</b><span>Pflicht?</span></div>' +
+        '<p class="lab-desc">Das Domänenmodell erlaubt „Ohne Kategorie“; die UI kann strenger sein.</p>' +
+        seg("category", [["optional","Optional"],["required","Pflicht"]], LAB.category) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Speichern &amp; Neu</b><span>Power-User</span></div>' +
+        '<p class="lab-desc">Nach dem Speichern direkt die nächste Buchung erfassen.</p>' +
+        seg("saveAgain", [["on","An"],["off","Aus"]], LAB.saveAgain) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Vorschlagsranking</b><span>Reihenfolge</span></div>' +
+        '<p class="lab-desc">Häufigkeit und Recency gemischt, getrennt oder als 2+2-Liste.</p>' +
+        seg("ranking", [["mixed","2+2"],["hybrid","Score"],["frequent","Häufig"],["recent","Zuletzt"]], LAB.ranking) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Vorschläge</b><span>Top-N</span></div>' +
+        '<p class="lab-desc">Wie viele Bezeichnungen direkt unter dem Feld stehen.</p>' +
+        seg("topN", [[3,"3"],[5,"5"],[8,"8"]], LAB.topN) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Doppelbuchung</b><span>Schutz</span></div>' +
+        '<p class="lab-desc">Gleicher Typ, gleiche Bezeichnung, gleicher Betrag, gleiches Datum.</p>' +
+        seg("duplicate", [["warn","Warnen"],["block","Blockieren"],["off","Aus"]], LAB.duplicate) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Undo-Fenster</b><span>Sekunden</span></div>' +
+        '<p class="lab-desc">Snackbar mit „Rückgängig“ nach dem Speichern.</p>' +
+        seg("undo", [[5,"5 s"],[8,"8 s"],[10,"10 s"]], LAB.undo) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Enter speichert</b><span>Tastatur</span></div>' +
+        '<p class="lab-desc">Enter in der Bezeichnung speichert, statt nur die Tastatur zu schließen.</p>' +
+        seg("enterSaves", [["on","An"],["off","Aus"]], LAB.enterSaves) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Umbuchungstitel</b><span>Default</span></div>' +
+        '<p class="lab-desc">Bezeichnung automatisch aus Quell- und Zielkonto bilden.</p>' +
+        seg("autoTransferTitle", [["on","Auto"],["off","Manuell"]], LAB.autoTransferTitle) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Typwechsel</b><span>per Vorschlag</span></div>' +
+        '<p class="lab-desc">Darf ein Vorschlag den Buchungstyp wechseln (z. B. Gehalt → Einnahme)?</p>' +
+        seg("crossType", [["on","Erlaubt"],["off","Gesperrt"]], LAB.crossType) + '</div>' +
+      '<div class="lab-group"><div class="lab-label"><b>Design</b><span>08-Tokens</span></div>' +
+        '<p class="lab-desc">Light/Dark aus dem gewählten Design-System.</p>' +
+        seg("theme", [["light","Hell"],["dark","Dunkel"]], LAB.theme) + '</div>' +
+    '</div>' +
+    '<div class="lab-group"><div class="lab-label"><b>Schnellszenarien</b><span>Demo</span></div>' +
+      '<div class="scenario-grid">' +
+        '<button data-action="scenario" data-value="duplicate">Duplikat zeigen</button>' +
+        '<button data-action="scenario" data-value="new">Neue Bezeichnung</button>' +
+        '<button data-action="scenario" data-value="transfer">Umbuchung</button>' +
+        '<button data-action="scenario" data-value="errors">Fehler zeigen</button>' +
+        '<button data-action="scenario" data-value="noaccount">Konto fehlt</button>' +
+        '<button class="wide" data-action="scenario" data-value="reset">Demo zurücksetzen</button>' +
+      '</div></div>' +
+    '<div class="lab-group"><div class="lab-label"><b>Aktive Regeln</b><span>live</span></div>' +
+      '<ul class="rule-list">' + rules.map(r => '<li>' + r + '</li>').join("") + '</ul></div>' +
+    '<p class="rule-foot">Der Prototyp ist wegwerfbar. Die gewählten Regeln wandern als Antwort in Ticket 09 und danach in die Spec.</p>';
+}
+
+/* ============================================================
+   Render
+   ============================================================ */
+function render() {
+  const phone = document.getElementById("phone");
+  const oldBody = phone.querySelector(".cap-body");
+  const scrollTop = oldBody ? oldBody.scrollTop : 0;
+  phone.className = "phone v-d t-" + LAB.theme;
+  let html = homeScreen();
+  if (state.overlay === "capture") html += captureScreen();
+  if (state.sheet === "category") html += categorySheet();
+  else if (state.sheet === "account") html += accountSheet(false);
+  else if (state.sheet === "target") html += accountSheet(true);
+  else if (state.sheet === "date") html += dateSheet();
+  else if (state.sheet === "duplicate") html += duplicateSheet();
+  html += snackbarMarkup() + toastMarkup();
+  phone.innerHTML = html;
+  const newBody = phone.querySelector(".cap-body");
+  if (newBody && !state.sheet) newBody.scrollTop = scrollTop;
+  if (state.focus) {
+    const map = { amount: "amountInput", title: "titleInput" };
+    const el = document.getElementById(map[state.focus] || state.focus);
+    if (el) {
+      el.focus();
+      if (el.setSelectionRange) {
+        const len = el.value.length;
+        try { el.setSelectionRange(len, len); } catch (e) {}
+      }
+    }
+    state.focus = null;
+  }
+}
+function renderAll() {
+  renderLab();
+  render();
+}
+
+/* ============================================================
+   Aktionen
+   ============================================================ */
+function closeSheet() {
+  state.sheet = null;
+  state.duplicate = null;
+  state.focus = null;
+  render();
+}
+function pickSuggestion(id) {
+  const h = HISTORY.find(x => x.id === id);
+  if (!h) return;
+  state.title = h.title;
+  state.titleAuto = false;
+  state.type = h.type;
+  state.categoryId = h.categoryId;
+  state.accountId = h.accountId;
+  state.targetAccountId = h.targetAccountId;
+  state.errors = {};
+  state.duplicate = null;
+  state.focus = null;
+  render();
+}
+document.addEventListener("click", (e) => {
+  const target = e.target.closest("[data-action]");
+  if (!target) {
+    if (e.target.classList && e.target.classList.contains("sheet-backdrop")) closeSheet();
+    return;
+  }
+  const action = target.dataset.action;
+  const value = target.dataset.value;
+
+  if (action === "open-capture") return openCapture();
+  if (action === "close-capture") return closeCapture();
+  if (action === "focus-title") { state.focus = "title"; render(); return; }
+  if (action === "capture-type") { applyType(value); render(); return; }
+  if (action === "clear-title") {
+    state.title = "";
+    state.titleAuto = false;
+    state.focus = "title";
+    render();
+    return;
+  }
+  if (action === "pick-suggestion") return pickSuggestion(value);
+  if (action === "sheet-category") { state.sheet = "category"; render(); return; }
+  if (action === "sheet-account") { state.sheet = "account"; render(); return; }
+  if (action === "sheet-target") { state.sheet = "target"; render(); return; }
+  if (action === "sheet-date") { state.sheet = "date"; render(); return; }
+  if (action === "close-sheet") return closeSheet();
+  if (action === "pick-category") {
+    state.categoryId = value === "none" ? null : value;
+    state.errors.category = null;
+    state.sheet = null;
+    render();
+    return;
+  }
+  if (action === "pick-account") {
+    state.accountId = value;
+    state.errors.account = null;
+    if (state.type === "transfer") {
+      if (state.targetAccountId === state.accountId) {
+        const other = ACCOUNTS.find(a => a.id !== state.accountId);
+        state.targetAccountId = other ? other.id : null;
+      }
+      if (state.titleAuto && LAB.autoTransferTitle === "on") state.title = transferAutoTitle();
+    }
+    state.sheet = null;
+    render();
+    return;
+  }
+  if (action === "pick-target") {
+    state.targetAccountId = value;
+    state.errors.target = null;
+    if (state.titleAuto && LAB.autoTransferTitle === "on") state.title = transferAutoTitle();
+    state.sheet = null;
+    render();
+    return;
+  }
+  if (action === "pick-date") {
+    if (value > TODAY) return;
+    state.date = value;
+    state.errors.date = null;
+    state.sheet = null;
+    render();
+    return;
+  }
+  if (action === "cal-prev") {
+    state.calM -= 1;
+    if (state.calM < 0) { state.calM = 11; state.calY -= 1; }
+    render();
+    return;
+  }
+  if (action === "cal-next") {
+    if (state.calY === 2026 && state.calM === 11) return;
+    state.calM += 1;
+    if (state.calM > 11) { state.calM = 0; state.calY += 1; }
+    render();
+    return;
+  }
+  if (action === "toggle-more") {
+    state.moreOpen = !state.moreOpen;
+    state.focus = null;
+    render();
+    return;
+  }
+  if (action === "save") return requestSave("close");
+  if (action === "save-again") return requestSave("again");
+  if (action === "confirm-duplicate") {
+    state.sheet = null;
+    state.duplicate = null;
+    commitSave(state.afterSave || "close");
+    return;
+  }
+  if (action === "undo-snack") {
+    const id = state.snackbar && state.snackbar.undoId;
+    if (id) undoById(id);
+    state.snackbar = { message: "Eingabe verworfen.", undoId: null, seconds: 2 };
+    render();
+    startSnackTimer();
+    return;
+  }
+  if (action === "undo-inline") {
+    const id = state.inlineSnack && state.inlineSnack.undoId;
+    if (id) undoById(id);
+    state.inlineSnack = { message: "Eingabe verworfen.", undoId: null };
+    render();
+    startInlineTimer(2000);
+    return;
+  }
+  if (action === "toast") { showToast(target.dataset.toast || "Nicht Teil dieses Prototyps."); return; }
+  if (action === "lab") {
+    const key = target.dataset.key;
+    let v = value;
+    if (key === "topN" || key === "undo") v = Number(v);
+    LAB[key] = v;
+    renderAll();
+    return;
+  }
+  if (action === "scenario") {
+    if (value === "duplicate") {
+      openCapture();
+      state.amountText = "23,40";
+      state.title = "Rewe";
+      state.titleAuto = false;
+      state.categoryId = "lebensmittel";
+      state.accountId = "giro";
+      state.focus = null;
+      render();
+      return;
+    }
+    if (value === "new") {
+      openCapture();
+      state.amountText = "12,80";
+      state.title = "";
+      state.titleAuto = false;
+      state.focus = "title";
+      render();
+      return;
+    }
+    if (value === "transfer") {
+      openCapture();
+      applyType("transfer");
+      state.amountText = "300,00";
+      state.focus = null;
+      render();
+      return;
+    }
+    if (value === "errors") {
+      openCapture();
+      state.amountText = "";
+      state.title = "";
+      state.titleAuto = false;
+      state.categoryId = null;
+      state.focus = null;
+      render();
+      return;
+    }
+    if (value === "noaccount") {
+      openCapture();
+      state.amountText = "9,99";
+      state.title = "Konto fehlt";
+      state.titleAuto = false;
+      state.accountId = null;
+      state.focus = null;
+      render();
+      return;
+    }
+    if (value === "reset") {
+      state.saved = [];
+      state.delta = {};
+      state.snackbar = null;
+      state.inlineSnack = null;
+      state.toast = null;
+      state.justSavedId = null;
+      state.undoSnapshot = null;
+      state.overlay = null;
+      state.sheet = null;
+      state.duplicate = null;
+      state.amountText = "";
+      state.title = "";
+      state.type = "expense";
+      state.categoryId = LAST_USED.expense.categoryId;
+      state.accountId = LAST_USED.expense.accountId;
+      state.date = TODAY;
+      state.calY = 2026; state.calM = 11;
+      state.focus = null;
+      renderAll();
+      return;
+    }
+  }
+});
+
+document.addEventListener("input", (e) => {
+  if (e.target.id === "amountInput") {
+    state.amountText = e.target.value;
+    state.errors.amount = null;
+    const block = e.target.closest(".amount-block");
+    if (block) block.classList.remove("invalid");
+    const hint = document.getElementById("amountErr");
+    if (hint) {
+      hint.className = "amount-hint";
+      hint.innerHTML = "System-Numpad · Komma oder Punkt" + '<button class="hint-link" data-action="focus-title">Weiter →</button>';
+    }
+    return;
+  }
+  if (e.target.id === "titleInput") {
+    state.title = e.target.value;
+    state.titleAuto = false;
+    state.errors.title = null;
+    const wrap = e.target.closest(".title-input-wrap");
+    if (wrap) wrap.classList.remove("invalid");
+    const err = document.getElementById("titleErr");
+    if (err) err.textContent = "";
+    const clear = document.getElementById("clearTitle");
+    if (clear) clear.hidden = !state.title;
+    renderSuggestions();
+    return;
+  }
+  if (e.target.id === "payeeInput") { state.payee = e.target.value; return; }
+  if (e.target.id === "noteInput") { state.note = e.target.value; return; }
+});
+
+document.addEventListener("focusin", (e) => {
+  if (e.target.id === "titleInput") {
+    state.titleFocused = true;
+    renderSuggestions();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  const typing = tag === "input" || tag === "textarea" || e.target.isContentEditable;
+  if (e.key === "Escape") {
+    if (state.sheet) { closeSheet(); return; }
+    if (state.overlay === "capture") { closeCapture(); return; }
+  }
+  if (e.target.id === "amountInput" && e.key === "Enter") {
+    e.preventDefault();
+    state.focus = "title";
+    render();
+    return;
+  }
+  if (e.target.id === "titleInput" && e.key === "Enter") {
+    e.preventDefault();
+    if (LAB.enterSaves === "on") { requestSave("close"); }
+    else {
+      const btn = document.querySelector('[data-action="save"]');
+      if (btn) btn.focus();
+    }
+    return;
+  }
+  if (typing) return;
+});
+
+/* Start */
+renderAll();
+</script>
+</body>
+</html>

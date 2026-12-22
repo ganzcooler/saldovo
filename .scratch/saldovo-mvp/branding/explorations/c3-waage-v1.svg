@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Saldovo concept C3 — Waage</title>
+  <rect x="40" y="84" width="176" height="20" rx="10" fill="#111111"/>
+  <circle cx="128" cy="126" r="18" fill="#111111"/>
+  <path d="M 54 132 A 40 40 0 0 0 134 132 Z" fill="#111111"/>
+  <path d="M 122 132 A 40 40 0 0 0 202 132 Z" fill="#111111"/>
+</svg>

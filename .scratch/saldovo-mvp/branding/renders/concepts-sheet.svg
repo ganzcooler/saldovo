@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="984" viewBox="0 0 1600 984"><defs><filter id="grey"><feColorMatrix type="saturate" values="0"/></filter></defs><rect width="1600" height="984" fill="#f7f7f4"/><text x="60" y="78" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="40" font-weight="700" fill="#161616">Saldovo — Icon-Konzepte</text><text x="60" y="116" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="20" fill="#6b6b6b">Drei Richtungen für App-Icon &amp; Symbol (Ticket 28) — Graustufen, 64 / 32 / 16 px ehrlich getestet.</text><rect x="60" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="90" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c0-title">Saldovo concept A — Zwei Hälften</title>
+  <path fill="#111111" d="M 34 116 A 68 68 0 0 1 170 116 Z"/>
+  <path fill="#111111" d="M 86 140 A 68 68 0 0 0 222 140 Z"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 900 256" x="90" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l0-title">Saldovo — Lockup A</title>
+  <g transform="translate(20 28) scale(0.78125)">
+
+  <path fill="#111111" d="M 34 116 A 68 68 0 0 1 170 116 Z"/>
+  <path fill="#111111" d="M 86 140 A 68 68 0 0 0 222 140 Z"/>
+
+  </g>
+  <text x="238" y="166" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="130" font-weight="700" letter-spacing="-2" fill="#111111">Saldovo</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="90" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s064-title">Saldovo concept A — Zwei Hälften</title>
+  <path fill="#111111" d="M 34 116 A 68 68 0 0 1 170 116 Z"/>
+  <path fill="#111111" d="M 86 140 A 68 68 0 0 0 222 140 Z"/>
+</svg>
+</g><text x="122" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="180" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s032-title">Saldovo concept A — Zwei Hälften</title>
+  <path fill="#111111" d="M 34 116 A 68 68 0 0 1 170 116 Z"/>
+  <path fill="#111111" d="M 86 140 A 68 68 0 0 0 222 140 Z"/>
+</svg>
+</g><text x="196" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="238" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s016-title">Saldovo concept A — Zwei Hälften</title>
+  <path fill="#111111" d="M 34 116 A 68 68 0 0 1 170 116 Z"/>
+  <path fill="#111111" d="M 86 140 A 68 68 0 0 0 222 140 Z"/>
+</svg>
+</g><text x="246" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="90.0" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">A · Zwei Hälften</text><text x="90.0" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Zwei gleiche Hälften, versetzt über einer</text><text x="90.0" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Waagerechten: Balance und Ausgleich, als S</text><text x="90.0" y="866" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">gelesen.</text><rect x="562.667" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#161616" stroke-width="2"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="592.667" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c1-title">Saldovo concept B — Zeilen-S</title>
+  <path fill="#111111" d="M 184 46 H 100 A 48 48 0 0 0 52 94 V 100 A 48 48 0 0 0 100 148 H 156 A 8 8 0 0 1 164 156 V 162 A 8 8 0 0 1 156 170 H 72 A 20 20 0 0 0 72 210 H 156 A 48 48 0 0 0 204 162 V 156 A 48 48 0 0 0 156 108 H 100 A 8 8 0 0 1 92 100 V 94 A 8 8 0 0 1 100 86 H 184 A 20 20 0 0 0 184 46 Z"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 900 256" x="592.667" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l1-title">Saldovo — Lockup B</title>
+  <g transform="translate(20 28) scale(0.78125)">
+
+  <path fill="#111111" d="M 184 46 H 100 A 48 48 0 0 0 52 94 V 100 A 48 48 0 0 0 100 148 H 156 A 8 8 0 0 1 164 156 V 162 A 8 8 0 0 1 156 170 H 72 A 20 20 0 0 0 72 210 H 156 A 48 48 0 0 0 204 162 V 156 A 48 48 0 0 0 156 108 H 100 A 8 8 0 0 1 92 100 V 94 A 8 8 0 0 1 100 86 H 184 A 20 20 0 0 0 184 46 Z"/>
+
+  </g>
+  <text x="238" y="166" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="130" font-weight="700" letter-spacing="-2" fill="#111111">Saldovo</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="592.667" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s164-title">Saldovo concept B — Zeilen-S</title>
+  <path fill="#111111" d="M 184 46 H 100 A 48 48 0 0 0 52 94 V 100 A 48 48 0 0 0 100 148 H 156 A 8 8 0 0 1 164 156 V 162 A 8 8 0 0 1 156 170 H 72 A 20 20 0 0 0 72 210 H 156 A 48 48 0 0 0 204 162 V 156 A 48 48 0 0 0 156 108 H 100 A 8 8 0 0 1 92 100 V 94 A 8 8 0 0 1 100 86 H 184 A 20 20 0 0 0 184 46 Z"/>
+</svg>
+</g><text x="624.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="682.667" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s132-title">Saldovo concept B — Zeilen-S</title>
+  <path fill="#111111" d="M 184 46 H 100 A 48 48 0 0 0 52 94 V 100 A 48 48 0 0 0 100 148 H 156 A 8 8 0 0 1 164 156 V 162 A 8 8 0 0 1 156 170 H 72 A 20 20 0 0 0 72 210 H 156 A 48 48 0 0 0 204 162 V 156 A 48 48 0 0 0 156 108 H 100 A 8 8 0 0 1 92 100 V 94 A 8 8 0 0 1 100 86 H 184 A 20 20 0 0 0 184 46 Z"/>
+</svg>
+</g><text x="698.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="740.667" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s116-title">Saldovo concept B — Zeilen-S</title>
+  <path fill="#111111" d="M 184 46 H 100 A 48 48 0 0 0 52 94 V 100 A 48 48 0 0 0 100 148 H 156 A 8 8 0 0 1 164 156 V 162 A 8 8 0 0 1 156 170 H 72 A 20 20 0 0 0 72 210 H 156 A 48 48 0 0 0 204 162 V 156 A 48 48 0 0 0 156 108 H 100 A 8 8 0 0 1 92 100 V 94 A 8 8 0 0 1 100 86 H 184 A 20 20 0 0 0 184 46 Z"/>
+</svg>
+</g><text x="748.667" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="592.6666666666667" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">B · Zeilen-S</text><text x="592.6666666666667" y="808" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#161616" letter-spacing="1.5">RECOMMENDED</text><text x="592.6666666666667" y="842" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">Drei gleich schwere Buchungszeilen laufen</text><text x="592.6666666666667" y="868" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">als gerundetes S auf den Saldo zu.</text><rect x="1065.33" y="150" width="474.667" height="774" rx="18" fill="#fff" stroke="#e4e4e0" stroke-width="1"/><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="1095.33" y="190" width="414.667" height="300" preserveAspectRatio="xMidYMid meet">
+  <title id="c2-title">Saldovo concept C — Summen-S</title>
+  <path fill="#111111" d="M 172 31.5 H 105 A 36.5 36.5 0 0 0 68.5 68 V 79.3 A 36.5 36.5 0 0 0 105 115.8 H 151 A 5.5 5.5 0 0 1 156.5 121.3 V 132.7 A 5.5 5.5 0 0 1 151 138.2 H 84 A 15.5 15.5 0 0 0 84 169.2 H 151 A 36.5 36.5 0 0 0 187.5 132.7 V 121.3 A 36.5 36.5 0 0 0 151 84.8 H 105 A 5.5 5.5 0 0 1 99.5 79.3 V 68 A 5.5 5.5 0 0 1 105 62.5 H 172 A 15.5 15.5 0 0 0 172 31.5 Z"/>
+  <rect x="52" y="188" width="152" height="14" rx="7" fill="#111111"/>
+  <rect x="52" y="212" width="152" height="14" rx="7" fill="#111111"/>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 900 256" x="1095.33" y="514" width="414.667" height="120" preserveAspectRatio="xMidYMid meet">
+  <title id="l2-title">Saldovo — Lockup C</title>
+  <g transform="translate(20 28) scale(0.78125)">
+
+  <path fill="#111111" d="M 172 31.5 H 105 A 36.5 36.5 0 0 0 68.5 68 V 79.3 A 36.5 36.5 0 0 0 105 115.8 H 151 A 5.5 5.5 0 0 1 156.5 121.3 V 132.7 A 5.5 5.5 0 0 1 151 138.2 H 84 A 15.5 15.5 0 0 0 84 169.2 H 151 A 36.5 36.5 0 0 0 187.5 132.7 V 121.3 A 36.5 36.5 0 0 0 151 84.8 H 105 A 5.5 5.5 0 0 1 99.5 79.3 V 68 A 5.5 5.5 0 0 1 105 62.5 H 172 A 15.5 15.5 0 0 0 172 31.5 Z"/>
+  <rect x="52" y="188" width="152" height="14" rx="7" fill="#111111"/>
+  <rect x="52" y="212" width="152" height="14" rx="7" fill="#111111"/>
+
+  </g>
+  <text x="238" y="166" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="130" font-weight="700" letter-spacing="-2" fill="#111111">Saldovo</text>
+</svg>
+</g><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="1095.33" y="660" width="64" height="64" preserveAspectRatio="xMidYMid meet">
+  <title id="s264-title">Saldovo concept C — Summen-S</title>
+  <path fill="#111111" d="M 172 31.5 H 105 A 36.5 36.5 0 0 0 68.5 68 V 79.3 A 36.5 36.5 0 0 0 105 115.8 H 151 A 5.5 5.5 0 0 1 156.5 121.3 V 132.7 A 5.5 5.5 0 0 1 151 138.2 H 84 A 15.5 15.5 0 0 0 84 169.2 H 151 A 36.5 36.5 0 0 0 187.5 132.7 V 121.3 A 36.5 36.5 0 0 0 151 84.8 H 105 A 5.5 5.5 0 0 1 99.5 79.3 V 68 A 5.5 5.5 0 0 1 105 62.5 H 172 A 15.5 15.5 0 0 0 172 31.5 Z"/>
+  <rect x="52" y="188" width="152" height="14" rx="7" fill="#111111"/>
+  <rect x="52" y="212" width="152" height="14" rx="7" fill="#111111"/>
+</svg>
+</g><text x="1127.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">64px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="1185.33" y="692" width="32" height="32" preserveAspectRatio="xMidYMid meet">
+  <title id="s232-title">Saldovo concept C — Summen-S</title>
+  <path fill="#111111" d="M 172 31.5 H 105 A 36.5 36.5 0 0 0 68.5 68 V 79.3 A 36.5 36.5 0 0 0 105 115.8 H 151 A 5.5 5.5 0 0 1 156.5 121.3 V 132.7 A 5.5 5.5 0 0 1 151 138.2 H 84 A 15.5 15.5 0 0 0 84 169.2 H 151 A 36.5 36.5 0 0 0 187.5 132.7 V 121.3 A 36.5 36.5 0 0 0 151 84.8 H 105 A 5.5 5.5 0 0 1 99.5 79.3 V 68 A 5.5 5.5 0 0 1 105 62.5 H 172 A 15.5 15.5 0 0 0 172 31.5 Z"/>
+  <rect x="52" y="188" width="152" height="14" rx="7" fill="#111111"/>
+  <rect x="52" y="212" width="152" height="14" rx="7" fill="#111111"/>
+</svg>
+</g><text x="1201.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">32px</text><g filter="url(#grey)"><svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title" viewBox="0 0 256 256" x="1243.33" y="708" width="16" height="16" preserveAspectRatio="xMidYMid meet">
+  <title id="s216-title">Saldovo concept C — Summen-S</title>
+  <path fill="#111111" d="M 172 31.5 H 105 A 36.5 36.5 0 0 0 68.5 68 V 79.3 A 36.5 36.5 0 0 0 105 115.8 H 151 A 5.5 5.5 0 0 1 156.5 121.3 V 132.7 A 5.5 5.5 0 0 1 151 138.2 H 84 A 15.5 15.5 0 0 0 84 169.2 H 151 A 36.5 36.5 0 0 0 187.5 132.7 V 121.3 A 36.5 36.5 0 0 0 151 84.8 H 105 A 5.5 5.5 0 0 1 99.5 79.3 V 68 A 5.5 5.5 0 0 1 105 62.5 H 172 A 15.5 15.5 0 0 0 172 31.5 Z"/>
+  <rect x="52" y="188" width="152" height="14" rx="7" fill="#111111"/>
+  <rect x="52" y="212" width="152" height="14" rx="7" fill="#111111"/>
+</svg>
+</g><text x="1251.33" y="744" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#8a8a8a" text-anchor="middle">16px</text><text x="1095.3333333333335" y="780" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" fill="#161616">C · Summen-S</text><text x="1095.3333333333335" y="814" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">S über dem doppelten Summenstrich: der</text><text x="1095.3333333333335" y="840" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#555">saldierte Abschluss, wie gestempelt.</text></svg>

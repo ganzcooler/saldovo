@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 256" width="900" height="256" role="img" aria-labelledby="title">
+  <title id="title">Saldovo — Lockup A</title>
+  <g transform="translate(20 28) scale(0.78125)">
+
+  <path fill="#111111" d="M 34 116 A 68 68 0 0 1 170 116 Z"/>
+  <path fill="#111111" d="M 86 140 A 68 68 0 0 0 222 140 Z"/>
+
+  </g>
+  <text x="238" y="166" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="130" font-weight="700" letter-spacing="-2" fill="#111111">Saldovo</text>
+</svg>
