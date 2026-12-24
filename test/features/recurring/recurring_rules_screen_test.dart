@@ -656,7 +656,7 @@ void main() {
     await _tap(tester, find.bySemanticsLabel(l10n.actionBack));
     expect(find.byType(RecurringRulesScreen), findsOneWidget);
 
-    await _tap(tester, find.text('Miete'));
+    await _tap(tester, find.text(AppFormats.currencyCents(-2500)));
     expect(find.byType(RecurringFormScreen), findsOneWidget);
     expect(find.text(l10n.recurringEditTitle), findsWidgets);
   });

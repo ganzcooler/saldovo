@@ -126,22 +126,12 @@ abstract final class AppFormats {
 
   /// Formats a compact German date such as `1. Jan 2027`.
   static String shortDate(DateTime value) {
-    final DateTime local = value.isUtc ? value.toLocal() : value;
-    const List<String> months = <String>[
-      'Jan',
-      'Feb',
-      'Mär',
-      'Apr',
-      'Mai',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Okt',
-      'Nov',
-      'Dez',
-    ];
-    return '${local.day}. ${months[local.month - 1]} ${local.year}';
+    _ensureInitialized();
+    final String month = DateFormat(
+      'MMM',
+      locale,
+    ).format(value).replaceAll('.', '');
+    return '${value.day}. $month ${value.year}';
   }
 
   /// Formats a weekday and date, e.g. `Montag, 15. Dezember`.

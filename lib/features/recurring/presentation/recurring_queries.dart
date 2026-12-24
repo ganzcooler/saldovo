@@ -31,10 +31,6 @@ class RecurringRuleItem {
   final Category? category;
   final RecurringRuleStatus status;
   final RecurringPauseReason? pauseReason;
-
-  bool get accountArchived => account?.archivedAt != null;
-  bool get targetAccountArchived => targetAccount?.archivedAt != null;
-  bool get categoryArchived => category?.archivedAt != null;
 }
 
 class RecurringListData {

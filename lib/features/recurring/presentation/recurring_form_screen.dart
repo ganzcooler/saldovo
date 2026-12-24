@@ -25,7 +25,6 @@ import '../../categories/presentation/category_presentation.dart';
 import '../../transactions/domain/transaction.dart';
 import '../domain/recurring_rule.dart';
 import '../domain/recurring_rule_validation.dart';
-import '../domain/recurring_schedule.dart';
 import 'recurring_sheets.dart';
 
 DateTime _systemNow() => DateTime.now();
@@ -75,6 +74,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
   final FocusNode _dueDayFocus = FocusNode(debugLabel: 'recurring-due-day');
   final FocusNode _endDateFocus = FocusNode(debugLabel: 'recurring-end');
 
+  late final String _draftId;
   late TransactionType _type;
   String? _accountId;
   String? _targetAccountId;
@@ -99,6 +99,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
   void initState() {
     super.initState();
     final RecurringRule? initial = widget.initialRule;
+    _draftId = initial?.id ?? generateUuidV7();
     final DateTime today = _today;
     _type = initial?.type == TransactionType.adjustment
         ? TransactionType.expense
@@ -314,11 +315,19 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
         : (_isTransfer
               ? l10n.captureSourceSheetTitle
               : l10n.captureAccountSheetTitle);
+    final String emptyTitle = target
+        ? l10n.captureTargetSheetTitle
+        : l10n.recurringNoActiveAccountsTitle;
+    final String emptyDescription = target
+        ? l10n.captureOnlyOneAccountHint
+        : l10n.recurringNoActiveAccountsDescription;
     final String? picked = await showRecurringAccountSheet(
       context: context,
       title: title,
       accounts: widget.accounts,
       selectedId: target ? _targetAccountId : _accountId,
+      emptyTitle: emptyTitle,
+      emptyDescription: emptyDescription,
       excludeAccountId: target ? _accountId : null,
       returnFocusTo: target ? _targetFocus : _accountFocus,
     );
@@ -461,12 +470,21 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       case 'targetAccountArchived':
         mappedField = RecurringField.targetAccount;
         mappedError = RecurringError.targetArchived;
+      case 'targetSameAsSource':
+        mappedField = RecurringField.targetAccount;
+        mappedError = RecurringError.targetSameAsSource;
+      case 'targetNotAllowed':
+        mappedField = RecurringField.targetAccount;
+        mappedError = RecurringError.targetNotAllowed;
       case 'category':
         mappedField = RecurringField.category;
         mappedError = RecurringError.categoryInvalid;
       case 'categoryArchived':
         mappedField = RecurringField.category;
         mappedError = RecurringError.categoryArchived;
+      case 'categoryNotAllowed':
+        mappedField = RecurringField.category;
+        mappedError = RecurringError.categoryNotAllowed;
       case 'payee':
         mappedField = RecurringField.payee;
         mappedError = RecurringError.payeeNotAllowed;
@@ -499,6 +517,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
     final String startDateString = WallClock.formatDate(_startDate);
     final int? parsedAmount = parseAmountToCents(_amountController.text);
     final int interval = _intervalMonths;
+    final int anchorMonth = interval > 1 ? _anchorMonth : _startDate.month;
     final int? parsedDay = int.tryParse(_dueDayController.text.trim());
     final Account? account = _accountById(_accountId);
     final Account? target = _accountById(_targetAccountId);
@@ -508,7 +527,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
         : _trimmedOrNull(_payeeController.text);
     final String? note = _trimmedOrNull(_noteController.text);
     final RecurringRule draft = RecurringRule(
-      id: widget.initialRule?.id ?? generateUuidV7(),
+      id: _draftId,
       type: _type,
       amountCents: parsedAmount ?? 0,
       accountId: _accountId ?? '',
@@ -519,10 +538,10 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       note: note,
       intervalMonths: interval,
       startDate: startDateString,
-      anchorMonth: _anchorMonth,
+      anchorMonth: anchorMonth,
       anchorDay: parsedDay ?? 0,
       endDate: _endDate == null ? null : WallClock.formatDate(_endDate!),
-      nextDueDate: startDateString,
+      nextDueDate: widget.initialRule?.nextDueDate ?? startDateString,
       lastHandledDate: widget.initialRule?.lastHandledDate,
       paused: widget.initialRule?.paused ?? false,
       deletedAt: widget.initialRule?.deletedAt,
@@ -546,19 +565,9 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
       _focusFirstError(errors);
       return;
     }
-    final String nextDueDate = _creating
-        ? firstRecurringDateOnOrAfter(
-            startDateString,
-            startDate: startDateString,
-            anchorMonth: _anchorMonth,
-            anchorDay: parsedDay!,
-            intervalMonths: interval,
-          )
-        : widget.initialRule!.nextDueDate;
     final RecurringRule rule = draft.copyWith(
       amountCents: parsedAmount!,
       title: draft.title.trim(),
-      nextDueDate: nextDueDate,
     );
     setState(() {
       _saving = true;
@@ -834,7 +843,10 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
                 decoration: InputDecoration(
                   labelText: l10n.recurringCustomIntervalLabel,
                 ),
-                onChanged: (_) => _clearError(RecurringField.interval),
+                onChanged: (_) => setState(() {
+                  _errors = Map<RecurringField, RecurringError>.of(_errors)
+                    ..remove(RecurringField.interval);
+                }),
               ),
             ],
             if (_errors[RecurringField.interval] != null)
@@ -843,7 +855,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
                 child: _errorWidget(RecurringField.interval, l10n)!,
               ),
             const SizedBox(height: SaldovoSpacing.md),
-            if (_intervalPreset != _IntervalPreset.monthly) ...<Widget>[
+            if (_intervalMonths > 1) ...<Widget>[
               _RecurringPickerField(
                 key: const ValueKey<String>('recurring-anchor-month-row'),
                 focusNode: _anchorMonthFocus,

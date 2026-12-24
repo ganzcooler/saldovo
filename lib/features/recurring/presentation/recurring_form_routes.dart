@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/logging/app_logger.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/time/wall_clock.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
@@ -10,11 +11,63 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/screen_error_state.dart';
 import '../../transactions/presentation/ledger_refresh.dart';
 import '../data/recurring_repository_provider.dart';
+import '../domain/recurring_repository.dart';
 import '../domain/recurring_rule.dart';
 import 'recurring_form_screen.dart';
 import 'recurring_queries.dart';
 
 DateTime _systemNow() => DateTime.now();
+
+final AppLogger _logger = AppLogger('recurring');
+
+Future<int> _catchUpAfterSave(
+  RecurringRepository repository,
+  DateTime now,
+) async {
+  try {
+    return await repository.catchUpDue(today: WallClock.formatDate(now));
+  } on Object catch (error, stackTrace) {
+    _logger.warning(
+      'recurring.catchup_after_save_failed',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    return 0;
+  }
+}
+
+void _showSavedAndClose(
+  BuildContext context,
+  ProviderContainer container,
+  int created,
+) {
+  container.invalidate(recurringListDataProvider);
+  if (created > 0) {
+    refreshLedgerAfterMutation(container);
+  }
+  if (!context.mounted) {
+    return;
+  }
+  final AppLocalizations l10n = context.l10n;
+  final String message = created > 0
+      ? l10n.recurringSavedWithOccurrences(created)
+      : l10n.recurringSavedMessage;
+  ScaffoldMessenger.of(context)
+    ..removeCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Semantics(
+          container: true,
+          liveRegion: true,
+          label: message,
+          excludeSemantics: true,
+          child: Text(message),
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  Navigator.of(context).maybePop();
+}
 
 /// Route wrapper that loads accounts/categories and creates a recurring rule.
 class RecurringCreateScreen extends ConsumerWidget {
@@ -48,28 +101,11 @@ class RecurringCreateScreen extends ConsumerWidget {
               );
               final repository = ref.read(recurringRepositoryProvider);
               await repository.insert(rule, now: clock());
-              final int created = await repository.catchUpDue(
-                today: WallClock.formatDate(clock()),
-              );
-              container.invalidate(recurringListDataProvider);
-              if (created > 0) {
-                refreshLedgerAfterMutation(container);
-              }
+              final int created = await _catchUpAfterSave(repository, clock());
               if (!context.mounted) {
                 return;
               }
-              final message = created > 0
-                  ? context.l10n.recurringSavedWithOccurrences(created)
-                  : context.l10n.recurringSavedMessage;
-              ScaffoldMessenger.of(context)
-                ..removeCurrentSnackBar()
-                ..showSnackBar(
-                  SnackBar(
-                    content: Text(message),
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
-              Navigator.of(context).maybePop();
+              _showSavedAndClose(context, container, created);
             },
           ),
         );
@@ -155,28 +191,14 @@ class RecurringEditScreen extends ConsumerWidget {
                 );
                 final repository = ref.read(recurringRepositoryProvider);
                 await repository.update(updated, now: clock());
-                final int created = await repository.catchUpDue(
-                  today: WallClock.formatDate(clock()),
+                final int created = await _catchUpAfterSave(
+                  repository,
+                  clock(),
                 );
-                container.invalidate(recurringListDataProvider);
-                if (created > 0) {
-                  refreshLedgerAfterMutation(container);
-                }
                 if (!context.mounted) {
                   return;
                 }
-                final message = created > 0
-                    ? context.l10n.recurringSavedWithOccurrences(created)
-                    : context.l10n.recurringSavedMessage;
-                ScaffoldMessenger.of(context)
-                  ..removeCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(
-                      content: Text(message),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                Navigator.of(context).maybePop();
+                _showSavedAndClose(context, container, created);
               },
             );
           },

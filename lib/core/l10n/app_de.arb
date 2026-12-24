@@ -704,12 +704,6 @@
   "recurringIntervalMonthly": "Monatlich",
   "recurringIntervalYearly": "Jährlich",
   "recurringIntervalCustomOption": "Alle N Monate",
-  "recurringIntervalEveryMonths": "Alle {count} Monate",
-  "@recurringIntervalEveryMonths": {
-    "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
   "recurringCustomIntervalLabel": "Anzahl Monate",
   "recurringIntervalInvalid": "Bitte einen Turnus von 1 bis 12 Monaten wählen.",
   "recurringDueDayLabel": "Fälligkeitstag",
@@ -725,6 +719,9 @@
   "recurringClearEndDate": "Enddatum entfernen",
   "recurringEndDateInvalid": "Das Enddatum muss am oder nach dem Startdatum liegen.",
   "recurringCategoryInvalid": "Die Kategorie ist nicht verfügbar. Bitte wähle eine aktive Kategorie.",
+  "recurringResumeArchivedError": "Bitte bearbeite die Regel und wähle aktive Konten und Kategorien, bevor du sie fortsetzt.",
+  "recurringNoActiveAccountsTitle": "Keine aktiven Konten",
+  "recurringNoActiveAccountsDescription": "Lege ein Konto an oder stelle ein archiviertes Konto wieder her.",
 
   "captureTitle": "Erfassen",
   "capturePlaceholderTitle": "Erfassung",

@@ -145,12 +145,15 @@ String recurringFailureField(RecurringField field, RecurringError error) {
       error == RecurringError.accountArchived ? 'accountArchived' : 'account',
     RecurringField.targetAccount => switch (error) {
       RecurringError.targetArchived => 'targetAccountArchived',
+      RecurringError.targetSameAsSource => 'targetSameAsSource',
+      RecurringError.targetNotAllowed => 'targetNotAllowed',
       _ => 'targetAccount',
     },
-    RecurringField.category =>
-      error == RecurringError.categoryArchived
-          ? 'categoryArchived'
-          : 'category',
+    RecurringField.category => switch (error) {
+      RecurringError.categoryArchived => 'categoryArchived',
+      RecurringError.categoryNotAllowed => 'categoryNotAllowed',
+      _ => 'category',
+    },
     RecurringField.payee => 'payee',
     RecurringField.interval => 'intervalMonths',
     RecurringField.startDate => 'startDate',

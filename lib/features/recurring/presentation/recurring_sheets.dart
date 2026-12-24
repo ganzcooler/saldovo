@@ -21,6 +21,8 @@ Future<String?> showRecurringAccountSheet({
   required String title,
   required List<Account> accounts,
   required String? selectedId,
+  required String emptyTitle,
+  required String emptyDescription,
   String? excludeAccountId,
   FocusNode? returnFocusTo,
 }) {
@@ -43,8 +45,8 @@ Future<String?> showRecurringAccountSheet({
         if (available.isEmpty)
           EmptyState.compact(
             icon: Icons.account_balance_outlined,
-            title: l10n.captureTargetSheetTitle,
-            description: l10n.captureOnlyOneAccountHint,
+            title: emptyTitle,
+            description: emptyDescription,
           ),
         for (final Account account in available)
           AppTappable(

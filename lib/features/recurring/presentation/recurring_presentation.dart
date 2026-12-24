@@ -53,8 +53,7 @@ Color recurringAmountColor(TransactionType type, SaldovoColors colors) {
 }
 
 String recurringAccountLabel(
-  RecurringRule rule,
-  AppLocalizations l10n, {
+  RecurringRule rule, {
   String? accountName,
   String? targetAccountName,
 }) {

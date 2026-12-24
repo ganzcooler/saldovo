@@ -182,7 +182,7 @@ void main() {
             isA<ValidationFailure>().having(
               (ValidationFailure failure) => failure.field,
               'field',
-              'targetAccount',
+              'targetSameAsSource',
             ),
           ),
         );
@@ -460,6 +460,84 @@ void main() {
         expect(await occurrences(), <String>['2026-12-24']);
       },
     );
+
+    test('resume rejects archived references and ended rules', () async {
+      final String archivedAccount = (await fx.addAccount(
+        id: 'archived-account',
+        name: 'Altkonto',
+        sortOrder: 3,
+        archivedAt: DateTime.utc(2026, 12, 1),
+      )).id;
+      final String archivedCategory = (await fx.addCategory(
+        id: 'archived-category',
+        name: 'Altkategorie',
+        archivedAt: DateTime.utc(2026, 12, 1),
+      )).id;
+      await fx.addRecurringRule(
+        id: 'r-account-archived',
+        accountId: archivedAccount,
+        categoryId: categoryId,
+        startDate: '2026-01-24',
+        anchorMonth: 1,
+        anchorDay: 24,
+        nextDueDate: '2026-12-24',
+        paused: true,
+      );
+      await fx.addRecurringRule(
+        id: 'r-category-archived',
+        accountId: accountId,
+        categoryId: archivedCategory,
+        startDate: '2026-01-24',
+        anchorMonth: 1,
+        anchorDay: 24,
+        nextDueDate: '2026-12-24',
+        paused: true,
+      );
+      await fx.addRecurringRule(
+        id: 'r-ended-paused',
+        accountId: accountId,
+        categoryId: categoryId,
+        startDate: '2026-01-24',
+        anchorMonth: 1,
+        anchorDay: 24,
+        nextDueDate: '2026-12-24',
+        endDate: '2026-11-30',
+        paused: true,
+      );
+
+      await expectLater(
+        repo.resume(id: 'r-account-archived', now: now),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure failure) => failure.field,
+            'field',
+            'accountArchived',
+          ),
+        ),
+      );
+      await expectLater(
+        repo.resume(id: 'r-category-archived', now: now),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure failure) => failure.field,
+            'field',
+            'categoryArchived',
+          ),
+        ),
+      );
+      await expectLater(
+        repo.resume(id: 'r-ended-paused', now: now),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure failure) => failure.field,
+            'field',
+            'state',
+          ),
+        ),
+      );
+      expect((await repo.getById('r-account-archived'))!.paused, isTrue);
+      expect((await repo.getById('r-ended-paused'))!.paused, isTrue);
+    });
 
     test('skip and pause are rejected for ended rules', () async {
       await fx.addRecurringRule(

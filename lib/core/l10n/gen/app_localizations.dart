@@ -2462,12 +2462,6 @@ abstract class AppLocalizations {
   /// **'Alle N Monate'**
   String get recurringIntervalCustomOption;
 
-  /// No description provided for @recurringIntervalEveryMonths.
-  ///
-  /// In de, this message translates to:
-  /// **'Alle {count} Monate'**
-  String recurringIntervalEveryMonths(int count);
-
   /// No description provided for @recurringCustomIntervalLabel.
   ///
   /// In de, this message translates to:
@@ -2557,6 +2551,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Die Kategorie ist nicht verfügbar. Bitte wähle eine aktive Kategorie.'**
   String get recurringCategoryInvalid;
+
+  /// No description provided for @recurringResumeArchivedError.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte bearbeite die Regel und wähle aktive Konten und Kategorien, bevor du sie fortsetzt.'**
+  String get recurringResumeArchivedError;
+
+  /// No description provided for @recurringNoActiveAccountsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine aktiven Konten'**
+  String get recurringNoActiveAccountsTitle;
+
+  /// No description provided for @recurringNoActiveAccountsDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Lege ein Konto an oder stelle ein archiviertes Konto wieder her.'**
+  String get recurringNoActiveAccountsDescription;
 
   /// No description provided for @captureTitle.
   ///

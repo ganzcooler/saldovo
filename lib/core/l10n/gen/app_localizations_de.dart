@@ -1368,11 +1368,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recurringIntervalCustomOption => 'Alle N Monate';
 
   @override
-  String recurringIntervalEveryMonths(int count) {
-    return 'Alle $count Monate';
-  }
-
-  @override
   String get recurringCustomIntervalLabel => 'Anzahl Monate';
 
   @override
@@ -1423,6 +1418,17 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get recurringCategoryInvalid =>
       'Die Kategorie ist nicht verfügbar. Bitte wähle eine aktive Kategorie.';
+
+  @override
+  String get recurringResumeArchivedError =>
+      'Bitte bearbeite die Regel und wähle aktive Konten und Kategorien, bevor du sie fortsetzt.';
+
+  @override
+  String get recurringNoActiveAccountsTitle => 'Keine aktiven Konten';
+
+  @override
+  String get recurringNoActiveAccountsDescription =>
+      'Lege ein Konto an oder stelle ein archiviertes Konto wieder her.';
 
   @override
   String get captureTitle => 'Erfassen';

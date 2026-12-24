@@ -24,6 +24,7 @@ void main() {
     expect(AppFormats.date(value), '24.12.2026');
     expect(AppFormats.dateTime(value), '24.12.2026 09:05');
     expect(AppFormats.dayMonth(value), '24. Dezember');
+    expect(AppFormats.shortDate(value), '24. Dez 2026');
     expect(AppFormats.weekdayDate(value), 'Donnerstag, 24. Dezember');
     expect(
       AppFormats.weekdayDate(value, includeYear: true),

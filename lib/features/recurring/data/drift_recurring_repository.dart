@@ -212,6 +212,10 @@ class DriftRecurringRepository implements RecurringRepository {
         if (!rule.paused) {
           return;
         }
+        if (recurringRuleStatus(rule) == RecurringRuleStatus.ended) {
+          throw const ValidationFailure(field: 'state');
+        }
+        await _validateRule(rule, now: now, creating: false);
         final String nextDue = nextDueDateAfterPlanChange(
           today: WallClock.formatDate(now),
           startDate: rule.startDate,

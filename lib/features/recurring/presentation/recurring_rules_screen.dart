@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/router.dart';
@@ -31,6 +32,16 @@ import 'recurring_sheets.dart';
 DateTime _systemNow() => DateTime.now();
 
 enum _RecurringRowAction { edit, pause, resume, skip, delete }
+
+String _actionErrorMessage(Object error, AppLocalizations l10n) {
+  if (error is ValidationFailure &&
+      (error.field == 'accountArchived' ||
+          error.field == 'targetAccountArchived' ||
+          error.field == 'categoryArchived')) {
+    return l10n.recurringResumeArchivedError;
+  }
+  return appErrorMessage(error, l10n);
+}
 
 /// Management list for recurring rules with active, paused and ended
 /// sections.
@@ -221,7 +232,7 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
               0,
             ),
             child: ErrorBanner(
-              message: appErrorMessage(_actionError!, l10n),
+              message: _actionErrorMessage(_actionError!, l10n),
               onRetry: () => unawaited(_retry()),
             ),
           ),
@@ -316,7 +327,6 @@ class _RecurringRuleRow extends StatelessWidget {
     final bool isTransfer = rule.type == TransactionType.transfer;
     final String accountText = recurringAccountLabel(
       rule,
-      l10n,
       accountName: item.account?.name,
       targetAccountName: item.targetAccount?.name,
     );
@@ -435,22 +445,23 @@ class _RecurringRuleRow extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: SaldovoSpacing.xs),
+                    Flexible(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: SaldovoSpacing.xs),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.topRight,
+                          child: Text(
+                            recurringAmountText(rule),
+                            style: SaldovoTypography.amount.copyWith(
+                              color: recurringAmountColor(rule.type, colors),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
-                ),
-              ),
-            ),
-          ),
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.only(top: SaldovoSpacing.xs),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.topRight,
-                child: Text(
-                  recurringAmountText(rule),
-                  style: SaldovoTypography.amount.copyWith(
-                    color: recurringAmountColor(rule.type, colors),
-                  ),
                 ),
               ),
             ),

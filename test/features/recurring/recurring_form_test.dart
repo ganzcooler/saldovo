@@ -281,6 +281,24 @@ void main() {
         find.byKey(const ValueKey<String>('recurring-custom-interval-field')),
         '3',
       );
+      expect(
+        find.byKey(const ValueKey<String>('recurring-anchor-month-row')),
+        findsOneWidget,
+      );
+      await _enterText(
+        tester,
+        find.byKey(const ValueKey<String>('recurring-custom-interval-field')),
+        '1',
+      );
+      expect(
+        find.byKey(const ValueKey<String>('recurring-anchor-month-row')),
+        findsNothing,
+      );
+      await _enterText(
+        tester,
+        find.byKey(const ValueKey<String>('recurring-custom-interval-field')),
+        '3',
+      );
 
       await _tap(tester, find.text(l10n.recurringIntervalYearly));
       expect(
@@ -587,6 +605,40 @@ void main() {
       occurrences.map((row) => row.read<String>('occurrence_date')).toList(),
       <String>['2026-12-24'],
     );
+  });
+
+  testWidgets('catch-up failure after create does not duplicate the rule', (
+    WidgetTester tester,
+  ) async {
+    final ControllableRecurringRepository repo =
+        ControllableRecurringRepository(
+          DriftRecurringRepository(db, DriftTransactionRepository(db)),
+        )..failCatchUp = true;
+    await _pumpCreate(tester, db, repository: repo);
+    final AppLocalizations l10n = await _l10n();
+
+    await _enterText(
+      tester,
+      find.byKey(const ValueKey<String>('recurring-amount-field')),
+      '15,00',
+    );
+    await _enterText(
+      tester,
+      find.byKey(const ValueKey<String>('recurring-title-field')),
+      'Einmalig',
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('recurring-save-button')),
+    );
+    expect(find.text(l10n.errorStorage), findsNothing);
+    expect(find.text(l10n.recurringSavedMessage), findsOneWidget);
+    final rules = await DriftRecurringRepository(
+      db,
+      DriftTransactionRepository(db),
+    ).getAll();
+    expect(rules, hasLength(1));
+    expect(rules.single.title, 'Einmalig');
   });
 
   testWidgets('save failure keeps input and retry banner saves successfully', (
