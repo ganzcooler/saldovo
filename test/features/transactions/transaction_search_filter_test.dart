@@ -18,6 +18,7 @@ import 'package:saldovo/features/categories/data/drift_category_repository.dart'
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/data/transaction_repository_provider.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
+import 'package:saldovo/features/transactions/domain/transaction_drilldown.dart';
 import 'package:saldovo/features/transactions/domain/transaction_repository.dart';
 import 'package:saldovo/features/transactions/presentation/transaction_actions.dart';
 import 'package:saldovo/features/transactions/presentation/transaction_filter_sheet.dart';
@@ -145,6 +146,116 @@ class _FailingTransactionRepository extends DriftTransactionRepository {
       filter: filter,
       search: search,
     );
+  }
+}
+
+class _FilterSequenceRepository extends DriftTransactionRepository {
+  _FilterSequenceRepository(super.db);
+
+  final Completer<TransactionPage> oldFilter = Completer<TransactionPage>();
+  final Completer<TransactionPage> newFilter = Completer<TransactionPage>();
+
+  @override
+  Future<TransactionPage> listPage({
+    TransactionCursor? cursor,
+    int limit = 50,
+    TransactionListFilter? filter,
+    String? search,
+  }) {
+    if (filter?.type == TransactionType.expense) {
+      return oldFilter.future;
+    }
+    if (filter?.type == TransactionType.income) {
+      return newFilter.future;
+    }
+    return Future<TransactionPage>.value(
+      const TransactionPage(
+        items: <Transaction>[
+          Transaction(
+            id: 'initial',
+            type: TransactionType.expense,
+            amountCents: 1000,
+            occurredAt: '2026-12-18T10:00',
+            accountId: 'a',
+            title: 'Initial',
+          ),
+        ],
+        hasMore: false,
+      ),
+    );
+  }
+
+  @override
+  Future<List<RunningBalance>> runningBalancesForPage(
+    List<String> transactionIds, {
+    String? accountFilter,
+  }) {
+    return Future<List<RunningBalance>>.value(const <RunningBalance>[]);
+  }
+}
+
+class _LoadMoreRaceRepository extends DriftTransactionRepository {
+  _LoadMoreRaceRepository(super.db);
+
+  final Completer<TransactionPage> filterReload = Completer<TransactionPage>();
+  int wrongCursorCalls = 0;
+
+  @override
+  Future<TransactionPage> listPage({
+    TransactionCursor? cursor,
+    int limit = 50,
+    TransactionListFilter? filter,
+    String? search,
+  }) {
+    if (cursor != null) {
+      wrongCursorCalls++;
+      return Future<TransactionPage>.error(const StorageFailure());
+    }
+    if (filter?.type == TransactionType.expense) {
+      return filterReload.future;
+    }
+    return Future<TransactionPage>.value(
+      const TransactionPage(
+        items: <Transaction>[
+          Transaction(
+            id: 'initial',
+            type: TransactionType.expense,
+            amountCents: 1000,
+            occurredAt: '2026-12-18T10:00',
+            accountId: 'a',
+            title: 'Initial',
+          ),
+        ],
+        hasMore: true,
+        nextCursor: TransactionCursor(
+          occurredAt: '2026-12-18T10:00',
+          id: 'initial',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<List<RunningBalance>> runningBalancesForPage(
+    List<String> transactionIds, {
+    String? accountFilter,
+  }) {
+    return Future<List<RunningBalance>>.value(const <RunningBalance>[]);
+  }
+}
+
+class _GetByIdFailRepository extends DriftTransactionRepository {
+  _GetByIdFailRepository(super.db);
+
+  bool fail = true;
+
+  @override
+  Future<Transaction?> getById(String id) {
+    if (fail) {
+      fail = false;
+      return Future<Transaction?>.error(const StorageFailure());
+    }
+    return super.getById(id);
   }
 }
 
@@ -1187,7 +1298,10 @@ void main() {
         month: DateTime(2026, 12),
       );
       expect(
-        categoryRoute.toFilter(),
+        transactionDrilldownFilter(
+          categoryId: categoryRoute.categoryId,
+          month: categoryRoute.month,
+        ),
         TransactionListFilter(
           period: TransactionPeriod.fullMonth(DateTime(2026, 12)),
           categoryId: 'c1',
@@ -1360,6 +1474,276 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'invalid custom range is not applied by later dimension changes',
+    (WidgetTester tester) async {
+      await seedFilterFixture();
+      await _pumpTransactions(tester, db);
+      final AppLocalizations l10n = await _l10n();
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('transactions-filter-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('transactions-filter-period-custom')),
+      );
+      await _pickDay(
+        tester,
+        find.byKey(const ValueKey<String>('transactions-filter-from')),
+        30,
+      );
+      await _pickDay(
+        tester,
+        find.byKey(const ValueKey<String>('transactions-filter-to')),
+        1,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('transactions-filter-period-error')),
+        findsOneWidget,
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('transactions-filter-type-expense')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('transactions-filter-done')),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(
+            const ValueKey<String>('transactions-filter-chip-period'),
+          ),
+          matching: find.text('30.11.2026'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.transactionsFilterFromAfterTo), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('transactions-filter-chip-type')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('stale filter responses are discarded via sequence token', (
+    WidgetTester tester,
+  ) async {
+    await fx.addAccount(id: 'a', name: 'Giro');
+    final _FilterSequenceRepository repo = _FilterSequenceRepository(db);
+    await _pumpTransactions(tester, db, transactionRepository: repo);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('transactions-filter-button')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('transactions-filter-type-expense')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('transactions-filter-type-income')),
+    );
+    repo.newFilter.complete(
+      const TransactionPage(
+        items: <Transaction>[
+          Transaction(
+            id: 'fresh',
+            type: TransactionType.income,
+            amountCents: 2000,
+            occurredAt: '2026-12-18T11:00',
+            accountId: 'a',
+            title: 'Neu',
+          ),
+        ],
+        hasMore: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('transaction-row-fresh')),
+      findsOneWidget,
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('transactions-filter-done')),
+    );
+    repo.oldFilter.complete(
+      const TransactionPage(
+        items: <Transaction>[
+          Transaction(
+            id: 'stale',
+            type: TransactionType.expense,
+            amountCents: 1000,
+            occurredAt: '2026-12-18T10:00',
+            accountId: 'a',
+            title: 'Alt',
+          ),
+        ],
+        hasMore: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('transaction-row-stale')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('transaction-row-fresh')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('load-more does not race with an in-flight filter reload', (
+    WidgetTester tester,
+  ) async {
+    await fx.addAccount(id: 'a', name: 'Giro');
+    final _LoadMoreRaceRepository repo = _LoadMoreRaceRepository(db);
+    await _pumpTransactions(tester, db, transactionRepository: repo);
+    expect(
+      find.byKey(const ValueKey<String>('transaction-row-initial')),
+      findsOneWidget,
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('transactions-filter-button')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('transactions-filter-type-expense')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('transactions-filter-done')),
+    );
+    expect(repo.wrongCursorCalls, 0);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('transactions-load-more-button')),
+    );
+    await tester.pump();
+    expect(repo.wrongCursorCalls, 0);
+
+    repo.filterReload.complete(
+      const TransactionPage(
+        items: <Transaction>[
+          Transaction(
+            id: 'fresh',
+            type: TransactionType.expense,
+            amountCents: 3000,
+            occurredAt: '2026-12-18T12:00',
+            accountId: 'a',
+            title: 'Neu',
+          ),
+        ],
+        hasMore: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repo.wrongCursorCalls, 0);
+    expect(
+      find.byKey(const ValueKey<String>('transaction-row-fresh')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('transaction-row-initial')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('detail drill-down helper retries a failed load inline', (
+    WidgetTester tester,
+  ) async {
+    await fx.addAccount(id: 'a', name: 'Giro');
+    await fx.addTransaction(
+      id: 'e1',
+      accountId: 'a',
+      amountCents: 1200,
+      occurredAt: '2026-12-10T10:00',
+      title: 'Große Ausgabe',
+    );
+    final _GetByIdFailRepository repo = _GetByIdFailRepository(db);
+    await pumpTestApp(
+      tester,
+      Consumer(
+        builder: (BuildContext context, WidgetRef ref, Widget? child) {
+          return Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const ValueKey<String>('open-detail'),
+                onPressed: () => openTransactionDetailById(
+                  context: context,
+                  ref: ref,
+                  transactionId: 'e1',
+                  clock: _fixedNow,
+                ),
+                child: const Text('Öffnen'),
+              ),
+            ),
+          );
+        },
+      ),
+      overrides: <Override>[
+        accountRepositoryProvider.overrideWithValue(
+          DriftAccountRepository(db, transactions: repo),
+        ),
+        categoryRepositoryProvider.overrideWithValue(
+          DriftCategoryRepository(db),
+        ),
+        transactionRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    await _tap(tester, find.byKey(const ValueKey<String>('open-detail')));
+    final AppLocalizations l10n = await _l10n();
+    expect(find.text(l10n.transactionsDetailLoadError), findsOneWidget);
+    await _tap(tester, find.text(l10n.actionRetry));
+    expect(find.text(l10n.transactionsDetailTitle), findsOneWidget);
+    expect(find.text('Große Ausgabe'), findsWidgets);
+  });
+
+  testWidgets('detail drill-down helper shows a not-found state', (
+    WidgetTester tester,
+  ) async {
+    await fx.addAccount(id: 'a', name: 'Giro');
+    final DriftTransactionRepository repo = DriftTransactionRepository(db);
+    await pumpTestApp(
+      tester,
+      Consumer(
+        builder: (BuildContext context, WidgetRef ref, Widget? child) {
+          return Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const ValueKey<String>('open-missing'),
+                onPressed: () => openTransactionDetailById(
+                  context: context,
+                  ref: ref,
+                  transactionId: 'missing',
+                  clock: _fixedNow,
+                ),
+                child: const Text('Öffnen'),
+              ),
+            ),
+          );
+        },
+      ),
+      overrides: <Override>[
+        accountRepositoryProvider.overrideWithValue(
+          DriftAccountRepository(db, transactions: repo),
+        ),
+        categoryRepositoryProvider.overrideWithValue(
+          DriftCategoryRepository(db),
+        ),
+        transactionRepositoryProvider.overrideWithValue(repo),
+      ],
+    );
+    await _tap(tester, find.byKey(const ValueKey<String>('open-missing')));
+    final AppLocalizations l10n = await _l10n();
+    expect(find.text(l10n.notFoundTitle), findsOneWidget);
+    expect(find.text(l10n.errorNotFound), findsOneWidget);
+    await _tap(tester, find.text(l10n.actionClose));
+    expect(find.text(l10n.notFoundTitle), findsNothing);
+  });
 
   testWidgets('detail drill-down helper loads and opens a transaction by id', (
     WidgetTester tester,

@@ -22,7 +22,7 @@ import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_queries.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/presentation/category_queries.dart';
-import '../data/fts_query.dart';
+import '../domain/fts_query.dart';
 import '../data/transaction_repository_provider.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_repository.dart';
@@ -80,6 +80,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   String? _focusAfterMutationId;
   bool _loadingInitial = true;
   bool _loadingMore = false;
+  bool _reloading = false;
   Object? _listError;
   Object? _loadMoreError;
   Object? _actionError;
@@ -117,6 +118,18 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     }
   }
 
+  void _cancelSearchDebounce() {
+    _searchTimer?.cancel();
+    _searchTimer = null;
+  }
+
+  void _resetSearchState() {
+    _searchText = '';
+    _appliedSearch = '';
+    _searchDebouncing = false;
+    _searchLoading = false;
+  }
+
   FocusNode _rowFocusNode(String id) {
     return _rowFocusNodes.putIfAbsent(
       id,
@@ -132,13 +145,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final TransactionListFilter newFilter =
         widget.initialFilter ?? const TransactionListFilter();
     if (oldFilter != newFilter || oldWidget.requestId != widget.requestId) {
-      _searchTimer?.cancel();
-      _searchTimer = null;
+      _cancelSearchDebounce();
       _searchController.clear();
-      _searchText = '';
-      _appliedSearch = '';
-      _searchDebouncing = false;
-      _searchLoading = false;
+      _resetSearchState();
       _filter = newFilter;
       _preserveCount = null;
       _focusAfterMutation = false;
@@ -165,6 +174,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _listError = null;
         _loadMoreError = null;
         _loadingMore = false;
+        _reloading = true;
       });
     }
     try {
@@ -236,6 +246,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _pagesLoaded = pages;
         _loadingInitial = false;
         _loadingMore = false;
+        _reloading = false;
         _loadMoreError = null;
         _searchLoading = false;
       });
@@ -248,6 +259,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       setState(() {
         _loadingInitial = false;
         _loadingMore = false;
+        _reloading = false;
         _listError = error;
         _searchLoading = false;
       });
@@ -334,7 +346,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   Future<void> _loadMore() async {
-    if (_loadingMore || !_hasMore || _cursor == null || _loadingInitial) {
+    if (_loadingMore ||
+        _reloading ||
+        !_hasMore ||
+        _cursor == null ||
+        _loadingInitial) {
       return;
     }
     final int generation = _generation;
@@ -402,7 +418,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   void _handleSearchChanged(String value) {
-    _searchTimer?.cancel();
+    _cancelSearchDebounce();
     setState(() {
       _searchText = value;
       _searchDebouncing = value.trim().isNotEmpty;
@@ -414,8 +430,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   Future<void> _applySearchNow(String value) async {
-    _searchTimer?.cancel();
-    _searchTimer = null;
+    _cancelSearchDebounce();
     if (!mounted) {
       return;
     }
@@ -434,8 +449,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   void _handleSearchSubmitted(String value) {
-    _searchTimer?.cancel();
-    _searchTimer = null;
+    _cancelSearchDebounce();
     setState(() {
       _searchText = value;
       _searchDebouncing = false;
@@ -444,16 +458,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   void _clearSearch() {
-    _searchTimer?.cancel();
-    _searchTimer = null;
+    _cancelSearchDebounce();
     final bool changed = _appliedSearch.isNotEmpty;
     _searchController.clear();
-    setState(() {
-      _searchText = '';
-      _appliedSearch = '';
-      _searchDebouncing = false;
-      _searchLoading = false;
-    });
+    setState(_resetSearchState);
     if (changed) {
       _scrollToTop();
       unawaited(_reload(showSkeleton: false));
@@ -461,14 +469,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   }
 
   Future<void> _resetSearchAndFilters() async {
-    _searchTimer?.cancel();
-    _searchTimer = null;
+    _cancelSearchDebounce();
     _searchController.clear();
     setState(() {
-      _searchText = '';
-      _appliedSearch = '';
-      _searchDebouncing = false;
-      _searchLoading = false;
+      _resetSearchState();
       _filter = const TransactionListFilter();
       _listError = null;
       _loadMoreError = null;
@@ -617,6 +621,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _items.isNotEmpty &&
         _hasMore &&
         !_loadingMore &&
+        !_reloading &&
         !_loadingInitial &&
         _loadMoreError == null) {
       unawaited(_loadMore());
@@ -724,13 +729,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 onSearchSubmitted: _handleSearchSubmitted,
                 onSearchCleared: _clearSearch,
                 onOpenFilters: () => unawaited(_openFilters()),
-                onRemovePeriod: () => _setFilter(
-                  _filter.withPeriod(const TransactionPeriod.all()),
-                ),
-                onRemoveAccount: () => _setFilter(_filter.withAccount(null)),
-                onRemoveCategory: () => _setFilter(_filter.withCategory()),
-                onRemoveType: () => _setFilter(_filter.withType(null)),
-                onClearFilters: () => _setFilter(_filter.clearFilters()),
+                onFilterChanged: _setFilter,
               ),
               Expanded(child: body),
             ],

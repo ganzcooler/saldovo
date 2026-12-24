@@ -33,6 +33,27 @@ void main() {
       expect(february?.toDate, '2026-02-28');
     });
 
+    test('detects full months, single days and cross-month ranges', () {
+      expect(
+        TransactionDateBounds(
+          from: DateTime(2026, 1, 1),
+          to: DateTime(2026, 3, 31),
+        ).isFullMonth,
+        isFalse,
+      );
+      final TransactionDateBounds january = TransactionDateBounds.fullMonth(
+        DateTime(2026, 1, 15),
+      );
+      expect(january.isFullMonth, isTrue);
+      expect(january.isSingleDay, isFalse);
+      final TransactionDateBounds oneDay = TransactionDateBounds(
+        from: DateTime(2026, 1, 5),
+        to: DateTime(2026, 1, 5),
+      );
+      expect(oneDay.isSingleDay, isTrue);
+      expect(oneDay.isFullMonth, isFalse);
+    });
+
     test('all resolves to no bounds and equality compares dates', () {
       expect(const TransactionPeriod.all().resolve(now), isNull);
       expect(

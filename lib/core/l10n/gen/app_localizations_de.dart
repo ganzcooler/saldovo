@@ -578,6 +578,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sonderzeichen werden für die Suche ignoriert.';
 
   @override
+  String get transactionsSearchLoading => 'Suche läuft';
+
+  @override
   String get transactionsFilterTitle => 'Buchungen filtern';
 
   @override
@@ -711,6 +714,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get transactionsDetailTitle => 'Buchungsdetail';
+
+  @override
+  String get transactionsDetailLoadError =>
+      'Buchung konnte nicht geladen werden.';
 
   @override
   String get transactionsDetailSourceAccount => 'Quellkonto';

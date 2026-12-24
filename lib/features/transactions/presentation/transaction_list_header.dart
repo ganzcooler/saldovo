@@ -31,11 +31,7 @@ class TransactionListHeader extends StatelessWidget {
     required this.onSearchSubmitted,
     required this.onSearchCleared,
     required this.onOpenFilters,
-    required this.onRemovePeriod,
-    required this.onRemoveAccount,
-    required this.onRemoveCategory,
-    required this.onRemoveType,
-    required this.onClearFilters,
+    required this.onFilterChanged,
   });
 
   final TextEditingController searchController;
@@ -51,11 +47,7 @@ class TransactionListHeader extends StatelessWidget {
   final ValueChanged<String> onSearchSubmitted;
   final VoidCallback onSearchCleared;
   final VoidCallback onOpenFilters;
-  final VoidCallback onRemovePeriod;
-  final VoidCallback onRemoveAccount;
-  final VoidCallback onRemoveCategory;
-  final VoidCallback onRemoveType;
-  final VoidCallback onClearFilters;
+  final ValueChanged<TransactionListFilter> onFilterChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +155,7 @@ class TransactionListHeader extends StatelessWidget {
                     ),
                   TextButton(
                     key: const ValueKey<String>('transactions-clear-filters'),
-                    onPressed: onClearFilters,
+                    onPressed: () => onFilterChanged(filter.clearFilters()),
                     child: Text(l10n.transactionsClearFilters),
                   ),
                 ],
@@ -188,13 +180,18 @@ class TransactionListHeader extends StatelessWidget {
         if (showSpinner)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: SaldovoSpacing.xs),
-            child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                key: const ValueKey<String>('transactions-search-spinner'),
-                strokeWidth: 2,
-                color: colors.primary,
+            child: Semantics(
+              label: l10n.transactionsSearchLoading,
+              child: ExcludeSemantics(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    key: const ValueKey<String>('transactions-search-spinner'),
+                    strokeWidth: 2,
+                    color: colors.primary,
+                  ),
+                ),
               ),
             ),
           ),
@@ -220,7 +217,8 @@ class TransactionListHeader extends StatelessWidget {
         _FilterChipData(
           dimension: 'period',
           label: transactionPeriodChipLabel(filter.period, now, l10n),
-          onRemove: onRemovePeriod,
+          onRemove: () =>
+              onFilterChanged(filter.withPeriod(const TransactionPeriod.all())),
         ),
       );
     }
@@ -229,7 +227,7 @@ class TransactionListHeader extends StatelessWidget {
         _FilterChipData(
           dimension: 'account',
           label: accountsById[accountId]?.name ?? accountId,
-          onRemove: onRemoveAccount,
+          onRemove: () => onFilterChanged(filter.withAccount(null)),
         ),
       );
     }
@@ -238,7 +236,7 @@ class TransactionListHeader extends StatelessWidget {
         _FilterChipData(
           dimension: 'category',
           label: l10n.captureWithoutCategory,
-          onRemove: onRemoveCategory,
+          onRemove: () => onFilterChanged(filter.withCategory()),
         ),
       );
     } else if (filter.categoryId case final String categoryId) {
@@ -246,7 +244,7 @@ class TransactionListHeader extends StatelessWidget {
         _FilterChipData(
           dimension: 'category',
           label: categoriesById[categoryId]?.name ?? categoryId,
-          onRemove: onRemoveCategory,
+          onRemove: () => onFilterChanged(filter.withCategory()),
         ),
       );
     }
@@ -255,7 +253,7 @@ class TransactionListHeader extends StatelessWidget {
         _FilterChipData(
           dimension: 'type',
           label: transactionTypePluralLabel(type, l10n),
-          onRemove: onRemoveType,
+          onRemove: () => onFilterChanged(filter.withType(null)),
         ),
       );
     }

@@ -27,6 +27,12 @@ abstract final class WallClock {
     return '${_four(local.year)}-${_two(local.month)}-${_two(local.day)}';
   }
 
+  /// Local calendar date with time-of-day stripped.
+  static DateTime dateOnly(DateTime value) {
+    final DateTime local = value.isUtc ? value.toLocal() : value;
+    return DateTime(local.year, local.month, local.day);
+  }
+
   static String formatMonth(DateTime value) {
     final DateTime local = value.isUtc ? value.toLocal() : value;
     return '${_four(local.year)}-${_two(local.month)}';

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/undo_countdown.dart';
 import '../data/transaction_repository_provider.dart';
 import '../domain/transaction.dart';
@@ -150,35 +151,67 @@ Future<void> openTransactionDetailById({
   final TransactionRepository repository = ref.read(
     transactionRepositoryProvider,
   );
-  final Transaction? transaction;
-  try {
-    transaction = await repository.getById(transactionId);
-  } on Object catch (error) {
+  while (true) {
+    final Transaction? transaction;
+    try {
+      transaction = await repository.getById(transactionId);
+    } on Object catch (error) {
+      if (!context.mounted) {
+        return;
+      }
+      final AppLocalizations l10n = context.l10n;
+      final bool? retry = await showAppDialog<bool>(
+        context: context,
+        title: l10n.transactionsDetailLoadError,
+        content: Text(appErrorMessage(error, l10n)),
+        actions: <Widget>[
+          Builder(
+            builder: (BuildContext dialogContext) => TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.actionCancel),
+            ),
+          ),
+          Builder(
+            builder: (BuildContext dialogContext) => FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.actionRetry),
+            ),
+          ),
+        ],
+      );
+      if (!context.mounted || retry != true) {
+        return;
+      }
+      continue;
+    }
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..removeCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(appErrorMessage(error, context.l10n))),
+    if (transaction == null) {
+      final AppLocalizations l10n = context.l10n;
+      await showAppDialog<void>(
+        context: context,
+        title: l10n.notFoundTitle,
+        content: Text(l10n.errorNotFound),
+        actions: <Widget>[
+          Builder(
+            builder: (BuildContext dialogContext) => FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.actionClose),
+            ),
+          ),
+        ],
       );
+      return;
+    }
+    await openTransactionDetailFlow(
+      context: context,
+      ref: ref,
+      transaction: transaction,
+      clock: clock,
+    );
     return;
   }
-  if (!context.mounted) {
-    return;
-  }
-  if (transaction == null) {
-    ScaffoldMessenger.of(context)
-      ..removeCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(context.l10n.errorNotFound)));
-    return;
-  }
-  await openTransactionDetailFlow(
-    context: context,
-    ref: ref,
-    transaction: transaction,
-    clock: clock,
-  );
 }
 
 /// Opens the shared detail/edit sheet and applies its outcome.

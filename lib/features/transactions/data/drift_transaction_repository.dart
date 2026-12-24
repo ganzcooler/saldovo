@@ -11,15 +11,17 @@ import '../domain/capture_suggestions.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_repository.dart';
 import '../domain/transaction_update_rules.dart';
-import 'fts_query.dart';
+import '../domain/fts_query.dart';
 import 'mappers/transaction_mapper.dart';
 
 String _placeholders(int count) => List<String>.filled(count, '?').join(', ');
 
 class DriftTransactionRepository implements TransactionRepository {
-  DriftTransactionRepository(this._db);
+  DriftTransactionRepository(this._db, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
 
   final AppDatabase _db;
+  final DateTime Function() _clock;
 
   @override
   Future<Transaction?> getById(String id) {
@@ -270,9 +272,7 @@ class DriftTransactionRepository implements TransactionRepository {
     return guardStorage(() async {
       final String? match = search == null ? null : buildFtsMatchQuery(search);
       final TransactionListFilter effectiveFilter =
-          (filter ?? const TransactionListFilter()).resolvedForQuery(
-            DateTime.now(),
-          );
+          (filter ?? const TransactionListFilter()).resolvedForQuery(_clock());
       final List<String> baseConditions = <String>['t.deleted_at IS NULL'];
       final List<Variable<Object>> baseVariables = <Variable<Object>>[];
       final String ftsJoin = match == null
@@ -283,13 +283,12 @@ class DriftTransactionRepository implements TransactionRepository {
         baseConditions.add('transactions_fts MATCH ?');
         baseVariables.add(Variable<String>(match));
       }
-      if (effectiveFilter.resolvedDateFrom case final String from) {
+      if (effectiveFilter.resolvedBounds
+          case final TransactionDateBounds bounds) {
         baseConditions.add('t.occurred_at >= ?');
-        baseVariables.add(Variable<String>('${from}T00:00'));
-      }
-      if (effectiveFilter.resolvedDateTo case final String to) {
+        baseVariables.add(Variable<String>('${bounds.fromDate}T00:00'));
         baseConditions.add('t.occurred_at <= ?');
-        baseVariables.add(Variable<String>('${to}T23:59'));
+        baseVariables.add(Variable<String>('${bounds.toDate}T23:59'));
       }
       if (effectiveFilter.uncategorized) {
         baseConditions.add(

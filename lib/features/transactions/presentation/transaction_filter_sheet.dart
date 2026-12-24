@@ -8,7 +8,9 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/time/wall_clock.dart';
 import '../../../core/widgets/app_icon.dart';
+import '../../../core/widgets/app_inline_error.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_tappable.dart';
 import '../../../core/widgets/section_heading.dart';
@@ -67,41 +69,37 @@ class TransactionFilterSheet extends StatefulWidget {
 
 class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
   late TransactionListFilter _filter;
+  late TransactionPeriodPreset _periodSelection;
   late DateTime _customFrom;
   late DateTime _customTo;
   TransactionPeriodError? _customError;
 
-  DateTime get _today {
-    final DateTime localNow = widget.now.isUtc
-        ? widget.now.toLocal()
-        : widget.now;
-    return DateTime(localNow.year, localNow.month, localNow.day);
-  }
+  DateTime get _today => WallClock.dateOnly(widget.now);
 
   @override
   void initState() {
     super.initState();
     _filter = widget.initialFilter;
+    _periodSelection = widget.initialFilter.period.preset;
     final TransactionPeriod period = widget.initialFilter.period;
     if (period.preset == TransactionPeriodPreset.custom &&
         period.from != null &&
         period.to != null) {
-      final DateTime rawFrom = period.from!;
-      final DateTime rawTo = period.to!;
-      _customFrom = DateTime(rawFrom.year, rawFrom.month, rawFrom.day);
-      _customTo = DateTime(rawTo.year, rawTo.month, rawTo.day);
+      _customFrom = WallClock.dateOnly(period.from!);
+      _customTo = WallClock.dateOnly(period.to!);
     } else {
       final DateTime today = _today;
-      _customFrom = DateTime(today.year, today.month - 1, 1);
-      _customTo = DateTime(today.year, today.month, 0);
+      final TransactionDateBounds previousMonth =
+          TransactionDateBounds.fullMonth(
+            DateTime(today.year, today.month - 1, 1),
+          );
+      _customFrom = previousMonth.from;
+      _customTo = previousMonth.to;
     }
   }
 
   void _apply(TransactionListFilter next) {
-    setState(() {
-      _filter = next;
-      _customError = null;
-    });
+    setState(() => _filter = next);
     widget.onChanged(next);
   }
 
@@ -117,14 +115,18 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
         now: widget.now,
       );
       setState(() {
+        _periodSelection = TransactionPeriodPreset.custom;
         _customError = error;
-        _filter = _filter.withPeriod(custom);
+        if (error == null) {
+          _filter = _filter.withPeriod(custom);
+        }
       });
       if (error == null) {
         widget.onChanged(_filter);
       }
       return;
     }
+    setState(() => _customError = null);
     _apply(_filter.withPeriod(period));
   }
 
@@ -143,7 +145,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
     if (!mounted || picked == null) {
       return;
     }
-    final DateTime date = DateTime(picked.year, picked.month, picked.day);
+    final DateTime date = WallClock.dateOnly(picked);
     setState(() {
       if (from) {
         _customFrom = date;
@@ -170,6 +172,10 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
   }
 
   void _clearAll() {
+    setState(() {
+      _periodSelection = TransactionPeriodPreset.all;
+      _customError = null;
+    });
     _apply(_filter.clearFilters());
   }
 
@@ -177,27 +183,28 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final List<Account> accounts = List<Account>.of(widget.accounts)
-      ..sort((Account a, Account b) {
-        final int archiveCompare = (a.archivedAt == null ? 0 : 1).compareTo(
-          b.archivedAt == null ? 0 : 1,
-        );
-        if (archiveCompare != 0) {
-          return archiveCompare;
-        }
-        return compareGermanNames(a.name, b.name);
-      });
+      ..sort(
+        (Account a, Account b) => _compareArchivedThenName(
+          archivedA: a.archivedAt,
+          nameA: a.name,
+          archivedB: b.archivedAt,
+          nameB: b.name,
+        ),
+      );
     final List<Category> categories = List<Category>.of(widget.categories)
-      ..sort((Category a, Category b) {
-        final int archiveCompare = (a.archivedAt == null ? 0 : 1).compareTo(
-          b.archivedAt == null ? 0 : 1,
-        );
-        if (archiveCompare != 0) {
-          return archiveCompare;
-        }
-        return compareGermanNames(a.name, b.name);
-      });
+      ..sort(
+        (Category a, Category b) => _compareArchivedThenName(
+          archivedA: a.archivedAt,
+          nameA: a.name,
+          archivedB: b.archivedAt,
+          nameB: b.name,
+        ),
+      );
     final bool customSelected =
-        _filter.period.preset == TransactionPeriodPreset.custom;
+        _periodSelection == TransactionPeriodPreset.custom;
+    final String? customErrorText = _customError == null
+        ? null
+        : transactionPeriodErrorText(_customError!, l10n);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,19 +215,19 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
         _FilterOption(
           key: const ValueKey<String>('transactions-filter-period-all'),
           title: l10n.transactionsFilterPeriodAll,
-          selected: _filter.period.preset == TransactionPeriodPreset.all,
+          selected: _periodSelection == TransactionPeriodPreset.all,
           onTap: () => _selectPeriod(const TransactionPeriod.all()),
         ),
         _FilterOption(
           key: const ValueKey<String>('transactions-filter-period-this-month'),
           title: l10n.transactionsFilterPeriodThisMonth,
-          selected: _filter.period.preset == TransactionPeriodPreset.thisMonth,
+          selected: _periodSelection == TransactionPeriodPreset.thisMonth,
           onTap: () => _selectPeriod(const TransactionPeriod.thisMonth()),
         ),
         _FilterOption(
           key: const ValueKey<String>('transactions-filter-period-last-month'),
           title: l10n.transactionsFilterPeriodLastMonth,
-          selected: _filter.period.preset == TransactionPeriodPreset.lastMonth,
+          selected: _periodSelection == TransactionPeriodPreset.lastMonth,
           onTap: () => _selectPeriod(const TransactionPeriod.lastMonth()),
         ),
         _FilterOption(
@@ -241,6 +248,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                   key: const ValueKey<String>('transactions-filter-from'),
                   label: l10n.transactionsFilterFrom,
                   date: _customFrom,
+                  error: customErrorText,
                   onTap: () => unawaited(_pickDate(from: true)),
                 ),
               ),
@@ -250,22 +258,17 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                   key: const ValueKey<String>('transactions-filter-to'),
                   label: l10n.transactionsFilterTo,
                   date: _customTo,
+                  error: customErrorText,
                   onTap: () => unawaited(_pickDate(from: false)),
                 ),
               ),
             ],
           ),
-          if (_customError case final TransactionPeriodError error) ...[
+          if (customErrorText != null) ...[
             const SizedBox(height: SaldovoSpacing.xs),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                transactionPeriodErrorText(error, l10n),
-                key: const ValueKey<String>('transactions-filter-period-error'),
-                style: SaldovoTypography.rowDetail.copyWith(
-                  color: context.saldovoColors.negative,
-                ),
-              ),
+            AppInlineError(
+              key: const ValueKey<String>('transactions-filter-period-error'),
+              message: customErrorText,
             ),
           ],
         ],
@@ -468,24 +471,42 @@ class _ColorDot extends StatelessWidget {
   }
 }
 
+int _compareArchivedThenName({
+  required DateTime? archivedA,
+  required String nameA,
+  required DateTime? archivedB,
+  required String nameB,
+}) {
+  final int archiveCompare = (archivedA == null ? 0 : 1).compareTo(
+    archivedB == null ? 0 : 1,
+  );
+  if (archiveCompare != 0) {
+    return archiveCompare;
+  }
+  return compareGermanNames(nameA, nameB);
+}
+
 class _DateField extends StatelessWidget {
   const _DateField({
     super.key,
     required this.label,
     required this.date,
     required this.onTap,
+    this.error,
   });
 
   final String label;
   final DateTime date;
   final VoidCallback onTap;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
     final SaldovoColors colors = context.saldovoColors;
     final String value = AppFormats.date(date);
+    final List<String> semantics = <String>[label, value, ?error];
     return AppTappable(
-      semanticsLabel: '$label, $value',
+      semanticsLabel: semantics.join(', '),
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(SaldovoRadii.fieldSmall),
       onTap: onTap,

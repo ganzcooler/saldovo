@@ -1159,6 +1159,12 @@ abstract class AppLocalizations {
   /// **'Sonderzeichen werden für die Suche ignoriert.'**
   String get transactionsSearchIgnored;
 
+  /// No description provided for @transactionsSearchLoading.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche läuft'**
+  String get transactionsSearchLoading;
+
   /// No description provided for @transactionsFilterTitle.
   ///
   /// In de, this message translates to:
@@ -1404,6 +1410,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Buchungsdetail'**
   String get transactionsDetailTitle;
+
+  /// No description provided for @transactionsDetailLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchung konnte nicht geladen werden.'**
+  String get transactionsDetailLoadError;
 
   /// No description provided for @transactionsDetailSourceAccount.
   ///

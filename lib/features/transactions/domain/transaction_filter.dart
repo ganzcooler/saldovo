@@ -7,12 +7,44 @@ enum TransactionPeriodPreset { all, thisMonth, lastMonth, custom }
 final class TransactionDateBounds {
   const TransactionDateBounds({required this.from, required this.to});
 
+  factory TransactionDateBounds.fullMonth(DateTime month) {
+    final DateTime local = WallClock.dateOnly(month);
+    return TransactionDateBounds(
+      from: DateTime(local.year, local.month, 1),
+      to: DateTime(local.year, local.month + 1, 0),
+    );
+  }
+
   final DateTime from;
   final DateTime to;
 
   String get fromDate => WallClock.formatDate(from);
   String get toDate => WallClock.formatDate(to);
+
+  bool get isSingleDay => _sameDate(from, to);
+
+  bool get isFullMonth {
+    final DateTime lastDay = DateTime(from.year, from.month + 1, 0);
+    return from.day == 1 && _sameMonth(from, to) && to.day == lastDay.day;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TransactionDateBounds &&
+        _sameDate(from, other.from) &&
+        _sameDate(to, other.to);
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(from.year, from.month, from.day, to.year, to.month, to.day);
 }
+
+bool _sameDate(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+bool _sameMonth(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month;
 
 /// One selection for the period filter dimension.
 final class TransactionPeriod {
@@ -34,15 +66,6 @@ final class TransactionPeriod {
   const TransactionPeriod.custom({required this.from, required this.to})
     : preset = TransactionPeriodPreset.custom;
 
-  /// The full calendar month containing [month], as a custom range.
-  factory TransactionPeriod.fullMonth(DateTime month) {
-    final DateTime local = month.isUtc ? month.toLocal() : month;
-    return TransactionPeriod.custom(
-      from: DateTime(local.year, local.month, 1),
-      to: DateTime(local.year, local.month + 1, 0),
-    );
-  }
-
   final TransactionPeriodPreset preset;
   final DateTime? from;
   final DateTime? to;
@@ -51,33 +74,28 @@ final class TransactionPeriod {
 
   bool get isActive => !isAll;
 
+  /// The full calendar month containing [month], as a custom range.
+  factory TransactionPeriod.fullMonth(DateTime month) {
+    final TransactionDateBounds bounds = TransactionDateBounds.fullMonth(month);
+    return TransactionPeriod.custom(from: bounds.from, to: bounds.to);
+  }
+
   /// Resolves this period against the local clock [now].
   TransactionDateBounds? resolve(DateTime now) {
-    final DateTime localNow = now.isUtc ? now.toLocal() : now;
-    final DateTime today = DateTime(
-      localNow.year,
-      localNow.month,
-      localNow.day,
-    );
+    final DateTime today = WallClock.dateOnly(now);
     switch (preset) {
       case TransactionPeriodPreset.all:
         return null;
       case TransactionPeriodPreset.thisMonth:
-        return TransactionDateBounds(
-          from: DateTime(today.year, today.month, 1),
-          to: DateTime(today.year, today.month + 1, 0),
-        );
+        return TransactionDateBounds.fullMonth(today);
       case TransactionPeriodPreset.lastMonth:
-        return TransactionDateBounds(
-          from: DateTime(today.year, today.month - 1, 1),
-          to: DateTime(today.year, today.month, 0),
+        return TransactionDateBounds.fullMonth(
+          DateTime(today.year, today.month - 1, 1),
         );
       case TransactionPeriodPreset.custom:
-        final DateTime rawFrom = from!;
-        final DateTime rawTo = to!;
         return TransactionDateBounds(
-          from: DateTime(rawFrom.year, rawFrom.month, rawFrom.day),
-          to: DateTime(rawTo.year, rawTo.month, rawTo.day),
+          from: WallClock.dateOnly(from!),
+          to: WallClock.dateOnly(to!),
         );
     }
   }
@@ -89,21 +107,22 @@ final class TransactionPeriod {
     }
     return other is TransactionPeriod &&
         preset == other.preset &&
-        _sameDate(from, other.from) &&
-        _sameDate(to, other.to);
+        _sameNullableDate(from, other.from) &&
+        _sameNullableDate(to, other.to);
   }
 
   @override
-  int get hashCode => Object.hash(preset, _dateHash(from), _dateHash(to));
+  int get hashCode =>
+      Object.hash(preset, _nullableDateHash(from), _nullableDateHash(to));
 
-  static bool _sameDate(DateTime? a, DateTime? b) {
+  static bool _sameNullableDate(DateTime? a, DateTime? b) {
     if (a == null || b == null) {
       return a == b;
     }
-    return a.year == b.year && a.month == b.month && a.day == b.day;
+    return _sameDate(a, b);
   }
 
-  static int? _dateHash(DateTime? value) {
+  static int? _nullableDateHash(DateTime? value) {
     if (value == null) {
       return null;
     }
@@ -119,10 +138,9 @@ TransactionPeriodError? validateTransactionCustomRange({
   required DateTime to,
   required DateTime now,
 }) {
-  final DateTime localNow = now.isUtc ? now.toLocal() : now;
-  final DateTime today = DateTime(localNow.year, localNow.month, localNow.day);
-  final DateTime fromDate = DateTime(from.year, from.month, from.day);
-  final DateTime toDate = DateTime(to.year, to.month, to.day);
+  final DateTime today = WallClock.dateOnly(now);
+  final DateTime fromDate = WallClock.dateOnly(from);
+  final DateTime toDate = WallClock.dateOnly(to);
   if (fromDate.isAfter(today) || toDate.isAfter(today)) {
     return TransactionPeriodError.futureDate;
   }
@@ -140,9 +158,10 @@ final class TransactionListFilter {
     this.categoryId,
     this.uncategorized = false,
     this.type,
-    this.resolvedDateFrom,
-    this.resolvedDateTo,
+    this.resolvedBounds,
   });
+
+  static const Object _unset = Object();
 
   final TransactionPeriod period;
   final String? accountId;
@@ -150,9 +169,12 @@ final class TransactionListFilter {
   final bool uncategorized;
   final TransactionType? type;
 
-  /// Inclusive `YYYY-MM-DD` query bounds derived from [period] for a clock.
-  final String? resolvedDateFrom;
-  final String? resolvedDateTo;
+  /// Inclusive query bounds derived from [period] against a clock.
+  final TransactionDateBounds? resolvedBounds;
+
+  String? get resolvedDateFrom => resolvedBounds?.fromDate;
+
+  String? get resolvedDateTo => resolvedBounds?.toDate;
 
   bool get hasActiveFilters =>
       period.isActive ||
@@ -170,80 +192,60 @@ final class TransactionListFilter {
   /// Materializes the inclusive date bounds of [period] against [now].
   TransactionListFilter resolve(DateTime now) {
     if (period.isAll) {
-      return TransactionListFilter(
-        period: period,
-        accountId: accountId,
-        categoryId: categoryId,
-        uncategorized: uncategorized,
-        type: type,
-      );
+      return _copy();
     }
-    final TransactionDateBounds bounds = period.resolve(now)!;
     return TransactionListFilter(
       period: period,
       accountId: accountId,
       categoryId: categoryId,
       uncategorized: uncategorized,
       type: type,
-      resolvedDateFrom: bounds.fromDate,
-      resolvedDateTo: bounds.toDate,
+      resolvedBounds: period.resolve(now),
     );
   }
 
   /// Resolves relative periods only when no concrete bounds were supplied.
   TransactionListFilter resolvedForQuery(DateTime now) {
-    if (period.isAll || (resolvedDateFrom != null && resolvedDateTo != null)) {
+    if (period.isAll || resolvedBounds != null) {
       return this;
     }
     return resolve(now);
   }
 
-  TransactionListFilter withPeriod(TransactionPeriod period) {
-    return TransactionListFilter(
-      period: period,
-      accountId: accountId,
-      categoryId: categoryId,
-      uncategorized: uncategorized,
-      type: type,
-    );
-  }
+  TransactionListFilter withPeriod(TransactionPeriod period) =>
+      _copy(period: period);
 
-  TransactionListFilter withAccount(String? accountId) {
-    return TransactionListFilter(
-      period: period,
-      accountId: accountId,
-      categoryId: categoryId,
-      uncategorized: uncategorized,
-      type: type,
-    );
-  }
+  TransactionListFilter withAccount(String? accountId) =>
+      _copy(accountId: accountId);
 
   TransactionListFilter withCategory({
     String? categoryId,
     bool uncategorized = false,
-  }) {
-    return TransactionListFilter(
-      period: period,
-      accountId: accountId,
-      categoryId: categoryId,
-      uncategorized: uncategorized,
-      type: type,
-    );
-  }
+  }) => _copy(categoryId: categoryId, uncategorized: uncategorized);
 
-  TransactionListFilter withType(TransactionType? type) {
-    return TransactionListFilter(
-      period: period,
-      accountId: accountId,
-      categoryId: categoryId,
-      uncategorized: uncategorized,
-      type: type,
-    );
-  }
+  TransactionListFilter withType(TransactionType? type) => _copy(type: type);
 
   /// Clears all filter dimensions without touching the search text.
-  TransactionListFilter clearFilters() {
-    return const TransactionListFilter();
+  TransactionListFilter clearFilters() => const TransactionListFilter();
+
+  TransactionListFilter _copy({
+    TransactionPeriod? period,
+    Object? accountId = _unset,
+    Object? categoryId = _unset,
+    bool? uncategorized,
+    Object? type = _unset,
+  }) {
+    return TransactionListFilter(
+      period: period ?? this.period,
+      accountId: identical(accountId, _unset)
+          ? this.accountId
+          : accountId as String?,
+      categoryId: identical(categoryId, _unset)
+          ? this.categoryId
+          : categoryId as String?,
+      uncategorized: uncategorized ?? this.uncategorized,
+      type: identical(type, _unset) ? this.type : type as TransactionType?,
+    );
   }
 
   @override

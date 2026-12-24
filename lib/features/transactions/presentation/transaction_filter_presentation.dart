@@ -39,15 +39,14 @@ String transactionPeriodChipLabel(
       if (fromDate.isAfter(toDate)) {
         return l10n.transactionsFilterFromAfterTo;
       }
-      final bool isFullMonth =
-          fromDate.day == 1 &&
-          toDate.year == fromDate.year &&
-          toDate.month == fromDate.month &&
-          toDate.day == DateTime(fromDate.year, fromDate.month + 1, 0).day;
-      if (isFullMonth) {
+      final TransactionDateBounds bounds = TransactionDateBounds(
+        from: fromDate,
+        to: toDate,
+      );
+      if (bounds.isFullMonth) {
         return AppFormats.monthYear(fromDate);
       }
-      if (fromDate == toDate) {
+      if (bounds.isSingleDay) {
         return AppFormats.date(fromDate);
       }
       return '${AppFormats.date(fromDate)} – ${AppFormats.date(toDate)}';
