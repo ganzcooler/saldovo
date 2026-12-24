@@ -98,6 +98,53 @@ abstract interface class TransactionRepository {
     required String toDate,
   });
 
+  /// Gross expense and income totals per category for [month] (`YYYY-MM`).
+  ///
+  /// Includes the `null` key for uncategorized bookings. Deleted bookings,
+  /// transfers and balance adjustments are excluded.
+  Future<Map<String?, CategoryMonthTotals>> categoryMonthTotals({
+    required String month,
+  });
+
+  /// Combined period totals and per-category gross totals in one scan.
+  Future<MonthlyActivityTotals> monthlyActivityTotals({required String month});
+
+  /// Earliest month (`YYYY-MM`) with an active ledger entry of any type,
+  /// including adjustments/opening balances; `null` when the ledger is empty.
+  Future<String?> firstLedgerMonth();
+
+  /// Net-worth closings and cashflows for every month in the inclusive range,
+  /// computed in one range scan plus one prefix sum.
+  Future<LedgerMonthSeries> ledgerMonthSeries({
+    required String fromMonth,
+    required String toMonth,
+  });
+
+  /// Cashflow (`income - expenses`) per month in the inclusive month range.
+  /// Months without bookings are absent from the result.
+  Future<Map<String, int>> monthlyCashflows({
+    required String fromMonth,
+    required String toMonth,
+  });
+
+  /// Net worth of all accounts for active bookings strictly before
+  /// [occurredBefore] (`YYYY-MM-DDTHH:mm`).
+  Future<int> netWorthBefore({required String occurredBefore});
+
+  /// Net worth at the end of every month in the inclusive range
+  /// [fromMonth]..[toMonth], using bookings strictly before the next month.
+  Future<Map<String, int>> netWorthMonthEnds({
+    required String fromMonth,
+    required String toMonth,
+  });
+
+  /// Largest non-deleted expenses of [month], ordered by `amount_cents DESC`,
+  /// `occurred_at DESC`, `id DESC`. Includes archived accounts/categories.
+  Future<List<Transaction>> topExpensesForMonth({
+    required String month,
+    int limit = 5,
+  });
+
   /// Active non-adjustment booking history aggregated per type and title for
   /// capture suggestions and last-used defaults.
   Future<List<CaptureHistoryEntry>> captureHistory();

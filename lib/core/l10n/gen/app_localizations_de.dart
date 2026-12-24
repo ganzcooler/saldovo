@@ -924,6 +924,319 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.';
 
   @override
+  String get reportsMonthlyReportAction => 'Monatsbericht';
+
+  @override
+  String get reportsEntryDescription =>
+      'Ruhiger Rückblick auf abgeschlossene Kalendermonate: Cashflow, Kategorien, Budgets, Vermögen mit Prognose und größte Einzelausgaben.';
+
+  @override
+  String get reportLoadError => 'Monatsbericht konnte nicht geladen werden.';
+
+  @override
+  String get reportHeaderEyebrow => 'Monatsbericht · abgeschlossen';
+
+  @override
+  String get reportLocalBadge => 'lokal';
+
+  @override
+  String get reportPreviousMonth => 'Vorheriger Monat';
+
+  @override
+  String get reportNextMonth => 'Nächster Monat';
+
+  @override
+  String get reportPickMonth => 'Monat wählen';
+
+  @override
+  String get reportPickMonthIntro =>
+      'Nur abgeschlossene Kalendermonate. Der laufende Monat bleibt auf der Startseite.';
+
+  @override
+  String reportMonthRunning(String month) {
+    return '$month · laufend';
+  }
+
+  @override
+  String reportCashflowLabel(String month) {
+    return 'Cashflow · $month';
+  }
+
+  @override
+  String get reportIncome => 'Einnahmen';
+
+  @override
+  String get reportExpenses => 'Ausgaben';
+
+  @override
+  String get reportCashflow => 'Cashflow';
+
+  @override
+  String reportSavingsRateDefined(String value) {
+    return '$value Sparquote';
+  }
+
+  @override
+  String get reportSavingsRateUnavailable => 'Sparquote —';
+
+  @override
+  String reportPercentagePoints(String value) {
+    return '$value Pp.';
+  }
+
+  @override
+  String get reportNoPreviousMonth => 'Kein Vormonat';
+
+  @override
+  String reportHeroCompare(String comparison, String month) {
+    return '$comparison vs. $month';
+  }
+
+  @override
+  String get reportHeroNoBookings => 'Keine Buchungen im Monat';
+
+  @override
+  String get reportComparisonZero => '0 %';
+
+  @override
+  String get reportComparisonNew => 'neu';
+
+  @override
+  String get reportUnavailableValue => '—';
+
+  @override
+  String reportCategorySectionSubtitle(String month) {
+    return 'Netto · Ausgaben − Einnahmen · Vergleich: $month';
+  }
+
+  @override
+  String get reportCategorySectionSubtitleNoPrevious =>
+      'Netto · Ausgaben − Einnahmen · kein Vormonat';
+
+  @override
+  String get reportCategoriesEmptyTitle => 'Keine Kategorien mit Aktivität';
+
+  @override
+  String get reportCategoriesEmptyDescription =>
+      'Im gewählten Monat gibt es keine Ausgaben oder Einnahmen.';
+
+  @override
+  String get reportIncomeBlock => 'Einnahmen';
+
+  @override
+  String reportCategoryPreviousMissing(String month) {
+    return '$month —';
+  }
+
+  @override
+  String reportCategoryPrevious(String month, String amount) {
+    return '$month $amount';
+  }
+
+  @override
+  String reportCategoryPreviousWithChange(String previous, String change) {
+    return '$previous · $change';
+  }
+
+  @override
+  String reportCategorySplit(String expenses, String income) {
+    return '$expenses Ausgaben · $income Einnahmen';
+  }
+
+  @override
+  String reportCategoryIncomeOnly(String income) {
+    return '$income Einnahmen';
+  }
+
+  @override
+  String reportBudgetsSubtitle(String month) {
+    return 'Gültig im $month · Vergleich: Ist im Vormonat';
+  }
+
+  @override
+  String get reportBudgetNewBadge => 'neu';
+
+  @override
+  String reportBudgetRemaining(String amount) {
+    return '$amount übrig';
+  }
+
+  @override
+  String reportBudgetOver(String amount) {
+    return '$amount über';
+  }
+
+  @override
+  String get reportBudgetPreviousLabel => 'Vormonat';
+
+  @override
+  String get reportWealthTitle => 'Vermögen';
+
+  @override
+  String reportWealthSubtitle(String month) {
+    return 'Nettovermögen · Ende $month';
+  }
+
+  @override
+  String reportWealthDeltaInMonth(String amount) {
+    return '$amount im Monat';
+  }
+
+  @override
+  String get reportWealthStart => 'Anfang';
+
+  @override
+  String get reportWealthEnd => 'Ende';
+
+  @override
+  String get reportWealthCashflowLabel => 'Cashflow';
+
+  @override
+  String get reportWealthAdjustmentsLabel => 'Saldenkorrekturen';
+
+  @override
+  String get reportWealthDeltaLabel => 'Vermögensdelta';
+
+  @override
+  String reportWealthEquationSemantics(
+    String cashflow,
+    String adjustments,
+    String delta,
+  ) {
+    return 'Cashflow $cashflow + Saldenkorrekturen $adjustments = Vermögensdelta $delta';
+  }
+
+  @override
+  String get reportForecastTitle => 'Prognose';
+
+  @override
+  String get reportForecastProvisional => 'vorläufig';
+
+  @override
+  String get reportForecastMethodLabel => 'Prognose-Methode';
+
+  @override
+  String reportForecastNoteAvailable(int count, String median) {
+    return 'Median der letzten $count Monate: $median/Monat · 12 Monate fortgeschrieben';
+  }
+
+  @override
+  String reportForecastNoteProvisional(int count, String median) {
+    return 'Vorläufig · $median/Monat aus $count Monaten · 12 Monate fortgeschrieben';
+  }
+
+  @override
+  String reportForecastNoteUnavailable(int count) {
+    return 'Noch keine Prognose · $count von mindestens 3 abgeschlossenen Monaten';
+  }
+
+  @override
+  String get reportChartHistoryLegend => 'Verlauf';
+
+  @override
+  String get reportChartForecastLegend => 'Prognose';
+
+  @override
+  String get reportChartSinglePoint => 'Erster Monat · noch kein Verlauf';
+
+  @override
+  String get reportChartSinglePointForecastHint =>
+      'Die Prognose startet ab 3 abgeschlossenen Monaten.';
+
+  @override
+  String reportChartForecastEnd(String month, String amount) {
+    return '$month: $amount';
+  }
+
+  @override
+  String reportChartSemantics(
+    String start,
+    String end,
+    String delta,
+    String forecast,
+  ) {
+    return 'Nettovermögen: Anfang $start, Ende $end, Veränderung $delta, Prognose $forecast';
+  }
+
+  @override
+  String get reportLargestTitle => 'Größte Einzelausgaben';
+
+  @override
+  String reportLargestSubtitle(String month) {
+    return 'Einzelbuchungen · $month';
+  }
+
+  @override
+  String get reportLargestEmptyTitle => 'Keine Einzelbuchungen';
+
+  @override
+  String get reportLargestEmptyDescription =>
+      'Der Monat enthält keine Ausgaben.';
+
+  @override
+  String get reportForecastSheetTitle => 'Prognose-Methode';
+
+  @override
+  String reportForecastSheetIntro(String month) {
+    return 'Median des monatlichen Cashflows der letzten bis zu 6 abgeschlossenen Monate bis einschließlich $month. Der Anker ist das Nettovermögen am Monatsende; fortgeschrieben werden 12 Monate.';
+  }
+
+  @override
+  String reportForecastStatusAvailable(int count) {
+    return 'Verfügbar · $count Monate';
+  }
+
+  @override
+  String reportForecastStatusProvisional(int count) {
+    return 'Vorläufig · $count von 6 Monaten';
+  }
+
+  @override
+  String reportForecastStatusUnavailable(int count) {
+    return 'Keine Prognose · $count von mindestens 3 Monaten';
+  }
+
+  @override
+  String get reportForecastUsedMonths => 'Verwendete Monate';
+
+  @override
+  String get reportForecastNoMonths =>
+      'Noch keine abgeschlossenen Monate mit Buchungen.';
+
+  @override
+  String reportForecastMedian(String median) {
+    return 'Median: $median pro Monat.';
+  }
+
+  @override
+  String reportForecastAnchor(String anchor, String month, String amount) {
+    return 'Anker: $anchor · $month: $amount.';
+  }
+
+  @override
+  String get reportForecastNoForecastTitle => 'Noch keine Prognose.';
+
+  @override
+  String reportForecastNoForecastDescription(int count) {
+    return 'Es braucht mindestens 3 abgeschlossene Monate mit Cashflow; aktuell sind es $count.';
+  }
+
+  @override
+  String get reportForecastExcludedTitle => 'Ausgeschlossen';
+
+  @override
+  String get reportForecastExcludedText =>
+      'Umbuchungen und Saldenkorrekturen zählen nicht in den Cashflow. Erstattungen zählen als Einnahmen. Es gibt keinen manuellen Input, keine Schätzung und keine Garantie.';
+
+  @override
+  String get reportsEntryCardSubtitle => 'Abgeschlossene Monate im Rückblick';
+
+  @override
+  String reportForecastAnchorOnly(String anchor) {
+    return 'Anker: $anchor.';
+  }
+
+  @override
   String get captureTitle => 'Erfassen';
 
   @override

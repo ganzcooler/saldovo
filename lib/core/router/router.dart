@@ -9,6 +9,7 @@ import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/categories/presentation/categories_screen.dart';
 import '../../features/categories/presentation/category_create_screen.dart';
 import '../../features/categories/presentation/category_edit_screen.dart';
+import '../../features/reports/presentation/monthly_report_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/settings/presentation/appearance_screen.dart';
 import '../../features/settings/presentation/more_entry.dart';
@@ -140,6 +141,15 @@ class ReportsRoute extends GoRouteData with $ReportsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const ReportsScreen();
+}
+
+@TypedGoRoute<MonthlyReportRoute>(path: '/reports/monthly-report')
+class MonthlyReportRoute extends GoRouteData with $MonthlyReportRoute {
+  const MonthlyReportRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const MonthlyReportScreen();
 }
 
 @TypedGoRoute<AccountCreateRoute>(path: '/accounts/new')

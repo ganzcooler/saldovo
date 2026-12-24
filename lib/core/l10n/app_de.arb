@@ -381,6 +381,254 @@
   "reportsEmptyTitle": "Auswertungen",
   "reportsEmptyDescription": "Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.",
 
+  "reportsMonthlyReportAction": "Monatsbericht",
+  "reportsEntryDescription": "Ruhiger Rückblick auf abgeschlossene Kalendermonate: Cashflow, Kategorien, Budgets, Vermögen mit Prognose und größte Einzelausgaben.",
+  "reportLoadError": "Monatsbericht konnte nicht geladen werden.",
+  "reportHeaderEyebrow": "Monatsbericht · abgeschlossen",
+  "reportLocalBadge": "lokal",
+  "reportPreviousMonth": "Vorheriger Monat",
+  "reportNextMonth": "Nächster Monat",
+  "reportPickMonth": "Monat wählen",
+  "reportPickMonthIntro": "Nur abgeschlossene Kalendermonate. Der laufende Monat bleibt auf der Startseite.",
+  "reportMonthRunning": "{month} · laufend",
+  "@reportMonthRunning": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "reportCashflowLabel": "Cashflow · {month}",
+  "@reportCashflowLabel": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "reportIncome": "Einnahmen",
+  "reportExpenses": "Ausgaben",
+  "reportCashflow": "Cashflow",
+  "reportSavingsRateDefined": "{value} Sparquote",
+  "@reportSavingsRateDefined": {
+    "placeholders": {
+      "value": { "type": "String" }
+    }
+  },
+  "reportSavingsRateUnavailable": "Sparquote —",
+  "reportPercentagePoints": "{value} Pp.",
+  "@reportPercentagePoints": {
+    "placeholders": {
+      "value": { "type": "String" }
+    }
+  },
+  "reportNoPreviousMonth": "Kein Vormonat",
+  "reportHeroCompare": "{comparison} vs. {month}",
+  "@reportHeroCompare": {
+    "placeholders": {
+      "comparison": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "reportHeroNoBookings": "Keine Buchungen im Monat",
+  "reportComparisonZero": "0 %",
+  "reportComparisonNew": "neu",
+  "reportUnavailableValue": "—",
+  "reportCategorySectionSubtitle": "Netto · Ausgaben − Einnahmen · Vergleich: {month}",
+  "@reportCategorySectionSubtitle": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "reportCategorySectionSubtitleNoPrevious": "Netto · Ausgaben − Einnahmen · kein Vormonat",
+  "reportCategoriesEmptyTitle": "Keine Kategorien mit Aktivität",
+  "reportCategoriesEmptyDescription": "Im gewählten Monat gibt es keine Ausgaben oder Einnahmen.",
+  "reportIncomeBlock": "Einnahmen",
+  "reportCategoryPreviousMissing": "{month} —",
+  "@reportCategoryPreviousMissing": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "reportCategoryPrevious": "{month} {amount}",
+  "@reportCategoryPrevious": {
+    "placeholders": {
+      "month": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "reportCategoryPreviousWithChange": "{previous} · {change}",
+  "@reportCategoryPreviousWithChange": {
+    "placeholders": {
+      "previous": { "type": "String" },
+      "change": { "type": "String" }
+    }
+  },
+  "reportCategorySplit": "{expenses} Ausgaben · {income} Einnahmen",
+  "@reportCategorySplit": {
+    "placeholders": {
+      "expenses": { "type": "String" },
+      "income": { "type": "String" }
+    }
+  },
+  "reportCategoryIncomeOnly": "{income} Einnahmen",
+  "@reportCategoryIncomeOnly": {
+    "placeholders": {
+      "income": { "type": "String" }
+    }
+  },
+  "reportBudgetsSubtitle": "Gültig im {month} · Vergleich: Ist im Vormonat",
+  "@reportBudgetsSubtitle": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "reportBudgetNewBadge": "neu",
+  "reportBudgetRemaining": "{amount} übrig",
+  "@reportBudgetRemaining": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "reportBudgetOver": "{amount} über",
+  "@reportBudgetOver": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "reportBudgetPreviousLabel": "Vormonat",
+  "reportWealthTitle": "Vermögen",
+  "reportWealthSubtitle": "Nettovermögen · Ende {month}",
+  "@reportWealthSubtitle": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "reportWealthDeltaInMonth": "{amount} im Monat",
+  "@reportWealthDeltaInMonth": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "reportWealthStart": "Anfang",
+  "reportWealthEnd": "Ende",
+  "reportWealthCashflowLabel": "Cashflow",
+  "reportWealthAdjustmentsLabel": "Saldenkorrekturen",
+  "reportWealthDeltaLabel": "Vermögensdelta",
+  "reportWealthEquationSemantics": "Cashflow {cashflow} + Saldenkorrekturen {adjustments} = Vermögensdelta {delta}",
+  "@reportWealthEquationSemantics": {
+    "placeholders": {
+      "cashflow": { "type": "String" },
+      "adjustments": { "type": "String" },
+      "delta": { "type": "String" }
+    }
+  },
+  "reportForecastTitle": "Prognose",
+  "reportForecastProvisional": "vorläufig",
+  "reportForecastMethodLabel": "Prognose-Methode",
+  "reportForecastNoteAvailable": "Median der letzten {count} Monate: {median}/Monat · 12 Monate fortgeschrieben",
+  "@reportForecastNoteAvailable": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "median": { "type": "String" }
+    }
+  },
+  "reportForecastNoteProvisional": "Vorläufig · {median}/Monat aus {count} Monaten · 12 Monate fortgeschrieben",
+  "@reportForecastNoteProvisional": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "median": { "type": "String" }
+    }
+  },
+  "reportForecastNoteUnavailable": "Noch keine Prognose · {count} von mindestens 3 abgeschlossenen Monaten",
+  "@reportForecastNoteUnavailable": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportChartHistoryLegend": "Verlauf",
+  "reportChartForecastLegend": "Prognose",
+  "reportChartSinglePoint": "Erster Monat · noch kein Verlauf",
+  "reportChartSinglePointForecastHint": "Die Prognose startet ab 3 abgeschlossenen Monaten.",
+  "reportChartForecastEnd": "{month}: {amount}",
+  "@reportChartForecastEnd": {
+    "placeholders": {
+      "month": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "reportChartSemantics": "Nettovermögen: Anfang {start}, Ende {end}, Veränderung {delta}, Prognose {forecast}",
+  "@reportChartSemantics": {
+    "placeholders": {
+      "start": { "type": "String" },
+      "end": { "type": "String" },
+      "delta": { "type": "String" },
+      "forecast": { "type": "String" }
+    }
+  },
+  "reportLargestTitle": "Größte Einzelausgaben",
+  "reportLargestSubtitle": "Einzelbuchungen · {month}",
+  "@reportLargestSubtitle": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "reportLargestEmptyTitle": "Keine Einzelbuchungen",
+  "reportLargestEmptyDescription": "Der Monat enthält keine Ausgaben.",
+  "reportForecastSheetTitle": "Prognose-Methode",
+  "reportForecastSheetIntro": "Median des monatlichen Cashflows der letzten bis zu 6 abgeschlossenen Monate bis einschließlich {month}. Der Anker ist das Nettovermögen am Monatsende; fortgeschrieben werden 12 Monate.",
+  "@reportForecastSheetIntro": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "reportForecastStatusAvailable": "Verfügbar · {count} Monate",
+  "@reportForecastStatusAvailable": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportForecastStatusProvisional": "Vorläufig · {count} von 6 Monaten",
+  "@reportForecastStatusProvisional": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportForecastStatusUnavailable": "Keine Prognose · {count} von mindestens 3 Monaten",
+  "@reportForecastStatusUnavailable": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportForecastUsedMonths": "Verwendete Monate",
+  "reportForecastNoMonths": "Noch keine abgeschlossenen Monate mit Buchungen.",
+  "reportForecastMedian": "Median: {median} pro Monat.",
+  "@reportForecastMedian": {
+    "placeholders": {
+      "median": { "type": "String" }
+    }
+  },
+  "reportForecastAnchor": "Anker: {anchor} · {month}: {amount}.",
+  "@reportForecastAnchor": {
+    "placeholders": {
+      "anchor": { "type": "String" },
+      "month": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "reportForecastNoForecastTitle": "Noch keine Prognose.",
+  "reportForecastNoForecastDescription": "Es braucht mindestens 3 abgeschlossene Monate mit Cashflow; aktuell sind es {count}.",
+  "@reportForecastNoForecastDescription": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "reportForecastExcludedTitle": "Ausgeschlossen",
+  "reportForecastExcludedText": "Umbuchungen und Saldenkorrekturen zählen nicht in den Cashflow. Erstattungen zählen als Einnahmen. Es gibt keinen manuellen Input, keine Schätzung und keine Garantie.",
+  "reportsEntryCardSubtitle": "Abgeschlossene Monate im Rückblick",
+  "reportForecastAnchorOnly": "Anker: {anchor}.",
+  "@reportForecastAnchorOnly": {
+    "placeholders": {
+      "anchor": { "type": "String" }
+    }
+  },
+
   "captureTitle": "Erfassen",
   "capturePlaceholderTitle": "Erfassung",
   "capturePlaceholderDescription": "Der Betrag-first-Erfassungsflow wird in einem späteren Schritt ergänzt.",

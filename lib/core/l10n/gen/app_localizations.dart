@@ -1769,6 +1769,483 @@ abstract class AppLocalizations {
   /// **'Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.'**
   String get reportsEmptyDescription;
 
+  /// No description provided for @reportsMonthlyReportAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Monatsbericht'**
+  String get reportsMonthlyReportAction;
+
+  /// No description provided for @reportsEntryDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Ruhiger Rückblick auf abgeschlossene Kalendermonate: Cashflow, Kategorien, Budgets, Vermögen mit Prognose und größte Einzelausgaben.'**
+  String get reportsEntryDescription;
+
+  /// No description provided for @reportLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Monatsbericht konnte nicht geladen werden.'**
+  String get reportLoadError;
+
+  /// No description provided for @reportHeaderEyebrow.
+  ///
+  /// In de, this message translates to:
+  /// **'Monatsbericht · abgeschlossen'**
+  String get reportHeaderEyebrow;
+
+  /// No description provided for @reportLocalBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'lokal'**
+  String get reportLocalBadge;
+
+  /// No description provided for @reportPreviousMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorheriger Monat'**
+  String get reportPreviousMonth;
+
+  /// No description provided for @reportNextMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächster Monat'**
+  String get reportNextMonth;
+
+  /// No description provided for @reportPickMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Monat wählen'**
+  String get reportPickMonth;
+
+  /// No description provided for @reportPickMonthIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur abgeschlossene Kalendermonate. Der laufende Monat bleibt auf der Startseite.'**
+  String get reportPickMonthIntro;
+
+  /// No description provided for @reportMonthRunning.
+  ///
+  /// In de, this message translates to:
+  /// **'{month} · laufend'**
+  String reportMonthRunning(String month);
+
+  /// No description provided for @reportCashflowLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Cashflow · {month}'**
+  String reportCashflowLabel(String month);
+
+  /// No description provided for @reportIncome.
+  ///
+  /// In de, this message translates to:
+  /// **'Einnahmen'**
+  String get reportIncome;
+
+  /// No description provided for @reportExpenses.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgaben'**
+  String get reportExpenses;
+
+  /// No description provided for @reportCashflow.
+  ///
+  /// In de, this message translates to:
+  /// **'Cashflow'**
+  String get reportCashflow;
+
+  /// No description provided for @reportSavingsRateDefined.
+  ///
+  /// In de, this message translates to:
+  /// **'{value} Sparquote'**
+  String reportSavingsRateDefined(String value);
+
+  /// No description provided for @reportSavingsRateUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Sparquote —'**
+  String get reportSavingsRateUnavailable;
+
+  /// No description provided for @reportPercentagePoints.
+  ///
+  /// In de, this message translates to:
+  /// **'{value} Pp.'**
+  String reportPercentagePoints(String value);
+
+  /// No description provided for @reportNoPreviousMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Vormonat'**
+  String get reportNoPreviousMonth;
+
+  /// No description provided for @reportHeroCompare.
+  ///
+  /// In de, this message translates to:
+  /// **'{comparison} vs. {month}'**
+  String reportHeroCompare(String comparison, String month);
+
+  /// No description provided for @reportHeroNoBookings.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Buchungen im Monat'**
+  String get reportHeroNoBookings;
+
+  /// No description provided for @reportComparisonZero.
+  ///
+  /// In de, this message translates to:
+  /// **'0 %'**
+  String get reportComparisonZero;
+
+  /// No description provided for @reportComparisonNew.
+  ///
+  /// In de, this message translates to:
+  /// **'neu'**
+  String get reportComparisonNew;
+
+  /// No description provided for @reportUnavailableValue.
+  ///
+  /// In de, this message translates to:
+  /// **'—'**
+  String get reportUnavailableValue;
+
+  /// No description provided for @reportCategorySectionSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Netto · Ausgaben − Einnahmen · Vergleich: {month}'**
+  String reportCategorySectionSubtitle(String month);
+
+  /// No description provided for @reportCategorySectionSubtitleNoPrevious.
+  ///
+  /// In de, this message translates to:
+  /// **'Netto · Ausgaben − Einnahmen · kein Vormonat'**
+  String get reportCategorySectionSubtitleNoPrevious;
+
+  /// No description provided for @reportCategoriesEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Kategorien mit Aktivität'**
+  String get reportCategoriesEmptyTitle;
+
+  /// No description provided for @reportCategoriesEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Im gewählten Monat gibt es keine Ausgaben oder Einnahmen.'**
+  String get reportCategoriesEmptyDescription;
+
+  /// No description provided for @reportIncomeBlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Einnahmen'**
+  String get reportIncomeBlock;
+
+  /// No description provided for @reportCategoryPreviousMissing.
+  ///
+  /// In de, this message translates to:
+  /// **'{month} —'**
+  String reportCategoryPreviousMissing(String month);
+
+  /// No description provided for @reportCategoryPrevious.
+  ///
+  /// In de, this message translates to:
+  /// **'{month} {amount}'**
+  String reportCategoryPrevious(String month, String amount);
+
+  /// No description provided for @reportCategoryPreviousWithChange.
+  ///
+  /// In de, this message translates to:
+  /// **'{previous} · {change}'**
+  String reportCategoryPreviousWithChange(String previous, String change);
+
+  /// No description provided for @reportCategorySplit.
+  ///
+  /// In de, this message translates to:
+  /// **'{expenses} Ausgaben · {income} Einnahmen'**
+  String reportCategorySplit(String expenses, String income);
+
+  /// No description provided for @reportCategoryIncomeOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'{income} Einnahmen'**
+  String reportCategoryIncomeOnly(String income);
+
+  /// No description provided for @reportBudgetsSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Gültig im {month} · Vergleich: Ist im Vormonat'**
+  String reportBudgetsSubtitle(String month);
+
+  /// No description provided for @reportBudgetNewBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'neu'**
+  String get reportBudgetNewBadge;
+
+  /// No description provided for @reportBudgetRemaining.
+  ///
+  /// In de, this message translates to:
+  /// **'{amount} übrig'**
+  String reportBudgetRemaining(String amount);
+
+  /// No description provided for @reportBudgetOver.
+  ///
+  /// In de, this message translates to:
+  /// **'{amount} über'**
+  String reportBudgetOver(String amount);
+
+  /// No description provided for @reportBudgetPreviousLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Vormonat'**
+  String get reportBudgetPreviousLabel;
+
+  /// No description provided for @reportWealthTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Vermögen'**
+  String get reportWealthTitle;
+
+  /// No description provided for @reportWealthSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nettovermögen · Ende {month}'**
+  String reportWealthSubtitle(String month);
+
+  /// No description provided for @reportWealthDeltaInMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'{amount} im Monat'**
+  String reportWealthDeltaInMonth(String amount);
+
+  /// No description provided for @reportWealthStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Anfang'**
+  String get reportWealthStart;
+
+  /// No description provided for @reportWealthEnd.
+  ///
+  /// In de, this message translates to:
+  /// **'Ende'**
+  String get reportWealthEnd;
+
+  /// No description provided for @reportWealthCashflowLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Cashflow'**
+  String get reportWealthCashflowLabel;
+
+  /// No description provided for @reportWealthAdjustmentsLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldenkorrekturen'**
+  String get reportWealthAdjustmentsLabel;
+
+  /// No description provided for @reportWealthDeltaLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Vermögensdelta'**
+  String get reportWealthDeltaLabel;
+
+  /// No description provided for @reportWealthEquationSemantics.
+  ///
+  /// In de, this message translates to:
+  /// **'Cashflow {cashflow} + Saldenkorrekturen {adjustments} = Vermögensdelta {delta}'**
+  String reportWealthEquationSemantics(
+    String cashflow,
+    String adjustments,
+    String delta,
+  );
+
+  /// No description provided for @reportForecastTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Prognose'**
+  String get reportForecastTitle;
+
+  /// No description provided for @reportForecastProvisional.
+  ///
+  /// In de, this message translates to:
+  /// **'vorläufig'**
+  String get reportForecastProvisional;
+
+  /// No description provided for @reportForecastMethodLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Prognose-Methode'**
+  String get reportForecastMethodLabel;
+
+  /// No description provided for @reportForecastNoteAvailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Median der letzten {count} Monate: {median}/Monat · 12 Monate fortgeschrieben'**
+  String reportForecastNoteAvailable(int count, String median);
+
+  /// No description provided for @reportForecastNoteProvisional.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorläufig · {median}/Monat aus {count} Monaten · 12 Monate fortgeschrieben'**
+  String reportForecastNoteProvisional(int count, String median);
+
+  /// No description provided for @reportForecastNoteUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Prognose · {count} von mindestens 3 abgeschlossenen Monaten'**
+  String reportForecastNoteUnavailable(int count);
+
+  /// No description provided for @reportChartHistoryLegend.
+  ///
+  /// In de, this message translates to:
+  /// **'Verlauf'**
+  String get reportChartHistoryLegend;
+
+  /// No description provided for @reportChartForecastLegend.
+  ///
+  /// In de, this message translates to:
+  /// **'Prognose'**
+  String get reportChartForecastLegend;
+
+  /// No description provided for @reportChartSinglePoint.
+  ///
+  /// In de, this message translates to:
+  /// **'Erster Monat · noch kein Verlauf'**
+  String get reportChartSinglePoint;
+
+  /// No description provided for @reportChartSinglePointForecastHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Prognose startet ab 3 abgeschlossenen Monaten.'**
+  String get reportChartSinglePointForecastHint;
+
+  /// No description provided for @reportChartForecastEnd.
+  ///
+  /// In de, this message translates to:
+  /// **'{month}: {amount}'**
+  String reportChartForecastEnd(String month, String amount);
+
+  /// No description provided for @reportChartSemantics.
+  ///
+  /// In de, this message translates to:
+  /// **'Nettovermögen: Anfang {start}, Ende {end}, Veränderung {delta}, Prognose {forecast}'**
+  String reportChartSemantics(
+    String start,
+    String end,
+    String delta,
+    String forecast,
+  );
+
+  /// No description provided for @reportLargestTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Größte Einzelausgaben'**
+  String get reportLargestTitle;
+
+  /// No description provided for @reportLargestSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Einzelbuchungen · {month}'**
+  String reportLargestSubtitle(String month);
+
+  /// No description provided for @reportLargestEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Einzelbuchungen'**
+  String get reportLargestEmptyTitle;
+
+  /// No description provided for @reportLargestEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Monat enthält keine Ausgaben.'**
+  String get reportLargestEmptyDescription;
+
+  /// No description provided for @reportForecastSheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Prognose-Methode'**
+  String get reportForecastSheetTitle;
+
+  /// No description provided for @reportForecastSheetIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Median des monatlichen Cashflows der letzten bis zu 6 abgeschlossenen Monate bis einschließlich {month}. Der Anker ist das Nettovermögen am Monatsende; fortgeschrieben werden 12 Monate.'**
+  String reportForecastSheetIntro(String month);
+
+  /// No description provided for @reportForecastStatusAvailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Verfügbar · {count} Monate'**
+  String reportForecastStatusAvailable(int count);
+
+  /// No description provided for @reportForecastStatusProvisional.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorläufig · {count} von 6 Monaten'**
+  String reportForecastStatusProvisional(int count);
+
+  /// No description provided for @reportForecastStatusUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Prognose · {count} von mindestens 3 Monaten'**
+  String reportForecastStatusUnavailable(int count);
+
+  /// No description provided for @reportForecastUsedMonths.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwendete Monate'**
+  String get reportForecastUsedMonths;
+
+  /// No description provided for @reportForecastNoMonths.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine abgeschlossenen Monate mit Buchungen.'**
+  String get reportForecastNoMonths;
+
+  /// No description provided for @reportForecastMedian.
+  ///
+  /// In de, this message translates to:
+  /// **'Median: {median} pro Monat.'**
+  String reportForecastMedian(String median);
+
+  /// No description provided for @reportForecastAnchor.
+  ///
+  /// In de, this message translates to:
+  /// **'Anker: {anchor} · {month}: {amount}.'**
+  String reportForecastAnchor(String anchor, String month, String amount);
+
+  /// No description provided for @reportForecastNoForecastTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Prognose.'**
+  String get reportForecastNoForecastTitle;
+
+  /// No description provided for @reportForecastNoForecastDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Es braucht mindestens 3 abgeschlossene Monate mit Cashflow; aktuell sind es {count}.'**
+  String reportForecastNoForecastDescription(int count);
+
+  /// No description provided for @reportForecastExcludedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgeschlossen'**
+  String get reportForecastExcludedTitle;
+
+  /// No description provided for @reportForecastExcludedText.
+  ///
+  /// In de, this message translates to:
+  /// **'Umbuchungen und Saldenkorrekturen zählen nicht in den Cashflow. Erstattungen zählen als Einnahmen. Es gibt keinen manuellen Input, keine Schätzung und keine Garantie.'**
+  String get reportForecastExcludedText;
+
+  /// No description provided for @reportsEntryCardSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Abgeschlossene Monate im Rückblick'**
+  String get reportsEntryCardSubtitle;
+
+  /// No description provided for @reportForecastAnchorOnly.
+  ///
+  /// In de, this message translates to:
+  /// **'Anker: {anchor}.'**
+  String reportForecastAnchorOnly(String anchor);
+
   /// No description provided for @captureTitle.
   ///
   /// In de, this message translates to:

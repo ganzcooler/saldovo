@@ -25,6 +25,7 @@ import '../data/budget_repository_provider.dart';
 import '../domain/budget_overview.dart';
 import '../domain/budget_repository.dart';
 import 'budget_queries.dart';
+import 'budget_revision.dart';
 import 'budget_sheets.dart';
 
 DateTime _systemNow() => DateTime.now();
@@ -69,6 +70,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     );
     if (outcome == BudgetSheetOutcome.saved) {
       container.invalidate(budgetManagementDataProvider(month));
+      container.read(budgetsRevisionProvider.notifier).bump();
     }
     if (!mounted) {
       return;
@@ -93,6 +95,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     );
     if (outcome == BudgetSheetOutcome.saved) {
       container.invalidate(budgetManagementDataProvider(month));
+      container.read(budgetsRevisionProvider.notifier).bump();
     }
   }
 
@@ -123,6 +126,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     try {
       await operation();
       container.invalidate(budgetManagementDataProvider(month));
+      container.read(budgetsRevisionProvider.notifier).bump();
       if (!mounted) {
         return;
       }
