@@ -545,6 +545,123 @@ class AppLocalizationsDe extends AppLocalizations {
       'Keine Buchungen passen zu den aktiven Filtern.';
 
   @override
+  String transactionsNoResultsForQuery(String query) {
+    return 'Keine Buchungen für „$query“.';
+  }
+
+  @override
+  String transactionsNoResultsForQueryAndFilters(String query) {
+    return 'Keine Buchungen für „$query“ mit den aktiven Filtern.';
+  }
+
+  @override
+  String get transactionsNoResultsReset => 'Suche & Filter zurücksetzen';
+
+  @override
+  String get transactionsNoResultsAdjust => 'Filter anpassen';
+
+  @override
+  String get transactionsSearchHint => 'Bezeichnung, Notiz, Kategorie, Konto';
+
+  @override
+  String get transactionsSearchLabel => 'Buchungen durchsuchen';
+
+  @override
+  String get transactionsSearchClear => 'Suche leeren';
+
+  @override
+  String get transactionsSearchTooShort =>
+      'Mindestens 2 Zeichen für die Suche.';
+
+  @override
+  String get transactionsSearchIgnored =>
+      'Sonderzeichen werden für die Suche ignoriert.';
+
+  @override
+  String get transactionsFilterTitle => 'Buchungen filtern';
+
+  @override
+  String get transactionsFilterButton => 'Filter';
+
+  @override
+  String transactionsFilterButtonActive(int count) {
+    return 'Filter ($count aktiv)';
+  }
+
+  @override
+  String get transactionsFilterPeriod => 'Zeitraum';
+
+  @override
+  String get transactionsFilterPeriodAll => 'Alle Monate';
+
+  @override
+  String get transactionsFilterPeriodThisMonth => 'Dieser Monat';
+
+  @override
+  String get transactionsFilterPeriodLastMonth => 'Letzter Monat';
+
+  @override
+  String get transactionsFilterPeriodCustom => 'Zeitraum wählen';
+
+  @override
+  String get transactionsFilterFrom => 'Von';
+
+  @override
+  String get transactionsFilterTo => 'Bis';
+
+  @override
+  String get transactionsFilterFromAfterTo =>
+      'Das Von-Datum muss vor dem Bis-Datum liegen.';
+
+  @override
+  String get transactionsFilterFutureDate =>
+      'Das Datum darf nicht in der Zukunft liegen.';
+
+  @override
+  String get transactionsFilterAccount => 'Konto';
+
+  @override
+  String get transactionsFilterAccountAll => 'Alle Konten';
+
+  @override
+  String get transactionsFilterCategory => 'Kategorie';
+
+  @override
+  String get transactionsFilterCategoryAll => 'Alle Kategorien';
+
+  @override
+  String get transactionsFilterType => 'Typ';
+
+  @override
+  String get transactionsFilterTypeAll => 'Alle Typen';
+
+  @override
+  String get transactionsFilterTypeExpense => 'Ausgaben';
+
+  @override
+  String get transactionsFilterTypeIncome => 'Einnahmen';
+
+  @override
+  String get transactionsFilterTypeTransfer => 'Umbuchungen';
+
+  @override
+  String get transactionsFilterTypeAdjustment => 'Saldenkorrekturen';
+
+  @override
+  String get transactionsFilterDone => 'Fertig';
+
+  @override
+  String get transactionsFilterClearAll => 'Alle Filter löschen';
+
+  @override
+  String get transactionsClearFilters => 'Alle löschen';
+
+  @override
+  String transactionsRemoveFilter(String label) {
+    return 'Filter $label entfernen';
+  }
+
+  @override
   String get transactionsCreateFirst => 'Erste Buchung erfassen';
 
   @override

@@ -186,6 +186,128 @@ void main() {
         isEmpty,
       );
     });
+
+    test(
+      'filters by inclusive custom, this-month and last-month ranges',
+      () async {
+        Future<List<String>> ids(TransactionListFilter filter) async {
+          final TransactionPage page = await repo.listPage(filter: filter);
+          return page.items.map((Transaction tx) => tx.id).toList();
+        }
+
+        final String november = (await fx.addTransaction(
+          id: '00000000-0000-7000-8000-000000000011',
+          accountId: accountA,
+          categoryId: category1,
+          title: 'November',
+          occurredAt: '2026-11-30T23:59',
+        )).id;
+        final String decemberStart = (await fx.addTransaction(
+          id: '00000000-0000-7000-8000-000000000012',
+          accountId: accountA,
+          categoryId: category1,
+          title: 'Dezember Start',
+          occurredAt: '2026-12-01T00:00',
+        )).id;
+        final String decemberEnd = (await fx.addTransaction(
+          id: '00000000-0000-7000-8000-000000000013',
+          accountId: accountA,
+          categoryId: category1,
+          title: 'Dezember Ende',
+          occurredAt: '2026-12-31T23:59',
+        )).id;
+        final String january = (await fx.addTransaction(
+          id: '00000000-0000-7000-8000-000000000014',
+          accountId: accountA,
+          categoryId: category1,
+          title: 'Januar',
+          occurredAt: '2027-01-01T00:00',
+        )).id;
+
+        final TransactionListFilter december = TransactionListFilter(
+          period: TransactionPeriod.fullMonth(DateTime(2026, 12, 18)),
+        );
+        expect(await ids(december), <String>[decemberEnd, decemberStart]);
+
+        final DateTime now = DateTime(2026, 12, 18, 12);
+        expect(
+          await ids(
+            const TransactionListFilter(period: TransactionPeriod.thisMonth())
+                .resolve(now),
+          ),
+          <String>[decemberEnd, decemberStart],
+        );
+        expect(
+          await ids(
+            const TransactionListFilter(period: TransactionPeriod.lastMonth())
+                .resolve(now),
+          ),
+          <String>[november],
+        );
+        expect(
+          await ids(
+            TransactionListFilter(
+              period: TransactionPeriod.custom(
+                from: DateTime(2026, 12, 2),
+                to: DateTime(2026, 12, 30),
+              ),
+              accountId: accountA,
+              categoryId: category1,
+            ),
+          ),
+          isEmpty,
+        );
+        expect(
+          await ids(
+            TransactionListFilter(
+              period: TransactionPeriod.custom(
+                from: DateTime(2026, 11, 30),
+                to: DateTime(2027, 1, 1),
+              ),
+              accountId: accountA,
+              categoryId: category1,
+              type: TransactionType.expense,
+            ),
+          ),
+          <String>[january, decemberEnd, decemberStart, november],
+        );
+      },
+    );
+
+    test('date filter combines with keyset pagination without gaps', () async {
+      final List<String> expected = <String>[];
+      for (int day = 1; day <= 5; day++) {
+        final String id =
+            '00000000-0000-7000-8000-0000000002${day.toString().padLeft(2, '0')}';
+        await fx.addTransaction(
+          id: id,
+          accountId: accountA,
+          title: 'Tag $day',
+          occurredAt: '2026-12-0${day}T10:00',
+        );
+        expected.add(id);
+      }
+      final TransactionListFilter filter = TransactionListFilter(
+        period: TransactionPeriod.custom(
+          from: DateTime(2026, 12, 2),
+          to: DateTime(2026, 12, 4),
+        ),
+      );
+      final List<String> seen = <String>[];
+      TransactionCursor? cursor;
+      bool hasMore = true;
+      while (hasMore) {
+        final TransactionPage page = await repo.listPage(
+          cursor: cursor,
+          limit: 2,
+          filter: filter,
+        );
+        seen.addAll(page.items.map((Transaction tx) => tx.id));
+        hasMore = page.hasMore;
+        cursor = page.nextCursor;
+      }
+      expect(seen, <String>[expected[3], expected[2], expected[1]]);
+    });
   });
 
   group('running balances', () {

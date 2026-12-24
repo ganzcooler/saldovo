@@ -138,6 +138,49 @@ Future<void> _undoDelete({
   }
 }
 
+/// Loads a booking by id and opens the shared detail/edit sheet directly.
+///
+/// Used by drill-down targets such as the report's largest expenses.
+Future<void> openTransactionDetailById({
+  required BuildContext context,
+  required WidgetRef ref,
+  required String transactionId,
+  required DateTime Function() clock,
+}) async {
+  final TransactionRepository repository = ref.read(
+    transactionRepositoryProvider,
+  );
+  final Transaction? transaction;
+  try {
+    transaction = await repository.getById(transactionId);
+  } on Object catch (error) {
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(appErrorMessage(error, context.l10n))),
+      );
+    return;
+  }
+  if (!context.mounted) {
+    return;
+  }
+  if (transaction == null) {
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.errorNotFound)));
+    return;
+  }
+  await openTransactionDetailFlow(
+    context: context,
+    ref: ref,
+    transaction: transaction,
+    clock: clock,
+  );
+}
+
 /// Opens the shared detail/edit sheet and applies its outcome.
 Future<void> openTransactionDetailFlow({
   required BuildContext context,

@@ -1105,6 +1105,216 @@ abstract class AppLocalizations {
   /// **'Keine Buchungen passen zu den aktiven Filtern.'**
   String get transactionsNoResultsDescription;
 
+  /// No description provided for @transactionsNoResultsForQuery.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Buchungen für „{query}“.'**
+  String transactionsNoResultsForQuery(String query);
+
+  /// No description provided for @transactionsNoResultsForQueryAndFilters.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Buchungen für „{query}“ mit den aktiven Filtern.'**
+  String transactionsNoResultsForQueryAndFilters(String query);
+
+  /// No description provided for @transactionsNoResultsReset.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche & Filter zurücksetzen'**
+  String get transactionsNoResultsReset;
+
+  /// No description provided for @transactionsNoResultsAdjust.
+  ///
+  /// In de, this message translates to:
+  /// **'Filter anpassen'**
+  String get transactionsNoResultsAdjust;
+
+  /// No description provided for @transactionsSearchHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezeichnung, Notiz, Kategorie, Konto'**
+  String get transactionsSearchHint;
+
+  /// No description provided for @transactionsSearchLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen durchsuchen'**
+  String get transactionsSearchLabel;
+
+  /// No description provided for @transactionsSearchClear.
+  ///
+  /// In de, this message translates to:
+  /// **'Suche leeren'**
+  String get transactionsSearchClear;
+
+  /// No description provided for @transactionsSearchTooShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Mindestens 2 Zeichen für die Suche.'**
+  String get transactionsSearchTooShort;
+
+  /// No description provided for @transactionsSearchIgnored.
+  ///
+  /// In de, this message translates to:
+  /// **'Sonderzeichen werden für die Suche ignoriert.'**
+  String get transactionsSearchIgnored;
+
+  /// No description provided for @transactionsFilterTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen filtern'**
+  String get transactionsFilterTitle;
+
+  /// No description provided for @transactionsFilterButton.
+  ///
+  /// In de, this message translates to:
+  /// **'Filter'**
+  String get transactionsFilterButton;
+
+  /// No description provided for @transactionsFilterButtonActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Filter ({count} aktiv)'**
+  String transactionsFilterButtonActive(int count);
+
+  /// No description provided for @transactionsFilterPeriod.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeitraum'**
+  String get transactionsFilterPeriod;
+
+  /// No description provided for @transactionsFilterPeriodAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Monate'**
+  String get transactionsFilterPeriodAll;
+
+  /// No description provided for @transactionsFilterPeriodThisMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Monat'**
+  String get transactionsFilterPeriodThisMonth;
+
+  /// No description provided for @transactionsFilterPeriodLastMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Letzter Monat'**
+  String get transactionsFilterPeriodLastMonth;
+
+  /// No description provided for @transactionsFilterPeriodCustom.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeitraum wählen'**
+  String get transactionsFilterPeriodCustom;
+
+  /// No description provided for @transactionsFilterFrom.
+  ///
+  /// In de, this message translates to:
+  /// **'Von'**
+  String get transactionsFilterFrom;
+
+  /// No description provided for @transactionsFilterTo.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis'**
+  String get transactionsFilterTo;
+
+  /// No description provided for @transactionsFilterFromAfterTo.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Von-Datum muss vor dem Bis-Datum liegen.'**
+  String get transactionsFilterFromAfterTo;
+
+  /// No description provided for @transactionsFilterFutureDate.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Datum darf nicht in der Zukunft liegen.'**
+  String get transactionsFilterFutureDate;
+
+  /// No description provided for @transactionsFilterAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto'**
+  String get transactionsFilterAccount;
+
+  /// No description provided for @transactionsFilterAccountAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Konten'**
+  String get transactionsFilterAccountAll;
+
+  /// No description provided for @transactionsFilterCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get transactionsFilterCategory;
+
+  /// No description provided for @transactionsFilterCategoryAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Kategorien'**
+  String get transactionsFilterCategoryAll;
+
+  /// No description provided for @transactionsFilterType.
+  ///
+  /// In de, this message translates to:
+  /// **'Typ'**
+  String get transactionsFilterType;
+
+  /// No description provided for @transactionsFilterTypeAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Typen'**
+  String get transactionsFilterTypeAll;
+
+  /// No description provided for @transactionsFilterTypeExpense.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgaben'**
+  String get transactionsFilterTypeExpense;
+
+  /// No description provided for @transactionsFilterTypeIncome.
+  ///
+  /// In de, this message translates to:
+  /// **'Einnahmen'**
+  String get transactionsFilterTypeIncome;
+
+  /// No description provided for @transactionsFilterTypeTransfer.
+  ///
+  /// In de, this message translates to:
+  /// **'Umbuchungen'**
+  String get transactionsFilterTypeTransfer;
+
+  /// No description provided for @transactionsFilterTypeAdjustment.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldenkorrekturen'**
+  String get transactionsFilterTypeAdjustment;
+
+  /// No description provided for @transactionsFilterDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertig'**
+  String get transactionsFilterDone;
+
+  /// No description provided for @transactionsFilterClearAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Filter löschen'**
+  String get transactionsFilterClearAll;
+
+  /// No description provided for @transactionsClearFilters.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle löschen'**
+  String get transactionsClearFilters;
+
+  /// No description provided for @transactionsRemoveFilter.
+  ///
+  /// In de, this message translates to:
+  /// **'Filter {label} entfernen'**
+  String transactionsRemoveFilter(String label);
+
   /// No description provided for @transactionsCreateFirst.
   ///
   /// In de, this message translates to:

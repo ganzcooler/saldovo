@@ -190,6 +190,61 @@
   "transactionsEmptyDescription": "Sobald du eine Buchung erfasst, erscheint sie hier.",
   "transactionsNoResultsTitle": "Keine Treffer",
   "transactionsNoResultsDescription": "Keine Buchungen passen zu den aktiven Filtern.",
+  "transactionsNoResultsForQuery": "Keine Buchungen für „{query}“.",
+  "@transactionsNoResultsForQuery": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "transactionsNoResultsForQueryAndFilters": "Keine Buchungen für „{query}“ mit den aktiven Filtern.",
+  "@transactionsNoResultsForQueryAndFilters": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "transactionsNoResultsReset": "Suche & Filter zurücksetzen",
+  "transactionsNoResultsAdjust": "Filter anpassen",
+  "transactionsSearchHint": "Bezeichnung, Notiz, Kategorie, Konto",
+  "transactionsSearchLabel": "Buchungen durchsuchen",
+  "transactionsSearchClear": "Suche leeren",
+  "transactionsSearchTooShort": "Mindestens 2 Zeichen für die Suche.",
+  "transactionsSearchIgnored": "Sonderzeichen werden für die Suche ignoriert.",
+  "transactionsFilterTitle": "Buchungen filtern",
+  "transactionsFilterButton": "Filter",
+  "transactionsFilterButtonActive": "Filter ({count} aktiv)",
+  "@transactionsFilterButtonActive": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "transactionsFilterPeriod": "Zeitraum",
+  "transactionsFilterPeriodAll": "Alle Monate",
+  "transactionsFilterPeriodThisMonth": "Dieser Monat",
+  "transactionsFilterPeriodLastMonth": "Letzter Monat",
+  "transactionsFilterPeriodCustom": "Zeitraum wählen",
+  "transactionsFilterFrom": "Von",
+  "transactionsFilterTo": "Bis",
+  "transactionsFilterFromAfterTo": "Das Von-Datum muss vor dem Bis-Datum liegen.",
+  "transactionsFilterFutureDate": "Das Datum darf nicht in der Zukunft liegen.",
+  "transactionsFilterAccount": "Konto",
+  "transactionsFilterAccountAll": "Alle Konten",
+  "transactionsFilterCategory": "Kategorie",
+  "transactionsFilterCategoryAll": "Alle Kategorien",
+  "transactionsFilterType": "Typ",
+  "transactionsFilterTypeAll": "Alle Typen",
+  "transactionsFilterTypeExpense": "Ausgaben",
+  "transactionsFilterTypeIncome": "Einnahmen",
+  "transactionsFilterTypeTransfer": "Umbuchungen",
+  "transactionsFilterTypeAdjustment": "Saldenkorrekturen",
+  "transactionsFilterDone": "Fertig",
+  "transactionsFilterClearAll": "Alle Filter löschen",
+  "transactionsClearFilters": "Alle löschen",
+  "transactionsRemoveFilter": "Filter {label} entfernen",
+  "@transactionsRemoveFilter": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
   "transactionsCreateFirst": "Erste Buchung erfassen",
   "transactionsLoadError": "Buchungen konnten nicht geladen werden.",
   "transactionsLoadMore": "Weitere 50 laden",

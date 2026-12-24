@@ -34,6 +34,11 @@ import '../../helpers/router_app.dart';
 Future<AppLocalizations> _l10n() =>
     AppLocalizations.delegate.load(const Locale('de'));
 
+Finder _listScrollable() => find.descendant(
+  of: find.byType(CustomScrollView),
+  matching: find.byType(Scrollable),
+);
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
@@ -406,7 +411,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey<String>('transaction-row-nov-alt')),
         300,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: _listScrollable(),
       );
       await tester.pumpAndSettle();
       expect(find.text('Montag, 30. November'), findsOneWidget);
@@ -648,7 +653,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey<String>('transactions-footer')),
       500,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: _listScrollable(),
     );
     await tester.pumpAndSettle();
     expect(find.text(l10n.transactionsAllLoaded(55)), findsOneWidget);
@@ -914,6 +919,12 @@ void main() {
       await tester.tapAt(const Offset(4, 4));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey<String>('transaction-row-t1')),
+        -300,
+        scrollable: _listScrollable(),
+      );
+      await tester.pumpAndSettle();
       await _tap(
         tester,
         find.byKey(const ValueKey<String>('transaction-row-t1')),
@@ -931,7 +942,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey<String>('transaction-row-e2')),
         300,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: _listScrollable(),
       );
       await _tap(
         tester,
@@ -951,7 +962,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey<String>('transaction-row-open-a')),
         300,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: _listScrollable(),
       );
       await _tap(
         tester,
@@ -1820,10 +1831,14 @@ void main() {
         surfaceSize: const Size(320, 568),
       );
       expect(tester.takeException(), isNull);
-      await _tap(
-        tester,
-        find.byKey(const ValueKey<String>('transaction-row-e1')),
+      final Finder row = find.byKey(
+        const ValueKey<String>('transaction-row-e1'),
       );
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      final Rect rowRect = tester.getRect(row);
+      await tester.tapAt(Offset(rowRect.center.dx, rowRect.top + 16));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await _tap(
         tester,

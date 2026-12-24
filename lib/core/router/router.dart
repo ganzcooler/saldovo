@@ -15,8 +15,11 @@ import '../../features/settings/presentation/more_placeholder_screen.dart';
 import '../../features/settings/presentation/more_screen.dart';
 import 'shell_screen.dart';
 import '../../features/start/presentation/start_screen.dart';
+import '../../features/transactions/domain/transaction.dart';
+import '../../features/transactions/domain/transaction_filter.dart';
 import '../../features/transactions/presentation/capture_screen.dart';
 import '../../features/transactions/presentation/transactions_screen.dart';
+import '../time/wall_clock.dart';
 import 'not_found_screen.dart';
 
 part 'router.g.dart';
@@ -83,11 +86,99 @@ class StartRoute extends GoRouteData with $StartRoute {
 }
 
 class TransactionsRoute extends GoRouteData with $TransactionsRoute {
-  const TransactionsRoute();
+  const TransactionsRoute({
+    this.categoryId,
+    this.month,
+    this.dateFrom,
+    this.dateTo,
+    this.accountId,
+    this.type,
+    this.requestId,
+  });
+
+  static int _requestCounter = 0;
+
+  static String _nextRequestId() => '${++_requestCounter}';
+
+  /// Category id, or `none` for the "Ohne Kategorie" drill-down.
+  final String? categoryId;
+
+  /// Full calendar month in `YYYY-MM`.
+  final String? month;
+
+  /// Optional custom range (`YYYY-MM-DD`, inclusive).
+  final String? dateFrom;
+  final String? dateTo;
+  final String? accountId;
+  final String? type;
+
+  /// Distinguishes repeated drill-down navigations to the same target while
+  /// the transactions tab state is kept alive by the shell.
+  final String? requestId;
+
+  factory TransactionsRoute.categoryMonth({
+    required String categoryId,
+    required DateTime month,
+  }) {
+    return TransactionsRoute(
+      categoryId: categoryId,
+      month: WallClock.formatMonth(month),
+      requestId: _nextRequestId(),
+    );
+  }
+
+  factory TransactionsRoute.uncategorizedMonth({required DateTime month}) {
+    return TransactionsRoute(
+      categoryId: 'none',
+      month: WallClock.formatMonth(month),
+      requestId: _nextRequestId(),
+    );
+  }
+
+  factory TransactionsRoute.all() =>
+      TransactionsRoute(requestId: _nextRequestId());
+
+  TransactionListFilter? toFilter() {
+    final bool uncategorized = categoryId == 'none';
+    final String? resolvedCategory =
+        uncategorized || categoryId == null || categoryId!.isEmpty
+        ? null
+        : categoryId;
+    TransactionPeriod period = const TransactionPeriod.all();
+    if (month != null && WallClock.isValidMonth(month!)) {
+      final DateTime? parsed = DateTime.tryParse('$month-01');
+      if (parsed != null) {
+        period = TransactionPeriod.fullMonth(parsed);
+      }
+    } else if (dateFrom != null &&
+        dateTo != null &&
+        WallClock.isValidDate(dateFrom!) &&
+        WallClock.isValidDate(dateTo!)) {
+      final DateTime? from = DateTime.tryParse(dateFrom!);
+      final DateTime? to = DateTime.tryParse(dateTo!);
+      if (from != null && to != null && !from.isAfter(to)) {
+        period = TransactionPeriod.custom(from: from, to: to);
+      }
+    }
+    final TransactionType? parsedType = type == null
+        ? null
+        : TransactionType.values.asNameMap()[type];
+    final String? resolvedAccount = accountId == null || accountId!.isEmpty
+        ? null
+        : accountId;
+    final TransactionListFilter filter = TransactionListFilter(
+      period: period,
+      accountId: resolvedAccount,
+      categoryId: resolvedCategory,
+      uncategorized: uncategorized,
+      type: parsedType,
+    );
+    return filter.hasActiveFilters ? filter : null;
+  }
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>
-      const TransactionsScreen();
+      TransactionsScreen(initialFilter: toFilter(), requestId: requestId);
 }
 
 class ReportsRoute extends GoRouteData with $ReportsRoute {

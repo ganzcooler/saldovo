@@ -1,25 +1,14 @@
 import 'capture_suggestions.dart';
 import 'transaction.dart';
+import 'transaction_filter.dart';
+
+export 'transaction_filter.dart';
 
 final class TransactionCursor {
   const TransactionCursor({required this.occurredAt, required this.id});
 
   final String occurredAt;
   final String id;
-}
-
-final class TransactionListFilter {
-  const TransactionListFilter({
-    this.accountId,
-    this.categoryId,
-    this.uncategorized = false,
-    this.type,
-  });
-
-  final String? accountId;
-  final String? categoryId;
-  final bool uncategorized;
-  final TransactionType? type;
 }
 
 final class RunningBalance {

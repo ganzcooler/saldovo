@@ -269,6 +269,10 @@ class DriftTransactionRepository implements TransactionRepository {
     }
     return guardStorage(() async {
       final String? match = search == null ? null : buildFtsMatchQuery(search);
+      final TransactionListFilter effectiveFilter =
+          (filter ?? const TransactionListFilter()).resolvedForQuery(
+            DateTime.now(),
+          );
       final List<String> baseConditions = <String>['t.deleted_at IS NULL'];
       final List<Variable<Object>> baseVariables = <Variable<Object>>[];
       final String ftsJoin = match == null
@@ -279,21 +283,29 @@ class DriftTransactionRepository implements TransactionRepository {
         baseConditions.add('transactions_fts MATCH ?');
         baseVariables.add(Variable<String>(match));
       }
-      if (filter?.uncategorized ?? false) {
+      if (effectiveFilter.resolvedDateFrom case final String from) {
+        baseConditions.add('t.occurred_at >= ?');
+        baseVariables.add(Variable<String>('${from}T00:00'));
+      }
+      if (effectiveFilter.resolvedDateTo case final String to) {
+        baseConditions.add('t.occurred_at <= ?');
+        baseVariables.add(Variable<String>('${to}T23:59'));
+      }
+      if (effectiveFilter.uncategorized) {
         baseConditions.add(
           "t.type IN ('expense','income') AND t.category_id IS NULL",
         );
-      } else if (filter?.categoryId case final String categoryId) {
+      } else if (effectiveFilter.categoryId case final String categoryId) {
         baseConditions.add('t.category_id = ?');
         baseVariables.add(Variable<String>(categoryId));
       }
-      if (filter?.type case final TransactionType type) {
+      if (effectiveFilter.type case final TransactionType type) {
         baseConditions.add('t.type = ?');
         baseVariables.add(Variable<String>(type.name));
       }
 
       String? accountId;
-      if (filter?.accountId case final String value) {
+      if (effectiveFilter.accountId case final String value) {
         accountId = value;
       }
 

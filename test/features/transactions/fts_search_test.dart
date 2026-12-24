@@ -19,6 +19,10 @@ void main() {
     test('drops FTS operators and punctuation and rejects tiny input', () {
       expect(buildFtsMatchQuery('AND OR NOT'), isNull);
       expect(buildFtsMatchQuery('"Wochen*" OR :'), 'wochen*');
+      expect(
+        buildFtsMatchQuery('foo AND "bar" OR baz:*'),
+        'foo* AND bar* AND baz*',
+      );
       expect(buildFtsMatchQuery('a'), isNull);
       expect(buildFtsMatchQuery('!?'), isNull);
       expect(buildFtsMatchQuery('   '), isNull);
@@ -102,6 +106,10 @@ void main() {
           expenseId,
         ]);
         expect((await search('mueller')), isEmpty);
+        expect((await search('mittel')), isEmpty);
+        expect((await search('Girokonto Müller')).map((tx) => tx.id), <String>[
+          expenseId,
+        ]);
         expect((await search('Lebensmittel')).map((tx) => tx.id), <String>[
           expenseId,
         ]);
@@ -231,13 +239,17 @@ void main() {
       },
     );
 
-    test(
-      'invalid one-character search falls back to the unfiltered list',
-      () async {
-        final TransactionPage page = await transactions.listPage(search: 'a');
-        expect(page.items.length, 3);
-      },
-    );
+    test('invalid one-character and operator-only searches fall back to the '
+        'unfiltered list', () async {
+      final TransactionPage shortInput = await transactions.listPage(
+        search: 'a',
+      );
+      expect(shortInput.items.length, 3);
+      final TransactionPage operators = await transactions.listPage(
+        search: 'AND OR NOT "?',
+      );
+      expect(operators.items.length, 3);
+    });
 
     test('combines FTS search with filters and keyset pagination', () async {
       final TransactionPage first = await transactions.listPage(

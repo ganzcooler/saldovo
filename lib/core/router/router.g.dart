@@ -76,11 +76,31 @@ mixin $StartRoute on GoRouteData {
 }
 
 mixin $TransactionsRoute on GoRouteData {
-  static TransactionsRoute _fromState(GoRouterState state) =>
-      const TransactionsRoute();
+  static TransactionsRoute _fromState(GoRouterState state) => TransactionsRoute(
+    categoryId: state.uri.queryParameters['category-id'],
+    month: state.uri.queryParameters['month'],
+    dateFrom: state.uri.queryParameters['date-from'],
+    dateTo: state.uri.queryParameters['date-to'],
+    accountId: state.uri.queryParameters['account-id'],
+    type: state.uri.queryParameters['type'],
+    requestId: state.uri.queryParameters['request-id'],
+  );
+
+  TransactionsRoute get _self => this as TransactionsRoute;
 
   @override
-  String get location => GoRouteData.$location('/transactions');
+  String get location => GoRouteData.$location(
+    '/transactions',
+    queryParams: {
+      if (_self.categoryId != null) 'category-id': _self.categoryId,
+      if (_self.month != null) 'month': _self.month,
+      if (_self.dateFrom != null) 'date-from': _self.dateFrom,
+      if (_self.dateTo != null) 'date-to': _self.dateTo,
+      if (_self.accountId != null) 'account-id': _self.accountId,
+      if (_self.type != null) 'type': _self.type,
+      if (_self.requestId != null) 'request-id': _self.requestId,
+    },
+  );
 
   @override
   void go(BuildContext context) => context.go(location);
