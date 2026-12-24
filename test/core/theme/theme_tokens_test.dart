@@ -161,12 +161,56 @@ void main() {
       expect(SaldovoSizes.fab, inInclusiveRange(50, 60));
     });
 
-    test('focus side is 2 dp in the focus token colour', () {
+    test('focus side is 2 dp and visible against the button fill', () {
       final ThemeData theme = AppTheme.light();
-      final BorderSide? focusedSide = theme.filledButtonTheme.style?.side
+      final BorderSide? filledSide = theme.filledButtonTheme.style?.side
           ?.resolve(<WidgetState>{WidgetState.focused});
-      expect(focusedSide?.width, SaldovoSizes.focusRingWidth);
-      expect(focusedSide?.color, SaldovoColors.light.focus);
+      expect(filledSide?.width, SaldovoSizes.focusRingWidth);
+      expect(filledSide?.color, SaldovoColors.light.onPrimary);
+      expect(
+        _contrast(filledSide!.color, SaldovoColors.light.primary),
+        greaterThanOrEqualTo(3.0),
+      );
+      final BorderSide? outlinedSide = theme.outlinedButtonTheme.style?.side
+          ?.resolve(<WidgetState>{WidgetState.focused});
+      expect(outlinedSide?.width, SaldovoSizes.focusRingWidth);
+      expect(outlinedSide?.color, SaldovoColors.light.focus);
+      expect(
+        _contrast(outlinedSide!.color, SaldovoColors.light.surface),
+        greaterThanOrEqualTo(3.0),
+      );
+    });
+
+    test('Material colour-scheme text pairs meet 4.5:1 in both themes', () {
+      for (final ThemeData theme in <ThemeData>[
+        AppTheme.light(),
+        AppTheme.dark(),
+      ]) {
+        final ColorScheme scheme = theme.colorScheme;
+        final List<(String, Color, Color)> pairs = <(String, Color, Color)>[
+          ('primary/onPrimary', scheme.primary, scheme.onPrimary),
+          ('secondary/onSecondary', scheme.secondary, scheme.onSecondary),
+          ('error/onError', scheme.error, scheme.onError),
+          ('surface/onSurface', scheme.surface, scheme.onSurface),
+          (
+            'primaryContainer/onPrimaryContainer',
+            scheme.primaryContainer,
+            scheme.onPrimaryContainer,
+          ),
+          (
+            'secondaryContainer/onSecondaryContainer',
+            scheme.secondaryContainer,
+            scheme.onSecondaryContainer,
+          ),
+        ];
+        for (final (String label, Color bg, Color fg) in pairs) {
+          expect(
+            _contrast(fg, bg),
+            greaterThanOrEqualTo(4.5),
+            reason: '${theme.brightness.name} $label',
+          );
+        }
+      }
     });
   });
 

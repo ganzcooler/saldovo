@@ -6,7 +6,7 @@ import '../core/l10n/l10n.dart';
 import '../core/theme/app_text_scaler.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/text_scale_provider.dart';
-import 'router.dart';
+import '../core/router/router.dart';
 
 /// Root widget: fixed Saldovo themes, German locale, router and text scaling.
 class SaldovoApp extends ConsumerStatefulWidget {

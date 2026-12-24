@@ -7,8 +7,6 @@ import 'package:saldovo/core/l10n/l10n.dart';
 String _normalizeSpaces(String value) => value.replaceAll('\u00A0', ' ');
 
 void main() {
-  setUpAll(AppFormats.initialize);
-
   test('formats Euro cents with de_DE grouping and decimal comma', () {
     expect(_normalizeSpaces(AppFormats.currencyCents(123456)), '1.234,56 €');
     expect(_normalizeSpaces(AppFormats.currencyCents(0)), '0,00 €');
@@ -25,6 +23,11 @@ void main() {
     expect(AppFormats.number(1234.5), '1.234,5');
     expect(AppFormats.number(1234.56, maxFractionDigits: 1), '1.234,6');
     expect(_normalizeSpaces(AppFormats.percent(0.125)), '12,5 %');
+    expect(_normalizeSpaces(AppFormats.percent(0.1)), '10,0 %');
+    expect(
+      _normalizeSpaces(AppFormats.percent(0.3, fractionDigits: 0)),
+      '30 %',
+    );
   });
 
   test('German ARB strings are loaded as template locale', () async {

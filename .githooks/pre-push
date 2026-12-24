@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+if [[ "$branch" == "main" || "$branch" == "master" ]]; then
+  echo "Direct pushes to ${branch} are not allowed; push a feature branch instead." >&2
+  exit 1
+fi
+
+# Smoke E2E journeys 2/10/11 are added with Ticket 21.
 exec tool/ci.sh fast

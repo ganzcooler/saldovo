@@ -50,7 +50,7 @@
   "moreColorScheme": "Farbschema",
   "moreColorSchemeValue": "Saldovo Grün · fest",
   "moreVersion": "Version",
-  "moreVersionValue": "1.0.0 · Build 1",
+  "moreVersionValue": "—",
   "moreLicense": "Lizenz",
   "moreLicenseValue": "GPL-3.0",
   "moreOpenSource": "Open-Source-Lizenzen",
@@ -63,10 +63,13 @@
   "notFoundDescription": "Die aufgerufene Seite wurde nicht gefunden.",
 
   "errorValidation": "Die Eingabe ist ungültig. Bitte prüfe deine Angaben.",
-  "errorNotFound": "Der Eintrag wurde nicht gefunden.",
-  "errorCrypto": "Die Daten konnten nicht entschlüsselt werden.",
-  "errorImport": "Der Import konnte nicht abgeschlossen werden.",
-  "errorStorage": "Die Daten konnten nicht gespeichert werden.",
+  "errorNotFound": "Der Eintrag wurde nicht gefunden. Bitte kehre zurück und versuche es erneut.",
+  "errorCrypto": "Die Daten konnten nicht entschlüsselt werden. Prüfe die Passphrase und versuche es erneut.",
+  "errorCryptoWrongPassphrase": "Passphrase falsch oder Datei beschädigt.",
+  "errorCryptoUnsupportedVersion": "Bitte aktualisiere Saldovo, um diese Daten zu öffnen.",
+  "errorImport": "Der Import konnte nicht abgeschlossen werden. Es wurden keine Buchungen gespeichert. Bitte versuche es erneut.",
+  "errorStorage": "Die Daten konnten nicht gespeichert werden. Es wurden keine Änderungen übernommen. Bitte versuche es erneut.",
+  "errorStorageCorrupt": "Die gespeicherten Daten konnten nicht gelesen werden. Bitte versuche es erneut.",
   "errorStorageFull": "Speicher voll – nichts wurde gespeichert. Gib Gerätespeicher frei und versuche es erneut.",
   "errorUnexpected": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
 }

@@ -370,7 +370,7 @@ abstract class AppLocalizations {
   /// No description provided for @moreVersionValue.
   ///
   /// In de, this message translates to:
-  /// **'1.0.0 · Build 1'**
+  /// **'—'**
   String get moreVersionValue;
 
   /// No description provided for @moreLicense.
@@ -436,26 +436,44 @@ abstract class AppLocalizations {
   /// No description provided for @errorNotFound.
   ///
   /// In de, this message translates to:
-  /// **'Der Eintrag wurde nicht gefunden.'**
+  /// **'Der Eintrag wurde nicht gefunden. Bitte kehre zurück und versuche es erneut.'**
   String get errorNotFound;
 
   /// No description provided for @errorCrypto.
   ///
   /// In de, this message translates to:
-  /// **'Die Daten konnten nicht entschlüsselt werden.'**
+  /// **'Die Daten konnten nicht entschlüsselt werden. Prüfe die Passphrase und versuche es erneut.'**
   String get errorCrypto;
+
+  /// No description provided for @errorCryptoWrongPassphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase falsch oder Datei beschädigt.'**
+  String get errorCryptoWrongPassphrase;
+
+  /// No description provided for @errorCryptoUnsupportedVersion.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte aktualisiere Saldovo, um diese Daten zu öffnen.'**
+  String get errorCryptoUnsupportedVersion;
 
   /// No description provided for @errorImport.
   ///
   /// In de, this message translates to:
-  /// **'Der Import konnte nicht abgeschlossen werden.'**
+  /// **'Der Import konnte nicht abgeschlossen werden. Es wurden keine Buchungen gespeichert. Bitte versuche es erneut.'**
   String get errorImport;
 
   /// No description provided for @errorStorage.
   ///
   /// In de, this message translates to:
-  /// **'Die Daten konnten nicht gespeichert werden.'**
+  /// **'Die Daten konnten nicht gespeichert werden. Es wurden keine Änderungen übernommen. Bitte versuche es erneut.'**
   String get errorStorage;
+
+  /// No description provided for @errorStorageCorrupt.
+  ///
+  /// In de, this message translates to:
+  /// **'Die gespeicherten Daten konnten nicht gelesen werden. Bitte versuche es erneut.'**
+  String get errorStorageCorrupt;
 
   /// No description provided for @errorStorageFull.
   ///

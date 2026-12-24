@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
+import '../theme/app_tokens.dart';
 
 /// Shows its structural skeleton child only after [delay] (~150 ms).
 ///
@@ -30,11 +31,7 @@ class _DelayedSkeletonState extends State<DelayedSkeleton> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(widget.delay, () {
-      if (mounted) {
-        setState(() => _visible = true);
-      }
-    });
+    _startTimer();
   }
 
   @override
@@ -43,12 +40,16 @@ class _DelayedSkeletonState extends State<DelayedSkeleton> {
     if (oldWidget.delay != widget.delay) {
       _timer?.cancel();
       _visible = false;
-      _timer = Timer(widget.delay, () {
-        if (mounted) {
-          setState(() => _visible = true);
-        }
-      });
+      _startTimer();
     }
+  }
+
+  void _startTimer() {
+    _timer = Timer(widget.delay, () {
+      if (mounted) {
+        setState(() => _visible = true);
+      }
+    });
   }
 
   @override
@@ -71,7 +72,7 @@ class SkeletonBox extends StatelessWidget {
   const SkeletonBox({
     super.key,
     this.width,
-    this.height = 12,
+    this.height = SaldovoSizes.skeletonLineHeight,
     this.borderRadius,
   });
 
@@ -87,7 +88,8 @@ class SkeletonBox extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: colors.surface2,
-        borderRadius: borderRadius ?? BorderRadius.circular(6),
+        borderRadius:
+            borderRadius ?? BorderRadius.circular(SaldovoSizes.skeletonRadius),
       ),
     );
   }
@@ -107,30 +109,38 @@ class SkeletonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SaldovoSpacing.md,
+        vertical: SaldovoSpacing.sm,
+      ),
       child: Row(
         children: <Widget>[
           if (showLeading) ...<Widget>[
             const SkeletonBox(
-              width: 36,
-              height: 36,
-              borderRadius: BorderRadius.all(Radius.circular(18)),
+              width: SaldovoSizes.skeletonAvatar,
+              height: SaldovoSizes.skeletonAvatar,
+              borderRadius: BorderRadius.all(
+                Radius.circular(SaldovoSizes.skeletonAvatar / 2),
+              ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: SaldovoSpacing.sm),
           ],
           const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                SkeletonBox(width: 140, height: 12),
-                SizedBox(height: 8),
-                SkeletonBox(width: 96, height: 10),
+                SkeletonBox(width: SaldovoSizes.skeletonLineWidth),
+                SizedBox(height: SaldovoSpacing.xs),
+                SkeletonBox(
+                  width: SaldovoSizes.skeletonLineWidthShort,
+                  height: SaldovoSizes.skeletonLineHeightSmall,
+                ),
               ],
             ),
           ),
           if (showTrailing) ...<Widget>[
-            const SizedBox(width: 12),
-            const SkeletonBox(width: 64, height: 12),
+            const SizedBox(width: SaldovoSpacing.sm),
+            const SkeletonBox(width: SaldovoSizes.skeletonTrailingWidth),
           ],
         ],
       ),

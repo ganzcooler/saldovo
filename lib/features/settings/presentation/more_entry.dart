@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart';
+
 import '../../../core/l10n/l10n.dart';
 
 /// Destinations reachable from the More hub.
@@ -18,6 +20,36 @@ enum MoreEntry {
   openSource,
   privacy,
   diagnostics,
+}
+
+extension MoreEntryPresentation on MoreEntry {
+  IconData get icon {
+    return switch (this) {
+      MoreEntry.accounts => Icons.account_balance_outlined,
+      MoreEntry.categories => Icons.sell_outlined,
+      MoreEntry.budgets => Icons.savings_outlined,
+      MoreEntry.recurring => Icons.repeat,
+      MoreEntry.appLock => Icons.lock_outline,
+      MoreEntry.createBackup => Icons.download_outlined,
+      MoreEntry.restoreBackup => Icons.upload_outlined,
+      MoreEntry.csvImport => Icons.list_alt_outlined,
+      MoreEntry.deleteAllData => Icons.delete_outline,
+      MoreEntry.appearance => Icons.palette_outlined,
+      MoreEntry.openSource => Icons.article_outlined,
+      MoreEntry.privacy => Icons.privacy_tip_outlined,
+      MoreEntry.diagnostics => Icons.bug_report_outlined,
+    };
+  }
+
+  bool get danger => this == MoreEntry.deleteAllData;
+
+  String? detail(AppLocalizations l10n) {
+    return switch (this) {
+      MoreEntry.appLock => l10n.moreAppLockDetail,
+      MoreEntry.appearance => l10n.moreAppearanceDetail,
+      _ => null,
+    };
+  }
 }
 
 extension MoreEntryLabels on MoreEntry {

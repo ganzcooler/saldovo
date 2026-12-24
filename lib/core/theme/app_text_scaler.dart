@@ -6,39 +6,33 @@ import 'package:material_ui/material_ui.dart';
 /// the effective size at 200 %.
 @immutable
 class AppTextScaler extends TextScaler {
-  const AppTextScaler({
-    required this.system,
-    required this.preset,
-    this.maxScale = maxCap,
-  });
+  const AppTextScaler({required this.system, required this.preset});
 
   static const double maxCap = 2.0;
 
   final TextScaler system;
   final double preset;
-  final double maxScale;
 
   @override
   double scale(double fontSize) {
     final double scaled = system.scale(fontSize) * preset;
-    return math.min(scaled, fontSize * maxScale);
+    return math.min(scaled, fontSize * maxCap);
   }
 
   @override
   // ignore: deprecated_member_use
   double get textScaleFactor {
     // ignore: deprecated_member_use
-    return math.min(system.textScaleFactor * preset, maxScale);
+    return math.min(system.textScaleFactor * preset, maxCap);
   }
 
   @override
   bool operator ==(Object other) {
     return other is AppTextScaler &&
         other.system == system &&
-        other.preset == preset &&
-        other.maxScale == maxScale;
+        other.preset == preset;
   }
 
   @override
-  int get hashCode => Object.hash(system, preset, maxScale);
+  int get hashCode => Object.hash(system, preset);
 }

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
@@ -36,47 +36,18 @@ class MoreScreen extends StatelessWidget {
             _SettingsGroup(
               title: l10n.moreGroupManage,
               rows: <Widget>[
-                _MoreNavRow(
-                  icon: Icons.account_balance_outlined,
-                  title: l10n.moreAccounts,
-                  entry: MoreEntry.accounts,
-                ),
-                _MoreNavRow(
-                  icon: Icons.sell_outlined,
-                  title: l10n.moreCategories,
-                  entry: MoreEntry.categories,
-                ),
-                _MoreNavRow(
-                  icon: Icons.savings_outlined,
-                  title: l10n.moreBudgets,
-                  entry: MoreEntry.budgets,
-                ),
-                _MoreNavRow(
-                  icon: Icons.repeat,
-                  title: l10n.moreRecurring,
-                  entry: MoreEntry.recurring,
-                ),
+                const _MoreNavRow(entry: MoreEntry.accounts),
+                const _MoreNavRow(entry: MoreEntry.categories),
+                const _MoreNavRow(entry: MoreEntry.budgets),
+                const _MoreNavRow(entry: MoreEntry.recurring),
               ],
             ),
             _SettingsGroup(
               title: l10n.moreGroupSecurity,
               rows: <Widget>[
-                _MoreNavRow(
-                  icon: Icons.lock_outline,
-                  title: l10n.moreAppLock,
-                  detail: l10n.moreAppLockDetail,
-                  entry: MoreEntry.appLock,
-                ),
-                _MoreNavRow(
-                  icon: Icons.download_outlined,
-                  title: l10n.moreCreateBackup,
-                  entry: MoreEntry.createBackup,
-                ),
-                _MoreNavRow(
-                  icon: Icons.upload_outlined,
-                  title: l10n.moreRestoreBackup,
-                  entry: MoreEntry.restoreBackup,
-                ),
+                const _MoreNavRow(entry: MoreEntry.appLock),
+                const _MoreNavRow(entry: MoreEntry.createBackup),
+                const _MoreNavRow(entry: MoreEntry.restoreBackup),
                 _MoreInfoRow(
                   icon: Icons.schedule_outlined,
                   title: l10n.moreLastBackup,
@@ -92,28 +63,14 @@ class MoreScreen extends StatelessWidget {
             _SettingsGroup(
               title: l10n.moreGroupData,
               rows: <Widget>[
-                _MoreNavRow(
-                  icon: Icons.list_alt_outlined,
-                  title: l10n.moreCsvImport,
-                  entry: MoreEntry.csvImport,
-                ),
-                _MoreNavRow(
-                  icon: Icons.delete_outline,
-                  title: l10n.moreDeleteAllData,
-                  entry: MoreEntry.deleteAllData,
-                  danger: true,
-                ),
+                const _MoreNavRow(entry: MoreEntry.csvImport),
+                const _MoreNavRow(entry: MoreEntry.deleteAllData),
               ],
             ),
             _SettingsGroup(
               title: l10n.moreGroupAppearance,
               rows: <Widget>[
-                _MoreNavRow(
-                  icon: Icons.palette_outlined,
-                  title: l10n.moreAppearance,
-                  detail: l10n.moreAppearanceDetail,
-                  entry: MoreEntry.appearance,
-                ),
+                const _MoreNavRow(entry: MoreEntry.appearance),
                 _MoreInfoRow(
                   icon: Icons.color_lens_outlined,
                   title: l10n.moreColorScheme,
@@ -134,21 +91,9 @@ class MoreScreen extends StatelessWidget {
                   title: l10n.moreLicense,
                   value: l10n.moreLicenseValue,
                 ),
-                _MoreNavRow(
-                  icon: Icons.article_outlined,
-                  title: l10n.moreOpenSource,
-                  entry: MoreEntry.openSource,
-                ),
-                _MoreNavRow(
-                  icon: Icons.privacy_tip_outlined,
-                  title: l10n.morePrivacy,
-                  entry: MoreEntry.privacy,
-                ),
-                _MoreNavRow(
-                  icon: Icons.bug_report_outlined,
-                  title: l10n.moreDiagnostics,
-                  entry: MoreEntry.diagnostics,
-                ),
+                const _MoreNavRow(entry: MoreEntry.openSource),
+                const _MoreNavRow(entry: MoreEntry.privacy),
+                const _MoreNavRow(entry: MoreEntry.diagnostics),
               ],
             ),
           ],
@@ -202,7 +147,10 @@ class _SettingsGroup extends StatelessWidget {
                       Divider(
                         height: 1,
                         thickness: 1,
-                        indent: 60,
+                        indent:
+                            SaldovoSpacing.md +
+                            SaldovoSizes.settingsIconContainer +
+                            SaldovoSpacing.sm,
                         color: colors.line,
                       ),
                     rows[i],
@@ -245,11 +193,15 @@ class _RowContent extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Container(
-            width: 36,
-            height: 36,
+            width: SaldovoSizes.settingsIconContainer,
+            height: SaldovoSizes.settingsIconContainer,
             decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
             alignment: Alignment.center,
-            child: AppIcon(icon, size: 19, color: iconColor),
+            child: AppIcon(
+              icon,
+              size: SaldovoSizes.iconSmall,
+              color: iconColor,
+            ),
           ),
           const SizedBox(width: SaldovoSpacing.sm),
           Expanded(
@@ -264,7 +216,7 @@ class _RowContent extends StatelessWidget {
                   ),
                 ),
                 if (detail != null) ...<Widget>[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: SaldovoSpacing.xxs),
                   Text(
                     detail!,
                     style: SaldovoTypography.rowDetail.copyWith(
@@ -286,35 +238,32 @@ class _RowContent extends StatelessWidget {
 }
 
 class _MoreNavRow extends StatelessWidget {
-  const _MoreNavRow({
-    required this.icon,
-    required this.title,
-    required this.entry,
-    this.detail,
-    this.danger = false,
-  });
+  const _MoreNavRow({required this.entry});
 
-  final IconData icon;
-  final String title;
   final MoreEntry entry;
-  final String? detail;
-  final bool danger;
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
+    final String title = entry.title(l10n);
+    final String? detail = entry.detail(l10n);
     final String label = detail == null ? title : '$title, $detail';
     return AppTappable(
       semanticsLabel: label,
       excludeSemantics: true,
       borderRadius: BorderRadius.zero,
-      onTap: () => MoreEntryRoute(entryId: entry).push<void>(context),
+      onTap: () => MoreEntryRoute(entryId: entry.name).push<void>(context),
       child: _RowContent(
-        icon: icon,
+        icon: entry.icon,
         title: title,
         detail: detail,
-        danger: danger,
-        trailing: AppIcon(Icons.chevron_right, size: 20, color: colors.faint),
+        danger: entry.danger,
+        trailing: AppIcon(
+          Icons.chevron_right,
+          size: SaldovoSizes.iconSmall,
+          color: colors.faint,
+        ),
       ),
     );
   }

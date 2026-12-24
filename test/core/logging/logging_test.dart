@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
 import 'package:saldovo/core/errors/global_error_handlers.dart';
@@ -155,11 +155,12 @@ void main() {
     expect(line, isNot(contains('Girokonto')));
 
     final Widget fallback = ErrorWidget.builder(details);
-    expect(fallback, isA<AppUnexpectedErrorView>());
-    expect(
-      (fallback as AppUnexpectedErrorView).message,
-      AppUnexpectedErrorView.fallbackMessage,
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: fallback)));
+    final AppUnexpectedErrorView view = tester.widget<AppUnexpectedErrorView>(
+      find.byType(AppUnexpectedErrorView),
     );
-    expect(fallback.message, isNot(contains('12,50')));
+    expect(view.message, AppUnexpectedErrorView.fallbackMessage);
+    expect(view.message, isNot(contains('12,50')));
+    expect(find.text(AppUnexpectedErrorView.fallbackMessage), findsOneWidget);
   });
 }

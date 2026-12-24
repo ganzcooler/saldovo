@@ -74,12 +74,18 @@ class EmptyState extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(SaldovoSpacing.xl),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: const BoxConstraints(
+            maxWidth: SaldovoSizes.contentMaxWidth,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (icon != null) ...<Widget>[
-                AppIcon(icon!, size: 32, color: colors.faint),
+                AppIcon(
+                  icon!,
+                  size: SaldovoSizes.iconLarge,
+                  color: colors.faint,
+                ),
                 const SizedBox(height: SaldovoSpacing.sm),
               ],
               Semantics(
@@ -118,46 +124,13 @@ class EmptyState extends StatelessWidget {
   }
 
   Widget _buildCompact(BuildContext context) {
-    final SaldovoColors colors = context.saldovoColors;
     return Padding(
       padding: const EdgeInsets.all(SaldovoSpacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              if (icon != null) ...<Widget>[
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: AppIcon(icon!, size: 18, color: colors.faint),
-                ),
-                const SizedBox(width: SaldovoSpacing.xs),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: SaldovoTypography.rowTitle.copyWith(
-                        color: colors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: SaldovoSpacing.xxs),
-                    Text(
-                      description,
-                      style: SaldovoTypography.rowDetail.copyWith(
-                        color: colors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          _InlineHeader(icon: icon, title: title, description: description),
           if (primaryActionLabel != null || secondaryActionLabel != null)
             Padding(
               padding: const EdgeInsets.only(top: SaldovoSpacing.xs),
@@ -184,40 +157,61 @@ class EmptyState extends StatelessWidget {
   }
 
   Widget _buildHint(BuildContext context) {
-    final SaldovoColors colors = context.saldovoColors;
     return Padding(
       padding: const EdgeInsets.all(SaldovoSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          if (icon != null) ...<Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: AppIcon(icon!, size: 18, color: colors.faint),
-            ),
-            const SizedBox(width: SaldovoSpacing.xs),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
-                ),
-                const SizedBox(height: SaldovoSpacing.xxs),
-                Text(
-                  description,
-                  style: SaldovoTypography.rowDetail.copyWith(
-                    color: colors.muted,
-                  ),
-                ),
-              ],
+      child: _InlineHeader(icon: icon, title: title, description: description),
+    );
+  }
+}
+
+class _InlineHeader extends StatelessWidget {
+  const _InlineHeader({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData? icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final SaldovoColors colors = context.saldovoColors;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (icon != null) ...<Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: AppIcon(
+              icon!,
+              size: SaldovoSizes.iconSmall,
+              color: colors.faint,
             ),
           ),
+          const SizedBox(width: SaldovoSpacing.xs),
         ],
-      ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                title,
+                style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
+              ),
+              const SizedBox(height: SaldovoSpacing.xxs),
+              Text(
+                description,
+                style: SaldovoTypography.rowDetail.copyWith(
+                  color: colors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

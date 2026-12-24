@@ -1,8 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/router.dart';
-import 'widgets/saldovo_dock.dart';
+import '../theme/app_tokens.dart';
+import '../widgets/saldovo_dock.dart';
+import 'router.dart';
+import 'shell_tab.dart';
 
 /// Persistent shell around the three tabs (Start, Buchungen, Auswertungen).
 ///
@@ -15,14 +17,21 @@ class ShellScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ShellTab currentTab = ShellTab.values[navigationShell.currentIndex];
     return Scaffold(
-      body: navigationShell,
+      body: ShellActiveTabScope(tab: currentTab, child: navigationShell),
       bottomNavigationBar: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        minimum: const EdgeInsets.fromLTRB(
+          SaldovoSizes.dockInset,
+          0,
+          SaldovoSizes.dockInset,
+          SaldovoSizes.dockInset,
+        ),
         child: SaldovoDock(
-          currentIndex: navigationShell.currentIndex,
-          onSelectTab: (int index) {
+          currentTab: currentTab,
+          onSelectTab: (ShellTab tab) {
+            final int index = tab.branchIndex;
             navigationShell.goBranch(
               index,
               initialLocation: index == navigationShell.currentIndex,

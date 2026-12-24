@@ -75,11 +75,11 @@ void main() {
             return TextButton(
               focusNode: triggerFocus,
               onPressed: () {
-                triggerFocus.requestFocus();
                 showAppSheet<void>(
                   context: context,
                   title: 'Sheettitel',
                   child: const Text('Sheetinhalt'),
+                  returnFocusTo: triggerFocus,
                 );
               },
               child: const Text('Sheet öffnen'),

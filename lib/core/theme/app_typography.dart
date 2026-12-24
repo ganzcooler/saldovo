@@ -80,6 +80,20 @@ abstract final class SaldovoTypography {
     height: 1.25,
   );
 
+  /// Snackbar message: 13 / 500.
+  static const TextStyle snackbar = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 1.3,
+  );
+
+  /// Tooltip text: 12 / 500.
+  static const TextStyle tooltip = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    height: 1.3,
+  );
+
   /// Amount style for list rows and cards, 14 / 600 with tabular figures.
   static const TextStyle amount = TextStyle(
     fontSize: 14,

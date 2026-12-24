@@ -33,12 +33,8 @@ enum CryptoFailureKind { generic, wrongPassphrase, unsupportedVersion }
 
 /// CSV parsing, validation or commit failed.
 final class ImportFailure extends AppFailure {
-  const ImportFailure({this.kind = ImportFailureKind.generic});
-
-  final ImportFailureKind kind;
+  const ImportFailure();
 }
-
-enum ImportFailureKind { generic, parse, validation, commit, unsupportedFormat }
 
 /// Local storage read or write failed.
 final class StorageFailure extends AppFailure {

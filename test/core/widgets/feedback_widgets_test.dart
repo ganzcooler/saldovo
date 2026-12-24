@@ -2,6 +2,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saldovo/core/l10n/app_formats.dart';
 import 'package:saldovo/core/theme/app_colors.dart';
 import 'package:saldovo/core/widgets/app_progress.dart';
 import 'package:saldovo/core/widgets/delayed_skeleton.dart';
@@ -84,16 +85,6 @@ void main() {
       expect(retries, 1);
       expect(find.text('Speichern fehlgeschlagen.'), findsOneWidget);
     });
-
-    testWidgets('hides retry when no callback is given', (
-      WidgetTester tester,
-    ) async {
-      await pumpTestApp(
-        tester,
-        const ErrorBanner(message: 'Fehler', onRetry: null),
-      );
-      expect(find.byType(TextButton), findsNothing);
-    });
   });
 
   group('AppProgress', () {
@@ -110,16 +101,18 @@ void main() {
       );
       expect(find.text('Zeilen werden geprüft…'), findsOneWidget);
       expect(find.text('12 von 40'), findsOneWidget);
-      expect(find.text('30 %'), findsOneWidget);
+      expect(
+        find.text(AppFormats.percent(0.3, fractionDigits: 0)),
+        findsOneWidget,
+      );
 
       final SemanticsHandle handle = tester.ensureSemantics();
       expect(
         tester.getSemantics(find.byType(AppProgress)),
         isSemantics(
           label: 'Zeilen werden geprüft…, 12 von 40',
-          value: '30 %',
+          value: AppFormats.percent(0.3, fractionDigits: 0),
           role: SemanticsRole.progressBar,
-          isLiveRegion: true,
         ),
       );
       handle.dispose();

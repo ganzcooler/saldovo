@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
+import '../router/shell_tab.dart';
 import '../theme/app_colors.dart';
+import 'app_focus_title.dart';
 import 'app_icon_action.dart';
 
 /// Standard page scaffold with a screen title that takes initial focus.
-class AppScreenScaffold extends StatefulWidget {
+class AppScreenScaffold extends StatelessWidget {
   const AppScreenScaffold({
     super.key,
     required this.title,
@@ -13,9 +15,8 @@ class AppScreenScaffold extends StatefulWidget {
     this.showBackButton = false,
     this.backLabel,
     this.backIcon = Icons.arrow_back,
-    this.autofocusTitle = true,
     this.actions,
-    this.bottomNavigationBar,
+    this.shellTab,
   });
 
   final String title;
@@ -23,34 +24,8 @@ class AppScreenScaffold extends StatefulWidget {
   final bool showBackButton;
   final String? backLabel;
   final IconData backIcon;
-  final bool autofocusTitle;
   final List<Widget>? actions;
-  final Widget? bottomNavigationBar;
-
-  @override
-  State<AppScreenScaffold> createState() => _AppScreenScaffoldState();
-}
-
-class _AppScreenScaffoldState extends State<AppScreenScaffold> {
-  final FocusNode _titleFocus = FocusNode(debugLabel: 'screenTitle');
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.autofocusTitle) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _titleFocus.requestFocus();
-        }
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _titleFocus.dispose();
-    super.dispose();
-  }
+  final ShellTab? shellTab;
 
   @override
   Widget build(BuildContext context) {
@@ -58,28 +33,21 @@ class _AppScreenScaffoldState extends State<AppScreenScaffold> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: widget.showBackButton
+        leading: showBackButton
             ? AppIconAction(
-                icon: widget.backIcon,
-                label: widget.backLabel ?? context.l10n.actionBack,
+                icon: backIcon,
+                label: backLabel ?? context.l10n.actionBack,
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null,
-        title: Focus(
-          focusNode: _titleFocus,
-          child: Semantics(
-            header: true,
-            child: Text(
-              widget.title,
-              style: Theme.of(context).appBarTheme.titleTextStyle
-                  ?.copyWith(color: colors.ink),
-            ),
-          ),
+        title: AppFocusTitle(
+          text: title,
+          style: Theme.of(context).appBarTheme.titleTextStyle!
+              .copyWith(color: colors.ink),
         ),
-        actions: widget.actions,
+        actions: actions,
       ),
-      body: SafeArea(top: false, child: widget.child),
-      bottomNavigationBar: widget.bottomNavigationBar,
+      body: SafeArea(top: false, child: child),
     );
   }
 }

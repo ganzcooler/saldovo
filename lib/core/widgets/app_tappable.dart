@@ -111,8 +111,10 @@ class _AppTappableState extends State<AppTappable> {
 
     return Semantics(
       button: widget.onTap != null,
+      enabled: widget.onTap != null,
       selected: widget.selected,
       label: widget.semanticsLabel,
+      onTap: widget.onTap,
       excludeSemantics: widget.excludeSemantics,
       child: Material(type: MaterialType.transparency, child: content),
     );

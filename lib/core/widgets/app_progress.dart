@@ -2,6 +2,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_formats.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_tokens.dart';
 import '../theme/app_typography.dart';
@@ -22,12 +23,14 @@ class AppProgress extends StatelessWidget {
     final SaldovoColors colors = context.saldovoColors;
     final double? clamped = value?.clamp(0, 1).toDouble();
     final int? percent = clamped == null ? null : (clamped * 100).round();
-    final String? semanticsValue = percent == null ? null : '$percent %';
+    final String? percentLabel = percent == null
+        ? null
+        : AppFormats.percent(percent / 100, fractionDigits: 0);
+    final String? semanticsValue = percentLabel;
 
     final bool determinate = clamped != null;
     return Semantics(
       container: true,
-      liveRegion: true,
       role: determinate
           ? SemanticsRole.progressBar
           : SemanticsRole.loadingSpinner,
@@ -50,9 +53,9 @@ class AppProgress extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (percent != null)
+                if (percentLabel != null)
                   Text(
-                    '$percent %',
+                    percentLabel,
                     style: SaldovoTypography.amountSmall.copyWith(
                       color: colors.muted,
                     ),
@@ -71,8 +74,8 @@ class AppProgress extends StatelessWidget {
             const SizedBox(height: SaldovoSpacing.xs),
             LinearProgressIndicator(
               value: clamped,
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
+              minHeight: SaldovoSizes.progressHeight,
+              borderRadius: BorderRadius.circular(SaldovoSizes.progressRadius),
               backgroundColor: colors.surface2,
               color: colors.primary,
             ),

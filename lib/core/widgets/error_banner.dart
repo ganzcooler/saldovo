@@ -19,7 +19,7 @@ class ErrorBanner extends StatelessWidget {
   });
 
   final String message;
-  final VoidCallback? onRetry;
+  final VoidCallback onRetry;
   final String? retryLabel;
 
   @override
@@ -67,14 +67,13 @@ class ErrorBanner extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (onRetry != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: SaldovoSpacing.xxs),
-                        child: TextButton(
-                          onPressed: onRetry,
-                          child: Text(retryLabel ?? context.l10n.actionRetry),
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: SaldovoSpacing.xxs),
+                      child: TextButton(
+                        onPressed: onRetry,
+                        child: Text(retryLabel ?? context.l10n.actionRetry),
                       ),
+                    ),
                   ],
                 ),
               ),

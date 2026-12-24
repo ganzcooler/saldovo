@@ -48,9 +48,10 @@ pipeline does not need to regenerate them.
 
 ## Structure
 
-- `lib/app/` – app widget, router, NotFound.
-- `lib/core/` – theme (fixed D tokens, no dynamic colour), l10n/formatting,
-  typed `AppFailure` errors, logging, shared widgets.
+- `lib/app/` – root app widget.
+- `lib/core/` – cross-cutting: router/shell/NotFound (`core/router`), theme
+  (fixed D tokens, no dynamic colour), l10n/formatting, typed `AppFailure`
+  errors, logging, shared widgets.
 - `lib/features/<feature>/{data,domain,presentation}` – feature-first slices.
   Presentation never imports drift; cross-feature access goes through
   repositories.

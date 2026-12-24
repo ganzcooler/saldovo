@@ -1,14 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/reports/presentation/reports_screen.dart';
-import '../features/settings/presentation/more_entry.dart';
-import '../features/settings/presentation/more_placeholder_screen.dart';
-import '../features/settings/presentation/more_screen.dart';
-import '../features/shell/presentation/shell_screen.dart';
-import '../features/start/presentation/start_screen.dart';
-import '../features/transactions/presentation/capture_screen.dart';
-import '../features/transactions/presentation/transactions_screen.dart';
+import '../../features/reports/presentation/reports_screen.dart';
+import '../../features/settings/presentation/more_entry.dart';
+import '../../features/settings/presentation/more_placeholder_screen.dart';
+import '../../features/settings/presentation/more_screen.dart';
+import 'shell_screen.dart';
+import '../../features/start/presentation/start_screen.dart';
+import '../../features/transactions/presentation/capture_screen.dart';
+import '../../features/transactions/presentation/transactions_screen.dart';
 import 'not_found_screen.dart';
 
 part 'router.g.dart';
@@ -120,10 +120,23 @@ class MoreRoute extends GoRouteData with $MoreRoute {
 class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
   const MoreEntryRoute({required this.entryId});
 
-  final MoreEntry entryId;
+  final String entryId;
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return MorePlaceholderScreen(entry: entryId);
+    final MoreEntry? entry = _parseMoreEntry(entryId);
+    if (entry == null) {
+      return const NotFoundScreen();
+    }
+    return MorePlaceholderScreen(entry: entry);
   }
+}
+
+MoreEntry? _parseMoreEntry(String id) {
+  for (final MoreEntry entry in MoreEntry.values) {
+    if (entry.name == id) {
+      return entry;
+    }
+  }
+  return null;
 }

@@ -38,7 +38,7 @@ void main() {
 
     expect(
       tester.getSemantics(find.bySemanticsLabel('Zurück')),
-      isSemantics(label: 'Zurück', isButton: true),
+      isSemantics(label: 'Zurück', isButton: true, hasTapAction: true),
     );
     handle.dispose();
   });

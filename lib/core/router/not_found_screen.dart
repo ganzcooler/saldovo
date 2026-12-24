@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/l10n/l10n.dart';
-import '../core/widgets/app_screen_scaffold.dart';
-import '../core/widgets/empty_state.dart';
+import '../l10n/l10n.dart';
+import '../widgets/app_screen_scaffold.dart';
+import '../widgets/empty_state.dart';
 import 'router.dart';
 
 /// Friendly state for unknown routes or removed entities.

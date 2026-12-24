@@ -3,14 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/app/app.dart';
-import 'package:saldovo/app/router.dart';
+import 'package:saldovo/core/router/router.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_text_scaler.dart';
 import 'package:saldovo/core/theme/text_scale_provider.dart';
 import 'package:saldovo/features/reports/presentation/reports_screen.dart';
 import 'package:saldovo/features/settings/presentation/more_entry.dart';
 import 'package:saldovo/features/settings/presentation/more_screen.dart';
-import 'package:saldovo/features/shell/presentation/widgets/saldovo_dock.dart';
+import 'package:saldovo/core/widgets/app_screen_scaffold.dart';
+import 'package:saldovo/core/widgets/saldovo_dock.dart';
 import 'package:saldovo/features/start/presentation/start_screen.dart';
 import 'package:saldovo/features/transactions/presentation/capture_screen.dart';
 import 'package:saldovo/features/transactions/presentation/transactions_screen.dart';
@@ -41,7 +42,12 @@ void main() {
 
     expect(
       tester.getSemantics(_dockButton('Start')),
-      isSemantics(label: 'Start', isButton: true, isSelected: true),
+      isSemantics(
+        label: 'Start',
+        isButton: true,
+        isSelected: true,
+        hasTapAction: true,
+      ),
     );
     expect(
       tester.getSemantics(_dockButton('Buchungen')),
@@ -49,7 +55,11 @@ void main() {
     );
     expect(
       tester.getSemantics(_dockButton('Buchung erfassen')),
-      isSemantics(label: 'Buchung erfassen', isButton: true),
+      isSemantics(
+        label: 'Buchung erfassen',
+        isButton: true,
+        hasTapAction: true,
+      ),
     );
     expect(
       tester.getSemantics(_dockButton('Auswertungen')),
@@ -72,6 +82,15 @@ void main() {
     await tester.tap(_dockButton('Buchungen'));
     await tester.pumpAndSettle();
     expect(find.byType(TransactionsScreen), findsOneWidget);
+    expect(
+      tester.getSemantics(
+        find.descendant(
+          of: find.byType(AppScreenScaffold),
+          matching: find.text('Buchungen'),
+        ),
+      ),
+      isSemantics(label: 'Buchungen', isHeader: true, isFocused: true),
+    );
     expect(
       tester.getSemantics(_dockButton('Buchungen')),
       isSemantics(label: 'Buchungen', isButton: true, isSelected: true),
@@ -178,6 +197,19 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('invalid More entry path shows NotFound instead of throwing', (
+    WidgetTester tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      router: createAppRouter(initialLocation: '/more/entry/unknown'),
+    );
+    expect(find.text('Nicht gefunden'), findsWidgets);
+    await tester.tap(find.text('Zur Startseite'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StartScreen), findsOneWidget);
+  });
+
   testWidgets('unknown routes show NotFound with a way home', (
     WidgetTester tester,
   ) async {
@@ -221,6 +253,21 @@ void main() {
     final SemanticsHandle handle = tester.ensureSemantics();
     await _pumpApp(tester);
     expect(tester.takeException(), isNull);
+    for (final String label in <String>[
+      'Start',
+      'Buchungen',
+      'Erfassen',
+      'Auswertungen',
+      'Mehr',
+    ]) {
+      final Text text = tester.widget<Text>(
+        find.descendant(
+          of: find.byType(SaldovoDock),
+          matching: find.text(label),
+        ),
+      );
+      expect(text.maxLines, isNull, reason: '$label must wrap, not clip');
+    }
     await tester.tap(_dockButton('Mehr'));
     await tester.pumpAndSettle();
     expect(find.byType(MoreScreen), findsOneWidget);

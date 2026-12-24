@@ -152,7 +152,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get moreVersion => 'Version';
 
   @override
-  String get moreVersionValue => '1.0.0 · Build 1';
+  String get moreVersionValue => '—';
 
   @override
   String get moreLicense => 'Lizenz';
@@ -188,16 +188,32 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Eingabe ist ungültig. Bitte prüfe deine Angaben.';
 
   @override
-  String get errorNotFound => 'Der Eintrag wurde nicht gefunden.';
+  String get errorNotFound =>
+      'Der Eintrag wurde nicht gefunden. Bitte kehre zurück und versuche es erneut.';
 
   @override
-  String get errorCrypto => 'Die Daten konnten nicht entschlüsselt werden.';
+  String get errorCrypto =>
+      'Die Daten konnten nicht entschlüsselt werden. Prüfe die Passphrase und versuche es erneut.';
 
   @override
-  String get errorImport => 'Der Import konnte nicht abgeschlossen werden.';
+  String get errorCryptoWrongPassphrase =>
+      'Passphrase falsch oder Datei beschädigt.';
 
   @override
-  String get errorStorage => 'Die Daten konnten nicht gespeichert werden.';
+  String get errorCryptoUnsupportedVersion =>
+      'Bitte aktualisiere Saldovo, um diese Daten zu öffnen.';
+
+  @override
+  String get errorImport =>
+      'Der Import konnte nicht abgeschlossen werden. Es wurden keine Buchungen gespeichert. Bitte versuche es erneut.';
+
+  @override
+  String get errorStorage =>
+      'Die Daten konnten nicht gespeichert werden. Es wurden keine Änderungen übernommen. Bitte versuche es erneut.';
+
+  @override
+  String get errorStorageCorrupt =>
+      'Die gespeicherten Daten konnten nicht gelesen werden. Bitte versuche es erneut.';
 
   @override
   String get errorStorageFull =>

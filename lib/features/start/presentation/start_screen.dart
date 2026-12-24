@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/router/shell_tab.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/empty_state.dart';
 
@@ -13,6 +14,7 @@ class StartScreen extends StatelessWidget {
     final AppLocalizations l10n = context.l10n;
     return AppScreenScaffold(
       title: l10n.tabStart,
+      shellTab: ShellTab.start,
       child: EmptyState.full(
         icon: Icons.home_outlined,
         title: l10n.startEmptyTitle,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
@@ -7,22 +9,34 @@ abstract final class AppFormats {
 
   static bool _initialized = false;
 
-  /// Loads German date symbols. Safe to call more than once.
-  static Future<void> initialize() async {
+  /// Loads German date symbols. Safe to call more than once; called lazily by
+  /// date formatting so `main()` can start rendering immediately.
+  static void initialize() {
     if (_initialized) {
       return;
     }
-    await initializeDateFormatting(locale);
+    unawaited(initializeDateFormatting(locale));
     _initialized = true;
   }
 
+  static void _ensureInitialized() {
+    if (!_initialized) {
+      initialize();
+    }
+  }
+
   /// Formats integer cents as Euro using de_DE grouping and decimal comma.
+  ///
+  /// Splits cents with integer arithmetic so money never becomes a float.
   static String currencyCents(int cents) {
-    return NumberFormat.currency(
-      locale: locale,
-      symbol: '€',
-      decimalDigits: 2,
-    ).format(cents / 100);
+    final bool negative = cents < 0;
+    final int absolute = cents.abs();
+    final int euros = absolute ~/ 100;
+    final int centPart = absolute % 100;
+    final String euroText = NumberFormat.decimalPattern(locale).format(euros);
+    final String centText = centPart.toString().padLeft(2, '0');
+    final String sign = negative ? '-' : '';
+    return '$sign$euroText,$centText\u00A0€';
   }
 
   /// Formats a number using de_DE decimal comma and grouping.
@@ -37,19 +51,24 @@ abstract final class AppFormats {
 
   /// Formats a local wall-clock date as dd.MM.yyyy.
   static String date(DateTime value) {
+    _ensureInitialized();
     return DateFormat('dd.MM.yyyy', locale).format(value);
   }
 
   /// Formats a local wall-clock date and time with minute precision.
   static String dateTime(DateTime value) {
+    _ensureInitialized();
     return DateFormat('dd.MM.yyyy HH:mm', locale).format(value);
   }
 
   /// Formats a fraction (0.125 -> 12,5 %) using de_DE.
-  static String percent(double fraction) {
+  ///
+  /// Percent values use one decimal place by default per the calculation
+  /// rules; pass `fractionDigits: 0` for integer budget percentages.
+  static String percent(double fraction, {int fractionDigits = 1}) {
     final NumberFormat format = NumberFormat.percentPattern(locale);
-    format.maximumFractionDigits = 1;
-    format.minimumFractionDigits = 0;
+    format.maximumFractionDigits = fractionDigits;
+    format.minimumFractionDigits = fractionDigits;
     return format.format(fraction);
   }
 }

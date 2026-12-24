@@ -17,6 +17,7 @@ class SaldovoColors extends ThemeExtension<SaldovoColors> {
     required this.onPrimary,
     required this.primarySoft,
     required this.accent,
+    required this.onAccent,
     required this.accentText,
     required this.accentSoft,
     required this.positive,
@@ -63,6 +64,9 @@ class SaldovoColors extends ThemeExtension<SaldovoColors> {
 
   /// Warm accent for bars, areas and graphics only.
   final Color accent;
+
+  /// Text/icon colour on [accent]; meets AA on the accent fill.
+  final Color onAccent;
 
   /// Accent variant for small text; meets AA on all surfaces.
   final Color accentText;
@@ -112,6 +116,7 @@ class SaldovoColors extends ThemeExtension<SaldovoColors> {
     onPrimary: Color(0xFFFFFFFF),
     primarySoft: Color(0xFFDDEAE2),
     accent: Color(0xFFB4763B),
+    onAccent: Color(0xFF121614),
     accentText: Color(0xFF8A5526),
     accentSoft: Color(0xFFF1E4D3),
     positive: Color(0xFF1F6B4A),
@@ -138,6 +143,7 @@ class SaldovoColors extends ThemeExtension<SaldovoColors> {
     onPrimary: Color(0xFF102E22),
     primarySoft: Color(0xFF233A2E),
     accent: Color(0xFFD7A46E),
+    onAccent: Color(0xFF121614),
     accentText: Color(0xFFD7A46E),
     accentSoft: Color(0xFF3A2D20),
     positive: Color(0xFF8FD2AC),
@@ -165,6 +171,7 @@ class SaldovoColors extends ThemeExtension<SaldovoColors> {
     Color? onPrimary,
     Color? primarySoft,
     Color? accent,
+    Color? onAccent,
     Color? accentText,
     Color? accentSoft,
     Color? positive,
@@ -190,6 +197,7 @@ class SaldovoColors extends ThemeExtension<SaldovoColors> {
       onPrimary: onPrimary ?? this.onPrimary,
       primarySoft: primarySoft ?? this.primarySoft,
       accent: accent ?? this.accent,
+      onAccent: onAccent ?? this.onAccent,
       accentText: accentText ?? this.accentText,
       accentSoft: accentSoft ?? this.accentSoft,
       positive: positive ?? this.positive,
@@ -222,6 +230,7 @@ class SaldovoColors extends ThemeExtension<SaldovoColors> {
       onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
+      onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       accentText: Color.lerp(accentText, other.accentText, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
       positive: Color.lerp(positive, other.positive, t)!,
@@ -240,9 +249,11 @@ class SaldovoColors extends ThemeExtension<SaldovoColors> {
 
 extension SaldovoColorsContext on BuildContext {
   /// The active Saldovo colour tokens.
-  SaldovoColors get saldovoColors =>
-      Theme.of(this).extension<SaldovoColors>() ??
-      (Theme.of(this).brightness == Brightness.dark
-          ? SaldovoColors.dark
-          : SaldovoColors.light);
+  SaldovoColors get saldovoColors {
+    final ThemeData theme = Theme.of(this);
+    return theme.extension<SaldovoColors>() ??
+        (theme.brightness == Brightness.dark
+            ? SaldovoColors.dark
+            : SaldovoColors.light);
+  }
 }

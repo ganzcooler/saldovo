@@ -1,24 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/l10n/l10n.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_tokens.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/app_icon.dart';
-import '../../../../core/widgets/app_tappable.dart';
+import '../l10n/l10n.dart';
+import '../router/shell_tab.dart';
+import '../theme/app_colors.dart';
+import '../theme/app_tokens.dart';
+import '../theme/app_typography.dart';
+import 'app_icon.dart';
+import 'app_tappable.dart';
 
 /// Five-slot bottom dock: Start · Buchungen · Erfassen (FAB) · Auswertungen · Mehr.
 class SaldovoDock extends StatelessWidget {
   const SaldovoDock({
     super.key,
-    required this.currentIndex,
+    required this.currentTab,
     required this.onSelectTab,
     required this.onCapture,
     required this.onMore,
   });
 
-  final int currentIndex;
-  final ValueChanged<int> onSelectTab;
+  final ShellTab currentTab;
+  final ValueChanged<ShellTab> onSelectTab;
   final VoidCallback onCapture;
   final VoidCallback onMore;
 
@@ -38,8 +39,8 @@ class SaldovoDock extends StatelessWidget {
           boxShadow: <BoxShadow>[
             BoxShadow(
               color: colors.shadow,
-              blurRadius: 18,
-              offset: const Offset(0, 7),
+              blurRadius: SaldovoSizes.dockShadowBlur,
+              offset: const Offset(0, SaldovoSizes.dockShadowOffsetY),
             ),
           ],
         ),
@@ -50,23 +51,23 @@ class SaldovoDock extends StatelessWidget {
               minHeight: SaldovoSizes.dockHeight,
             ),
             child: Padding(
-              padding: const EdgeInsets.all(4),
+              padding: const EdgeInsets.all(SaldovoSizes.dockPadding),
               child: Row(
                 children: <Widget>[
                   Expanded(
                     child: _DockTab(
                       icon: Icons.home_outlined,
                       label: l10n.tabStart,
-                      selected: currentIndex == 0,
-                      onTap: () => onSelectTab(0),
+                      selected: currentTab == ShellTab.start,
+                      onTap: () => onSelectTab(ShellTab.start),
                     ),
                   ),
                   Expanded(
                     child: _DockTab(
                       icon: Icons.receipt_long_outlined,
                       label: l10n.tabTransactions,
-                      selected: currentIndex == 1,
-                      onTap: () => onSelectTab(1),
+                      selected: currentTab == ShellTab.transactions,
+                      onTap: () => onSelectTab(ShellTab.transactions),
                     ),
                   ),
                   Expanded(
@@ -80,8 +81,8 @@ class SaldovoDock extends StatelessWidget {
                     child: _DockTab(
                       icon: Icons.bar_chart_outlined,
                       label: l10n.tabReports,
-                      selected: currentIndex == 2,
-                      onTap: () => onSelectTab(2),
+                      selected: currentTab == ShellTab.reports,
+                      onTap: () => onSelectTab(ShellTab.reports),
                     ),
                   ),
                   Expanded(
@@ -126,8 +127,10 @@ class _DockTab extends StatelessWidget {
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(SaldovoRadii.card),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 68),
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        constraints: const BoxConstraints(
+          minHeight: SaldovoSizes.dockItemMinHeight,
+        ),
+        padding: const EdgeInsets.symmetric(vertical: SaldovoSpacing.xxs),
         decoration: BoxDecoration(
           color: selected ? colors.primarySoft : Colors.transparent,
           borderRadius: BorderRadius.circular(SaldovoRadii.card),
@@ -135,13 +138,12 @@ class _DockTab extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            AppIcon(icon, size: 21, color: foreground),
-            const SizedBox(height: 3),
+            AppIcon(icon, size: SaldovoSizes.icon, color: foreground),
+            const SizedBox(height: SaldovoSpacing.xxs),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 2),
               child: Text(
                 label,
-                maxLines: 2,
                 textAlign: TextAlign.center,
                 style: SaldovoTypography.label.copyWith(color: foreground),
               ),
@@ -173,7 +175,9 @@ class _CaptureFab extends StatelessWidget {
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(SaldovoRadii.card),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 68),
+        constraints: const BoxConstraints(
+          minHeight: SaldovoSizes.dockItemMinHeight,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -193,17 +197,17 @@ class _CaptureFab extends StatelessWidget {
                 ],
               ),
               alignment: Alignment.center,
-              child: AppIcon(Icons.add, size: 26, color: colors.onPrimary),
-            ),
-            const SizedBox(height: 2),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Text(
-                label,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                style: SaldovoTypography.label.copyWith(color: colors.primary),
+              child: AppIcon(
+                Icons.add,
+                size: SaldovoSizes.icon,
+                color: colors.onPrimary,
               ),
+            ),
+            const SizedBox(height: SaldovoSpacing.xxs),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: SaldovoTypography.label.copyWith(color: colors.primary),
             ),
           ],
         ),

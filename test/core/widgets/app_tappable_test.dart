@@ -33,7 +33,7 @@ void main() {
     final SemanticsHandle handle = tester.ensureSemantics();
     expect(
       tester.getSemantics(find.byType(AppTappable)),
-      isSemantics(label: 'Konto', isButton: true),
+      isSemantics(label: 'Konto', isButton: true, hasTapAction: true),
     );
     handle.dispose();
 

@@ -9,28 +9,54 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+flutter_version() {
+  local bin="$1"
+  "$bin" --version --machine 2>/dev/null |
+    python3 -c 'import json,sys; print(json.load(sys.stdin).get("frameworkVersion", ""))' 2>/dev/null ||
+    true
+}
+
 find_flutter() {
-  if [[ -n "${FLUTTER:-}" && -x "${FLUTTER}" ]]; then
-    printf '%s\n' "$FLUTTER"
-    return
+  local pinned=""
+  if [[ -f .fvmrc ]] && command -v python3 >/dev/null 2>&1; then
+    pinned="$(python3 -c 'import json;print(json.load(open(".fvmrc"))["flutter"])')"
   fi
-  if command -v flutter >/dev/null 2>&1; then
-    command -v flutter
-    return
+
+  local candidates=()
+  if [[ -n "${FLUTTER:-}" ]]; then
+    candidates+=("$FLUTTER")
+  fi
+  if [[ -n "$pinned" && -x "${HOME}/fvm/versions/${pinned}/bin/flutter" ]]; then
+    candidates+=("${HOME}/fvm/versions/${pinned}/bin/flutter")
   fi
   if [[ -x "${HOME}/fvm/default/bin/flutter" ]]; then
-    printf '%s\n' "${HOME}/fvm/default/bin/flutter"
-    return
+    candidates+=("${HOME}/fvm/default/bin/flutter")
   fi
-  if [[ -f .fvmrc ]] && command -v python3 >/dev/null 2>&1; then
-    local pinned
-    pinned="$(python3 -c 'import json;print(json.load(open(".fvmrc"))["flutter"])')"
-    if [[ -x "${HOME}/fvm/versions/${pinned}/bin/flutter" ]]; then
-      printf '%s\n' "${HOME}/fvm/versions/${pinned}/bin/flutter"
+  if command -v flutter >/dev/null 2>&1; then
+    candidates+=("$(command -v flutter)")
+  fi
+
+  if [[ -z "$pinned" ]]; then
+    if [[ ${#candidates[@]} -gt 0 ]]; then
+      printf '%s\n' "${candidates[0]}"
       return
     fi
+    echo "Flutter SDK not found. Install Flutter or set FLUTTER." >&2
+    return 1
   fi
-  echo "Flutter SDK not found. Install Flutter 3.50.4 (see .fvmrc) or set FLUTTER." >&2
+
+  local candidate actual
+  for candidate in "${candidates[@]}"; do
+    if [[ ! -x "$candidate" ]]; then
+      continue
+    fi
+    actual="$(flutter_version "$candidate")"
+    if [[ "$actual" == "$pinned" ]]; then
+      printf '%s\n' "$candidate"
+      return
+    fi
+  done
+  echo "Flutter ${pinned} (pinned in .fvmrc) not found. Install it with FVM or set FLUTTER to that version." >&2
   return 1
 }
 

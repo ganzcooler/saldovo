@@ -9,9 +9,15 @@ String appErrorMessage(Object error, AppLocalizations l10n) {
   return switch (error) {
     ValidationFailure() => l10n.errorValidation,
     NotFoundFailure() => l10n.errorNotFound,
+    CryptoFailure(kind: CryptoFailureKind.wrongPassphrase) =>
+      l10n.errorCryptoWrongPassphrase,
+    CryptoFailure(kind: CryptoFailureKind.unsupportedVersion) =>
+      l10n.errorCryptoUnsupportedVersion,
     CryptoFailure() => l10n.errorCrypto,
     ImportFailure() => l10n.errorImport,
     StorageFailure(kind: StorageFailureKind.full) => l10n.errorStorageFull,
+    StorageFailure(kind: StorageFailureKind.corrupt) =>
+      l10n.errorStorageCorrupt,
     StorageFailure() => l10n.errorStorage,
     _ => l10n.errorUnexpected,
   };

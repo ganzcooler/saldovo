@@ -38,43 +38,52 @@ class AppUnexpectedErrorView extends StatelessWidget {
 
     return Material(
       color: colors.bg,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(SaldovoSpacing.xl),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                AppIcon(
-                  Icons.warning_amber_rounded,
-                  size: 32,
-                  color: colors.faint,
-                ),
-                const SizedBox(height: SaldovoSpacing.sm),
-                Text(
-                  resolvedMessage,
-                  textAlign: TextAlign.center,
-                  style: SaldovoTypography.title.copyWith(color: colors.ink),
-                ),
-                if (onRetry != null || onGoHome != null) ...<Widget>[
-                  const SizedBox(height: SaldovoSpacing.lg),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: SaldovoSpacing.xs,
-                    runSpacing: SaldovoSpacing.xs,
-                    children: <Widget>[
-                      if (onRetry != null)
-                        FilledButton(
-                          onPressed: onRetry,
-                          child: Text(retryLabel),
-                        ),
-                      if (onGoHome != null)
-                        TextButton(onPressed: onGoHome, child: Text(homeLabel)),
-                    ],
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(SaldovoSpacing.xl),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: SaldovoSizes.contentMaxWidth,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  AppIcon(
+                    Icons.warning_amber_rounded,
+                    size: 32,
+                    color: colors.faint,
                   ),
+                  const SizedBox(height: SaldovoSpacing.sm),
+                  Text(
+                    resolvedMessage,
+                    textAlign: TextAlign.center,
+                    style: SaldovoTypography.title.copyWith(color: colors.ink),
+                  ),
+                  if (onRetry != null || onGoHome != null) ...<Widget>[
+                    const SizedBox(height: SaldovoSpacing.lg),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: SaldovoSpacing.xs,
+                      runSpacing: SaldovoSpacing.xs,
+                      children: <Widget>[
+                        if (onRetry != null)
+                          FilledButton(
+                            onPressed: onRetry,
+                            child: Text(retryLabel),
+                          ),
+                        if (onGoHome != null)
+                          TextButton(
+                            onPressed: onGoHome,
+                            child: Text(homeLabel),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

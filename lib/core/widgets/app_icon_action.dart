@@ -19,7 +19,9 @@ class AppIconAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      enabled: onPressed != null,
       label: label,
+      onTap: onPressed,
       excludeSemantics: true,
       child: IconButton(
         tooltip: label,

@@ -171,15 +171,14 @@ mixin $MoreRoute on GoRouteData {
 }
 
 mixin $MoreEntryRoute on GoRouteData {
-  static MoreEntryRoute _fromState(GoRouterState state) => MoreEntryRoute(
-    entryId: _$MoreEntryEnumMap._$fromName(state.pathParameters['entryId']!)!,
-  );
+  static MoreEntryRoute _fromState(GoRouterState state) =>
+      MoreEntryRoute(entryId: state.pathParameters['entryId']!);
 
   MoreEntryRoute get _self => this as MoreEntryRoute;
 
   @override
   String get location => GoRouteData.$location(
-    '/more/entry/${Uri.encodeComponent(_$MoreEntryEnumMap[_self.entryId]!)}',
+    '/more/entry/${Uri.encodeComponent(_self.entryId)}',
   );
 
   @override
@@ -194,25 +193,4 @@ mixin $MoreEntryRoute on GoRouteData {
 
   @override
   void replace(BuildContext context) => context.replace(location);
-}
-
-const _$MoreEntryEnumMap = {
-  MoreEntry.accounts: 'accounts',
-  MoreEntry.categories: 'categories',
-  MoreEntry.budgets: 'budgets',
-  MoreEntry.recurring: 'recurring',
-  MoreEntry.appLock: 'app-lock',
-  MoreEntry.createBackup: 'create-backup',
-  MoreEntry.restoreBackup: 'restore-backup',
-  MoreEntry.csvImport: 'csv-import',
-  MoreEntry.deleteAllData: 'delete-all-data',
-  MoreEntry.appearance: 'appearance',
-  MoreEntry.openSource: 'open-source',
-  MoreEntry.privacy: 'privacy',
-  MoreEntry.diagnostics: 'diagnostics',
-};
-
-extension<T extends Enum> on Map<T, String> {
-  T? _$fromName(String? value) =>
-      entries.where((element) => element.value == value).firstOrNull?.key;
 }

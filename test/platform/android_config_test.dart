@@ -129,7 +129,9 @@ void main() {
 
     final File hook = File('.githooks/pre-push');
     expect(hook.existsSync(), isTrue);
-    expect(hook.readAsStringSync(), contains('tool/ci.sh fast'));
+    final String hookContent = hook.readAsStringSync();
+    expect(hookContent, contains('tool/ci.sh fast'));
+    expect(hookContent, contains('main'));
     expect(hook.statSync().mode & 0x49, isNonZero);
 
     final File script = File('tool/ci.sh');
@@ -137,6 +139,8 @@ void main() {
     final String content = script.readAsStringSync();
     expect(content, contains('fast)'));
     expect(content, contains('full)'));
+    expect(content, contains('.fvmrc'));
+    expect(content, contains('frameworkVersion'));
     expect(content, contains('--set-exit-if-changed'));
     expect(content, contains('format'));
     expect(content, contains('analyze --fatal-infos --fatal-warnings'));

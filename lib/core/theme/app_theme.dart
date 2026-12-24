@@ -10,9 +10,19 @@ abstract final class AppTheme {
   /// Fixed seed for the colour scheme. Never replaced by Android dynamic colour.
   static const Color seedColor = Color(0xFF1E5B45);
 
-  static ThemeData light() => _build(SaldovoColors.light, Brightness.light);
+  static final ThemeData lightTheme = _build(
+    SaldovoColors.light,
+    Brightness.light,
+  );
 
-  static ThemeData dark() => _build(SaldovoColors.dark, Brightness.dark);
+  static final ThemeData darkTheme = _build(
+    SaldovoColors.dark,
+    Brightness.dark,
+  );
+
+  static ThemeData light() => lightTheme;
+
+  static ThemeData dark() => darkTheme;
 
   static ThemeData _build(SaldovoColors colors, Brightness brightness) {
     final ColorScheme scheme =
@@ -25,7 +35,7 @@ abstract final class AppTheme {
           primaryContainer: colors.primarySoft,
           onPrimaryContainer: colors.ink,
           secondary: colors.accent,
-          onSecondary: brightness == Brightness.light ? colors.ink : colors.bg,
+          onSecondary: colors.onAccent,
           secondaryContainer: colors.accentSoft,
           onSecondaryContainer: colors.accentText,
           error: colors.negative,
@@ -44,84 +54,64 @@ abstract final class AppTheme {
           outlineVariant: colors.line,
         );
 
-    final WidgetStateProperty<BorderSide?> focusSide =
-        WidgetStateProperty.resolveWith<BorderSide?>((states) {
-          if (states.contains(WidgetState.focused)) {
-            return BorderSide(
-              color: colors.focus,
-              width: SaldovoSizes.focusRingWidth,
-            );
-          }
-          return null;
-        });
-
-    final ButtonStyle filledButton = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll<Size>(
-        Size(SaldovoSizes.minTouchTarget, SaldovoSizes.minTouchTarget),
-      ),
-      padding: const WidgetStatePropertyAll<EdgeInsets>(
-        EdgeInsets.symmetric(horizontal: SaldovoSpacing.lg),
-      ),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(SaldovoRadii.pill)),
-        ),
-      ),
-      textStyle: const WidgetStatePropertyAll<TextStyle>(
-        SaldovoTypography.button,
-      ),
-      backgroundColor: WidgetStatePropertyAll<Color>(colors.primary),
-      foregroundColor: WidgetStatePropertyAll<Color>(colors.onPrimary),
-      overlayColor: WidgetStatePropertyAll<Color>(
-        colors.onPrimary.withValues(alpha: 0.12),
-      ),
-      side: focusSide,
-    );
-
-    final ButtonStyle outlinedButton = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll<Size>(
-        Size(SaldovoSizes.minTouchTarget, SaldovoSizes.minTouchTarget),
-      ),
-      padding: const WidgetStatePropertyAll<EdgeInsets>(
-        EdgeInsets.symmetric(horizontal: SaldovoSpacing.lg),
-      ),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(SaldovoRadii.pill)),
-        ),
-      ),
-      textStyle: const WidgetStatePropertyAll<TextStyle>(
-        SaldovoTypography.button,
-      ),
-      foregroundColor: WidgetStatePropertyAll<Color>(colors.primary),
-      side: WidgetStateProperty.resolveWith<BorderSide?>((states) {
+    WidgetStateProperty<BorderSide?> focusSide(
+      BorderSide? idle, {
+      Color? focusedColor,
+    }) {
+      return WidgetStateProperty.resolveWith<BorderSide?>((states) {
         if (states.contains(WidgetState.focused)) {
           return BorderSide(
-            color: colors.focus,
+            color: focusedColor ?? colors.focus,
             width: SaldovoSizes.focusRingWidth,
           );
         }
-        return BorderSide(color: colors.primary);
-      }),
+        return idle;
+      });
+    }
+
+    ButtonStyle buttonBase({
+      required Color foreground,
+      Color? background,
+      WidgetStateProperty<BorderSide?>? side,
+      EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+        horizontal: SaldovoSpacing.lg,
+      ),
+    }) {
+      return ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll<Size>(
+          Size(SaldovoSizes.minTouchTarget, SaldovoSizes.minTouchTarget),
+        ),
+        padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(padding),
+        shape: const WidgetStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(SaldovoRadii.pill)),
+          ),
+        ),
+        textStyle: const WidgetStatePropertyAll<TextStyle>(
+          SaldovoTypography.button,
+        ),
+        backgroundColor: background == null
+            ? null
+            : WidgetStatePropertyAll<Color>(background),
+        foregroundColor: WidgetStatePropertyAll<Color>(foreground),
+        side: side ?? focusSide(null),
+      );
+    }
+
+    final ButtonStyle filledButton = buttonBase(
+      foreground: colors.onPrimary,
+      background: colors.primary,
+      side: focusSide(null, focusedColor: colors.onPrimary),
     );
 
-    final ButtonStyle textButton = ButtonStyle(
-      minimumSize: const WidgetStatePropertyAll<Size>(
-        Size(SaldovoSizes.minTouchTarget, SaldovoSizes.minTouchTarget),
-      ),
-      padding: const WidgetStatePropertyAll<EdgeInsets>(
-        EdgeInsets.symmetric(horizontal: SaldovoSpacing.sm),
-      ),
-      shape: const WidgetStatePropertyAll<OutlinedBorder>(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(SaldovoRadii.pill)),
-        ),
-      ),
-      textStyle: const WidgetStatePropertyAll<TextStyle>(
-        SaldovoTypography.button,
-      ),
-      foregroundColor: WidgetStatePropertyAll<Color>(colors.primary),
-      side: focusSide,
+    final ButtonStyle outlinedButton = buttonBase(
+      foreground: colors.primary,
+      side: focusSide(BorderSide(color: colors.primary)),
+    );
+
+    final ButtonStyle textButton = buttonBase(
+      foreground: colors.primary,
+      padding: const EdgeInsets.symmetric(horizontal: SaldovoSpacing.sm),
     );
 
     final ButtonStyle iconButton = ButtonStyle(
@@ -130,7 +120,7 @@ abstract final class AppTheme {
       ),
       shape: const WidgetStatePropertyAll<OutlinedBorder>(CircleBorder()),
       foregroundColor: WidgetStatePropertyAll<Color>(colors.ink),
-      side: focusSide,
+      side: focusSide(null),
     );
 
     final InputBorder inputBorder = OutlineInputBorder(
@@ -212,14 +202,14 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: colors.snackBg,
-        contentTextStyle: TextStyle(
+        contentTextStyle: SaldovoTypography.snackbar.copyWith(
           color: colors.snackInk,
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
         ),
         actionTextColor: colors.snackAction,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SaldovoRadii.field),
+        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: colors.surface,
@@ -265,7 +255,7 @@ abstract final class AppTheme {
           color: colors.snackBg,
           borderRadius: BorderRadius.circular(SaldovoRadii.fieldSmall),
         ),
-        textStyle: TextStyle(color: colors.snackInk, fontSize: 12),
+        textStyle: SaldovoTypography.tooltip.copyWith(color: colors.snackInk),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: colors.surface,
