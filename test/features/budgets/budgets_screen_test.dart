@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -17,6 +19,7 @@ import 'package:saldovo/features/categories/data/drift_category_repository.dart'
 import 'package:saldovo/features/categories/presentation/categories_screen.dart';
 import 'package:saldovo/features/categories/presentation/category_queries.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
+import 'package:saldovo/features/transactions/presentation/ledger_refresh.dart';
 
 import '../../helpers/controllable_budget_repository.dart';
 import '../../helpers/database_fixture.dart';
@@ -256,8 +259,38 @@ void main() {
       occurredAt: '2026-12-09T10:00',
     );
 
+    final SemanticsHandle semantics = tester.ensureSemantics();
     await _pumpBudgets(tester, db);
     final AppLocalizations l10n = await _l10n();
+
+    expect(
+      tester.getSemantics(
+        find.byKey(const ValueKey('budget-progress-c-apfel')),
+      ),
+      isSemantics(
+        label: l10n.budgetsProgressLabel,
+        value: AppFormats.percentInt(100),
+        role: SemanticsRole.progressBar,
+      ),
+    );
+    expect(
+      tester.getSemantics(
+        find.byKey(const ValueKey('budget-progress-c-moehre')),
+      ),
+      isSemantics(
+        label: l10n.budgetsProgressLabel,
+        value: AppFormats.percentInt(20),
+        role: SemanticsRole.progressBar,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('budget-progress-c-zoo'))),
+      isSemantics(
+        label: l10n.budgetsProgressLabel,
+        value: AppFormats.percentInt(0),
+        role: SemanticsRole.progressBar,
+      ),
+    );
 
     expect(
       tester.getTopLeft(_row('c-apfel')).dy,
@@ -332,6 +365,7 @@ void main() {
         );
     expect(zooBar.value, 0);
     expect(zooBar.color, colors.primary);
+    semantics.dispose();
   });
 
   testWidgets(
@@ -455,6 +489,10 @@ void main() {
     );
     expect(find.text(l10n.budgetsCategoryRequired), findsOneWidget);
     expect(find.text(l10n.budgetsAmountInvalid), findsOneWidget);
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'budget-category-first',
+    );
     expect(
       find.byKey(const ValueKey('budget-add-category-c-food')),
       findsOneWidget,
@@ -663,6 +701,7 @@ void main() {
       find.byKey(const ValueKey<String>('budget-save-button')),
     );
     expect(find.text(l10n.budgetsAmountInvalid), findsOneWidget);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'budget-amount');
     expect(
       tester
           .widget<TextField>(find.byKey(const ValueKey('budget-amount-field')))
@@ -872,18 +911,57 @@ void main() {
 
     await _tap(tester, find.byKey(const ValueKey('budget-overflow-c-food')));
     await _tap(tester, find.byKey(const ValueKey('budget-delete-c-food')));
-    expect(find.text(l10n.errorStorage), findsOneWidget);
+    expect(find.text(l10n.budgetsDeleteError), findsOneWidget);
     expect(_row('c-food'), findsOneWidget);
 
     repo.failDelete = false;
     await _tap(tester, find.text(l10n.actionRetry));
-    expect(find.text(l10n.errorStorage), findsNothing);
+    expect(find.text(l10n.budgetsDeleteError), findsNothing);
     expect(_row('c-food'), findsNothing);
     expect(
       await DriftBudgetRepository(db).activeVersionsForCategory('c-food'),
       isEmpty,
     );
   });
+
+  testWidgets(
+    'consumption refreshes after ledger mutations while screen stays open',
+    (WidgetTester tester) async {
+      await fx.addCategory(id: 'c-food', name: 'Lebensmittel');
+      await fx.addBudget(
+        categoryId: 'c-food',
+        amountCents: 20000,
+        effectiveMonth: '2026-12',
+      );
+      final String accountId = (await fx.addAccount(name: 'Giro')).id;
+      await _pumpBudgets(tester, db);
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(BudgetsScreen)),
+        listen: false,
+      );
+      expect(_rowText('c-food', AppFormats.currencyCents(0)), findsOneWidget);
+      expect(_rowText('c-food', AppFormats.percentInt(0)), findsOneWidget);
+
+      await fx.addTransaction(
+        accountId: accountId,
+        categoryId: 'c-food',
+        amountCents: 7500,
+        occurredAt: '2026-12-10T10:00',
+      );
+      refreshLedgerAfterMutation(container);
+      await tester.pumpAndSettle();
+
+      expect(
+        _rowText('c-food', AppFormats.currencyCents(7500)),
+        findsOneWidget,
+      );
+      expect(
+        _rowText('c-food', AppFormats.currencyCents(12500)),
+        findsOneWidget,
+      );
+      expect(_rowText('c-food', AppFormats.percentInt(38)), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'renaming a category keeps the budget by id and shows the current name',

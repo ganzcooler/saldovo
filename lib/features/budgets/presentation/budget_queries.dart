@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/domain/name_key.dart';
 import '../../categories/domain/category.dart';
 import '../../categories/presentation/category_queries.dart';
+import '../../transactions/presentation/transactions_revision.dart';
 import '../data/budget_repository_provider.dart';
 import '../domain/budget.dart';
 import '../domain/budget_overview.dart';
@@ -36,8 +37,9 @@ class BudgetManagementData {
   }
 }
 
-@Riverpod(keepAlive: true, retry: _noRetry)
+@Riverpod(retry: _noRetry)
 Future<BudgetManagementData> budgetManagementData(Ref ref, String month) async {
+  ref.watch(transactionsRevisionProvider);
   final List<Category> categories = await ref.watch(
     allCategoriesProvider.future,
   );

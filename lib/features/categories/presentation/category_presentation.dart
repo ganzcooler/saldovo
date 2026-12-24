@@ -4,6 +4,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/app_icon.dart';
 import '../domain/category_palette.dart';
 
 class CategoryIconOption {
@@ -98,6 +99,61 @@ String categoryColorName(String hex, AppLocalizations l10n) {
     '#8C6D3F' => l10n.categoryColorOchre,
     _ => l10n.categoryColorGray,
   };
+}
+
+/// Round category avatar using the category's icon and colour.
+class CategoryAvatar extends StatelessWidget {
+  const CategoryAvatar({super.key, required this.icon, required this.color});
+
+  final String? icon;
+  final String? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: SaldovoSizes.settingsIconContainer,
+      height: SaldovoSizes.settingsIconContainer,
+      decoration: BoxDecoration(
+        color: categoryColorValue(color),
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: AppIcon(
+        categoryIconData(icon),
+        size: SaldovoSizes.iconSmall,
+        color: Colors.white,
+      ),
+    );
+  }
+}
+
+/// Category name with an optional archived badge.
+class CategoryNameWithBadge extends StatelessWidget {
+  const CategoryNameWithBadge({
+    super.key,
+    required this.name,
+    required this.archived,
+  });
+
+  final String name;
+  final bool archived;
+
+  @override
+  Widget build(BuildContext context) {
+    final SaldovoColors colors = context.saldovoColors;
+    return Wrap(
+      spacing: SaldovoSpacing.xs,
+      runSpacing: SaldovoSpacing.xxs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: <Widget>[
+        Text(
+          name,
+          style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
+        ),
+        if (archived) const CategoryArchivedBadge(),
+      ],
+    );
+  }
 }
 
 /// Small pill marking archived categories.

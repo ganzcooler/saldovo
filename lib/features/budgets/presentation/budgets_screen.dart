@@ -1,9 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/app_formats.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/router.dart';
@@ -229,7 +229,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
               0,
             ),
             child: ErrorBanner(
-              message: appErrorMessage(_deleteError!, l10n),
+              message: l10n.budgetsDeleteError,
               onRetry: _retryDeleteAction,
             ),
           ),
@@ -321,6 +321,9 @@ class _BudgetRow extends StatelessWidget {
       overview.remainingCents,
     );
     final String percentText = AppFormats.percentInt(overview.percent);
+    final String progressValueText = AppFormats.percentInt(
+      (overview.barFraction * 100).round(),
+    );
     final String semanticsLabel = <String>[
       overview.categoryName,
       if (overview.categoryArchived) l10n.categoriesArchivedBadge,
@@ -344,7 +347,6 @@ class _BudgetRow extends StatelessWidget {
           Expanded(
             child: AppTappable(
               semanticsLabel: semanticsLabel,
-              excludeSemantics: true,
               borderRadius: BorderRadius.zero,
               onTap: onTap,
               child: Padding(
@@ -355,18 +357,10 @@ class _BudgetRow extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Container(
-                      width: SaldovoSizes.settingsIconContainer,
-                      height: SaldovoSizes.settingsIconContainer,
-                      decoration: BoxDecoration(
-                        color: categoryColorValue(overview.categoryColor),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: AppIcon(
-                        categoryIconData(overview.categoryIcon),
-                        size: SaldovoSizes.iconSmall,
-                        color: Colors.white,
+                    ExcludeSemantics(
+                      child: CategoryAvatar(
+                        icon: overview.categoryIcon,
+                        color: overview.categoryColor,
                       ),
                     ),
                     const SizedBox(width: SaldovoSpacing.sm),
@@ -375,62 +369,66 @@ class _BudgetRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Wrap(
-                            spacing: SaldovoSpacing.xs,
-                            runSpacing: SaldovoSpacing.xxs,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: <Widget>[
-                              Text(
-                                overview.categoryName,
-                                style: SaldovoTypography.rowTitle.copyWith(
-                                  color: colors.ink,
-                                ),
-                              ),
-                              if (overview.categoryArchived)
-                                const CategoryArchivedBadge(),
-                            ],
+                          ExcludeSemantics(
+                            child: CategoryNameWithBadge(
+                              name: overview.categoryName,
+                              archived: overview.categoryArchived,
+                            ),
                           ),
                           const SizedBox(height: SaldovoSpacing.xs),
-                          ExcludeSemantics(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(
-                                SaldovoSizes.progressRadius,
-                              ),
-                              child: LinearProgressIndicator(
-                                key: ValueKey<String>(
-                                  'budget-bar-${overview.categoryId}',
+                          Semantics(
+                            key: ValueKey<String>(
+                              'budget-progress-${overview.categoryId}',
+                            ),
+                            container: true,
+                            role: SemanticsRole.progressBar,
+                            label: l10n.budgetsProgressLabel,
+                            value: progressValueText,
+                            minValue: '0',
+                            maxValue: '100',
+                            child: ExcludeSemantics(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  SaldovoSizes.progressRadius,
                                 ),
-                                value: overview.barFraction,
-                                minHeight: SaldovoSizes.progressHeight,
-                                backgroundColor: colors.surface2,
-                                color: barColor,
+                                child: LinearProgressIndicator(
+                                  key: ValueKey<String>(
+                                    'budget-bar-${overview.categoryId}',
+                                  ),
+                                  value: overview.barFraction,
+                                  minHeight: SaldovoSizes.progressHeight,
+                                  backgroundColor: colors.surface2,
+                                  color: barColor,
+                                ),
                               ),
                             ),
                           ),
                           const SizedBox(height: SaldovoSpacing.xs),
-                          Wrap(
-                            spacing: SaldovoSpacing.md,
-                            runSpacing: SaldovoSpacing.xs,
-                            children: <Widget>[
-                              _Metric(
-                                label: l10n.budgetsBudgetLabel,
-                                value: budgetText,
-                              ),
-                              _Metric(
-                                label: l10n.budgetsActualLabel,
-                                value: actualText,
-                              ),
-                              _Metric(
-                                label: l10n.budgetsRemainingLabel,
-                                value: remainingText,
-                                valueColor: statusColor,
-                              ),
-                              _Metric(
-                                label: l10n.budgetsPercentLabel,
-                                value: percentText,
-                                valueColor: statusColor,
-                              ),
-                            ],
+                          ExcludeSemantics(
+                            child: Wrap(
+                              spacing: SaldovoSpacing.md,
+                              runSpacing: SaldovoSpacing.xs,
+                              children: <Widget>[
+                                _Metric(
+                                  label: l10n.budgetsBudgetLabel,
+                                  value: budgetText,
+                                ),
+                                _Metric(
+                                  label: l10n.budgetsActualLabel,
+                                  value: actualText,
+                                ),
+                                _Metric(
+                                  label: l10n.budgetsRemainingLabel,
+                                  value: remainingText,
+                                  valueColor: statusColor,
+                                ),
+                                _Metric(
+                                  label: l10n.budgetsPercentLabel,
+                                  value: percentText,
+                                  valueColor: statusColor,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

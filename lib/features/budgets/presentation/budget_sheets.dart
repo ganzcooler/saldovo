@@ -64,6 +64,160 @@ Future<BudgetSheetOutcome?> showEditBudgetSheet({
   );
 }
 
+mixin _BudgetAmountSheet<T extends StatefulWidget> on State<T> {
+  late final TextEditingController _amountController;
+  final FocusNode _amountFocus = FocusNode(debugLabel: 'budget-amount');
+  bool _amountInvalid = false;
+  bool _saving = false;
+  Object? _saveError;
+
+  String? get _categoryId;
+
+  FocusNode? get _categoryErrorFocus => null;
+
+  void _setCategoryInvalid(bool invalid);
+
+  BudgetRepository get _repository;
+
+  DateTime Function() get _clock;
+
+  void _initAmount(String text) {
+    _amountController = TextEditingController(text: text);
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _amountFocus.dispose();
+    super.dispose();
+  }
+
+  Widget _buildErrorBanner(BuildContext context) {
+    final Object? error = _saveError;
+    if (error == null) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ErrorBanner(
+          message: appErrorMessage(error, context.l10n),
+          onRetry: () => unawaited(_submit()),
+        ),
+        const SizedBox(height: SaldovoSpacing.md),
+      ],
+    );
+  }
+
+  Widget _buildAmountField(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    return TextField(
+      key: const ValueKey<String>('budget-amount-field'),
+      controller: _amountController,
+      focusNode: _amountFocus,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.done,
+      decoration: InputDecoration(
+        labelText: l10n.budgetsAmountLabel,
+        error: _amountInvalid
+            ? AppInlineError(message: l10n.budgetsAmountInvalid)
+            : null,
+      ),
+      onChanged: (_) {
+        if (_amountInvalid) {
+          setState(() => _amountInvalid = false);
+        }
+      },
+      onSubmitted: (_) => unawaited(_submit()),
+    );
+  }
+
+  Widget _buildSaveButton(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    return FilledButton(
+      key: const ValueKey<String>('budget-save-button'),
+      onPressed: _saving ? null : () => unawaited(_submit()),
+      child: _saving
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: SaldovoSpacing.xs),
+                Text(l10n.actionSave),
+              ],
+            )
+          : Text(l10n.actionSave),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (_saving) {
+      return;
+    }
+    final String? categoryId = _categoryId;
+    final int? parsed = parseAmountToCents(_amountController.text);
+    final bool categoryInvalid = categoryId == null;
+    final bool amountInvalid = parsed == null || parsed <= 0;
+    if (categoryInvalid || amountInvalid) {
+      setState(() {
+        _setCategoryInvalid(categoryInvalid);
+        _amountInvalid = amountInvalid;
+      });
+      if (categoryInvalid) {
+        _categoryErrorFocus?.requestFocus();
+      } else if (amountInvalid) {
+        _amountFocus.requestFocus();
+      }
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _saveError = null;
+      _setCategoryInvalid(false);
+      _amountInvalid = false;
+    });
+    try {
+      await _repository.setCurrentAmount(
+        categoryId: categoryId,
+        amountCents: parsed,
+        now: _clock(),
+      );
+      if (mounted) {
+        Navigator.of(context).pop(BudgetSheetOutcome.saved);
+      }
+    } on ValidationFailure catch (failure) {
+      if (!mounted) {
+        return;
+      }
+      if (failure.field == 'amountCents') {
+        setState(() {
+          _saving = false;
+          _amountInvalid = true;
+        });
+        _amountFocus.requestFocus();
+        return;
+      }
+      setState(() {
+        _saving = false;
+        _saveError = failure;
+      });
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _saving = false;
+        _saveError = error;
+      });
+    }
+  }
+}
+
 class _AddBudgetSheet extends StatefulWidget {
   const _AddBudgetSheet({
     required this.activeCategories,
@@ -81,19 +235,40 @@ class _AddBudgetSheet extends StatefulWidget {
   State<_AddBudgetSheet> createState() => _AddBudgetSheetState();
 }
 
-class _AddBudgetSheetState extends State<_AddBudgetSheet> {
-  final TextEditingController _amountController = TextEditingController();
-  final FocusNode _amountFocus = FocusNode();
+class _AddBudgetSheetState extends State<_AddBudgetSheet>
+    with _BudgetAmountSheet<_AddBudgetSheet> {
+  final FocusNode _firstCategoryFocus = FocusNode(
+    debugLabel: 'budget-category-first',
+  );
   String? _selectedCategoryId;
   bool _categoryInvalid = false;
-  bool _amountInvalid = false;
-  bool _saving = false;
-  Object? _saveError;
+
+  @override
+  String? get _categoryId => _selectedCategoryId;
+
+  @override
+  FocusNode? get _categoryErrorFocus => _firstCategoryFocus;
+
+  @override
+  void _setCategoryInvalid(bool invalid) {
+    _categoryInvalid = invalid;
+  }
+
+  @override
+  BudgetRepository get _repository => widget.repository;
+
+  @override
+  DateTime Function() get _clock => widget.clock;
+
+  @override
+  void initState() {
+    super.initState();
+    _initAmount('');
+  }
 
   @override
   void dispose() {
-    _amountController.dispose();
-    _amountFocus.dispose();
+    _firstCategoryFocus.dispose();
     super.dispose();
   }
 
@@ -151,23 +326,21 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (_saveError != null) ...<Widget>[
-          ErrorBanner(
-            message: appErrorMessage(_saveError!, l10n),
-            onRetry: () => unawaited(_submit()),
-          ),
-          const SizedBox(height: SaldovoSpacing.md),
-        ],
+        _buildErrorBanner(context),
         SectionHeading(l10n.budgetsCategoryLabel),
         const SizedBox(height: SaldovoSpacing.xs),
-        for (final Category category in widget.availableCategories)
+        for (int index = 0; index < widget.availableCategories.length; index++)
           _CategoryChoice(
-            key: ValueKey<String>('budget-add-category-${category.id}'),
-            category: category,
-            selected: _selectedCategoryId == category.id,
+            key: ValueKey<String>(
+              'budget-add-category-${widget.availableCategories[index].id}',
+            ),
+            category: widget.availableCategories[index],
+            focusNode: index == 0 ? _firstCategoryFocus : null,
+            selected:
+                _selectedCategoryId == widget.availableCategories[index].id,
             onTap: () {
               setState(() {
-                _selectedCategoryId = category.id;
+                _selectedCategoryId = widget.availableCategories[index].id;
                 _categoryInvalid = false;
               });
             },
@@ -177,106 +350,11 @@ class _AddBudgetSheetState extends State<_AddBudgetSheet> {
           AppInlineError(message: l10n.budgetsCategoryRequired),
         ],
         const SizedBox(height: SaldovoSpacing.lg),
-        TextField(
-          key: const ValueKey<String>('budget-amount-field'),
-          controller: _amountController,
-          focusNode: _amountFocus,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText: l10n.budgetsAmountLabel,
-            error: _amountInvalid
-                ? AppInlineError(message: l10n.budgetsAmountInvalid)
-                : null,
-          ),
-          onChanged: (_) {
-            if (_amountInvalid) {
-              setState(() => _amountInvalid = false);
-            }
-          },
-          onSubmitted: (_) => unawaited(_submit()),
-        ),
+        _buildAmountField(context),
         const SizedBox(height: SaldovoSpacing.xl),
-        FilledButton(
-          key: const ValueKey<String>('budget-save-button'),
-          onPressed: _saving ? null : () => unawaited(_submit()),
-          child: _saving
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: SaldovoSpacing.xs),
-                    Text(l10n.actionSave),
-                  ],
-                )
-              : Text(l10n.actionSave),
-        ),
+        _buildSaveButton(context),
       ],
     );
-  }
-
-  Future<void> _submit() async {
-    if (_saving) {
-      return;
-    }
-    final String? categoryId = _selectedCategoryId;
-    final int? parsed = parseAmountToCents(_amountController.text);
-    final bool categoryInvalid = categoryId == null;
-    final bool amountInvalid = parsed == null || parsed <= 0;
-    if (categoryInvalid || amountInvalid) {
-      setState(() {
-        _categoryInvalid = categoryInvalid;
-        _amountInvalid = amountInvalid;
-      });
-      if (amountInvalid) {
-        _amountFocus.requestFocus();
-      }
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _saveError = null;
-      _categoryInvalid = false;
-      _amountInvalid = false;
-    });
-    try {
-      await widget.repository.setCurrentAmount(
-        categoryId: categoryId,
-        amountCents: parsed,
-        now: widget.clock(),
-      );
-      if (mounted) {
-        Navigator.of(context).pop(BudgetSheetOutcome.saved);
-      }
-    } on ValidationFailure catch (failure) {
-      if (!mounted) {
-        return;
-      }
-      if (failure.field == 'amountCents') {
-        setState(() {
-          _saving = false;
-          _amountInvalid = true;
-        });
-        _amountFocus.requestFocus();
-        return;
-      }
-      setState(() {
-        _saving = false;
-        _saveError = failure;
-      });
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _saving = false;
-        _saveError = error;
-      });
-    }
   }
 }
 
@@ -295,26 +373,24 @@ class _EditBudgetSheet extends StatefulWidget {
   State<_EditBudgetSheet> createState() => _EditBudgetSheetState();
 }
 
-class _EditBudgetSheetState extends State<_EditBudgetSheet> {
-  late final TextEditingController _amountController;
-  final FocusNode _amountFocus = FocusNode();
-  bool _amountInvalid = false;
-  bool _saving = false;
-  Object? _saveError;
+class _EditBudgetSheetState extends State<_EditBudgetSheet>
+    with _BudgetAmountSheet<_EditBudgetSheet> {
+  @override
+  String? get _categoryId => widget.overview.categoryId;
+
+  @override
+  void _setCategoryInvalid(bool invalid) {}
+
+  @override
+  BudgetRepository get _repository => widget.repository;
+
+  @override
+  DateTime Function() get _clock => widget.clock;
 
   @override
   void initState() {
     super.initState();
-    _amountController = TextEditingController(
-      text: formatAmountInput(widget.overview.budgetCents),
-    );
-  }
-
-  @override
-  void dispose() {
-    _amountController.dispose();
-    _amountFocus.dispose();
-    super.dispose();
+    _initAmount(formatAmountInput(widget.overview.budgetCents));
   }
 
   @override
@@ -324,108 +400,16 @@ class _EditBudgetSheetState extends State<_EditBudgetSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (_saveError != null) ...<Widget>[
-          ErrorBanner(
-            message: appErrorMessage(_saveError!, l10n),
-            onRetry: () => unawaited(_submit()),
-          ),
-          const SizedBox(height: SaldovoSpacing.md),
-        ],
+        _buildErrorBanner(context),
         SectionHeading(l10n.budgetsCategoryLabel),
         const SizedBox(height: SaldovoSpacing.xs),
         _FixedCategoryRow(overview: widget.overview),
         const SizedBox(height: SaldovoSpacing.lg),
-        TextField(
-          key: const ValueKey<String>('budget-amount-field'),
-          controller: _amountController,
-          focusNode: _amountFocus,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText: l10n.budgetsAmountLabel,
-            error: _amountInvalid
-                ? AppInlineError(message: l10n.budgetsAmountInvalid)
-                : null,
-          ),
-          onChanged: (_) {
-            if (_amountInvalid) {
-              setState(() => _amountInvalid = false);
-            }
-          },
-          onSubmitted: (_) => unawaited(_submit()),
-        ),
+        _buildAmountField(context),
         const SizedBox(height: SaldovoSpacing.xl),
-        FilledButton(
-          key: const ValueKey<String>('budget-save-button'),
-          onPressed: _saving ? null : () => unawaited(_submit()),
-          child: _saving
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: SaldovoSpacing.xs),
-                    Text(l10n.actionSave),
-                  ],
-                )
-              : Text(l10n.actionSave),
-        ),
+        _buildSaveButton(context),
       ],
     );
-  }
-
-  Future<void> _submit() async {
-    if (_saving) {
-      return;
-    }
-    final int? parsed = parseAmountToCents(_amountController.text);
-    if (parsed == null || parsed <= 0) {
-      setState(() => _amountInvalid = true);
-      _amountFocus.requestFocus();
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _saveError = null;
-      _amountInvalid = false;
-    });
-    try {
-      await widget.repository.setCurrentAmount(
-        categoryId: widget.overview.categoryId,
-        amountCents: parsed,
-        now: widget.clock(),
-      );
-      if (mounted) {
-        Navigator.of(context).pop(BudgetSheetOutcome.saved);
-      }
-    } on ValidationFailure catch (failure) {
-      if (!mounted) {
-        return;
-      }
-      if (failure.field == 'amountCents') {
-        setState(() {
-          _saving = false;
-          _amountInvalid = true;
-        });
-        _amountFocus.requestFocus();
-        return;
-      }
-      setState(() {
-        _saving = false;
-        _saveError = failure;
-      });
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _saving = false;
-        _saveError = error;
-      });
-    }
   }
 }
 
@@ -463,11 +447,13 @@ class _CategoryChoice extends StatelessWidget {
     required this.category,
     required this.selected,
     required this.onTap,
+    this.focusNode,
   });
 
   final Category category;
   final bool selected;
   final VoidCallback onTap;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -476,6 +462,7 @@ class _CategoryChoice extends StatelessWidget {
       semanticsLabel: category.name,
       selected: selected,
       excludeSemantics: true,
+      focusNode: focusNode,
       borderRadius: BorderRadius.circular(SaldovoRadii.fieldSmall),
       onTap: onTap,
       child: Container(
@@ -496,20 +483,7 @@ class _CategoryChoice extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            Container(
-              width: SaldovoSizes.settingsIconContainer,
-              height: SaldovoSizes.settingsIconContainer,
-              decoration: BoxDecoration(
-                color: categoryColorValue(category.color),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: AppIcon(
-                categoryIconData(category.icon),
-                size: SaldovoSizes.iconSmall,
-                color: Colors.white,
-              ),
-            ),
+            CategoryAvatar(icon: category.icon, color: category.color),
             const SizedBox(width: SaldovoSpacing.sm),
             Expanded(
               child: Text(
@@ -558,35 +532,15 @@ class _FixedCategoryRow extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            Container(
-              width: SaldovoSizes.settingsIconContainer,
-              height: SaldovoSizes.settingsIconContainer,
-              decoration: BoxDecoration(
-                color: categoryColorValue(overview.categoryColor),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: AppIcon(
-                categoryIconData(overview.categoryIcon),
-                size: SaldovoSizes.iconSmall,
-                color: Colors.white,
-              ),
+            CategoryAvatar(
+              icon: overview.categoryIcon,
+              color: overview.categoryColor,
             ),
             const SizedBox(width: SaldovoSpacing.sm),
             Expanded(
-              child: Wrap(
-                spacing: SaldovoSpacing.xs,
-                runSpacing: SaldovoSpacing.xxs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  Text(
-                    overview.categoryName,
-                    style: SaldovoTypography.rowTitle.copyWith(
-                      color: colors.ink,
-                    ),
-                  ),
-                  if (overview.categoryArchived) const CategoryArchivedBadge(),
-                ],
+              child: CategoryNameWithBadge(
+                name: overview.categoryName,
+                archived: overview.categoryArchived,
               ),
             ),
           ],

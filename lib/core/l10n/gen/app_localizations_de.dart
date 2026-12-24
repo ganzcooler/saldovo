@@ -336,6 +336,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get budgetsDeletedMessage => 'Budget gelöscht';
 
   @override
+  String get budgetsDeleteError => 'Budget konnte nicht gelöscht werden';
+
+  @override
+  String get budgetsProgressLabel => 'Budgetverbrauch';
+
+  @override
   String get budgetsNoFreeCategories =>
       'Alle aktiven Kategorien haben bereits ein Budget';
 

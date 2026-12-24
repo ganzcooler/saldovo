@@ -9,6 +9,11 @@ import '../domain/budget.dart';
 import '../domain/budget_repository.dart';
 import 'mappers/budget_mapper.dart';
 
+const String _netConsumptionSql =
+    "CASE WHEN type = 'expense' THEN amount_cents ELSE -amount_cents END";
+const String _consumptionPredicateSql =
+    "deleted_at IS NULL AND type IN ('expense','income')";
+
 String _placeholders(int count) => List<String>.filled(count, '?').join(', ');
 
 ({String start, String end}) _monthRange(String month) {
@@ -105,11 +110,9 @@ class DriftBudgetRepository implements BudgetRepository {
       final ({String start, String end}) range = _monthRange(month);
       final QueryRow row = await _db
           .customSelect(
-            "SELECT COALESCE(SUM(CASE WHEN type = 'expense' "
-            "THEN amount_cents ELSE -amount_cents END), 0) AS consumption_cents "
+            'SELECT COALESCE(SUM($_netConsumptionSql), 0) AS consumption_cents '
             'FROM transactions '
-            'WHERE deleted_at IS NULL AND category_id = ? '
-            "AND type IN ('expense','income') "
+            'WHERE $_consumptionPredicateSql AND category_id = ? '
             'AND occurred_at >= ? AND occurred_at < ?',
             variables: <Variable<Object>>[
               Variable<String>(categoryId),
@@ -138,12 +141,10 @@ class DriftBudgetRepository implements BudgetRepository {
       final ({String start, String end}) range = _monthRange(month);
       final List<QueryRow> rows = await _db
           .customSelect(
-            "SELECT category_id, SUM(CASE WHEN type = 'expense' "
-            'THEN amount_cents ELSE -amount_cents END) AS consumption_cents '
+            'SELECT category_id, SUM($_netConsumptionSql) AS consumption_cents '
             'FROM transactions '
-            'WHERE deleted_at IS NULL '
+            'WHERE $_consumptionPredicateSql '
             'AND category_id IN (${_placeholders(ids.length)}) '
-            "AND type IN ('expense','income') "
             'AND occurred_at >= ? AND occurred_at < ? '
             'GROUP BY category_id',
             variables: <Variable<Object>>[

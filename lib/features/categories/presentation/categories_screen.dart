@@ -342,20 +342,7 @@ class _CategoryRow extends StatelessWidget {
                 ),
                 child: Row(
                   children: <Widget>[
-                    Container(
-                      width: SaldovoSizes.settingsIconContainer,
-                      height: SaldovoSizes.settingsIconContainer,
-                      decoration: BoxDecoration(
-                        color: categoryColorValue(category.color),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: AppIcon(
-                        categoryIconData(category.icon),
-                        size: SaldovoSizes.iconSmall,
-                        color: Colors.white,
-                      ),
-                    ),
+                    CategoryAvatar(icon: category.icon, color: category.color),
                     const SizedBox(width: SaldovoSpacing.sm),
                     Expanded(
                       child: Column(

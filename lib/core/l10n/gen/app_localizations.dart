@@ -715,6 +715,18 @@ abstract class AppLocalizations {
   /// **'Budget gelöscht'**
   String get budgetsDeletedMessage;
 
+  /// No description provided for @budgetsDeleteError.
+  ///
+  /// In de, this message translates to:
+  /// **'Budget konnte nicht gelöscht werden'**
+  String get budgetsDeleteError;
+
+  /// No description provided for @budgetsProgressLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Budgetverbrauch'**
+  String get budgetsProgressLabel;
+
   /// No description provided for @budgetsNoFreeCategories.
   ///
   /// In de, this message translates to:

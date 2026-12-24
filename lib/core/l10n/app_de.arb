@@ -116,6 +116,8 @@
   "budgetsRemainingLabel": "Verbleibend",
   "budgetsPercentLabel": "Prozent",
   "budgetsDeletedMessage": "Budget gelöscht",
+  "budgetsDeleteError": "Budget konnte nicht gelöscht werden",
+  "budgetsProgressLabel": "Budgetverbrauch",
   "budgetsNoFreeCategories": "Alle aktiven Kategorien haben bereits ein Budget",
   "budgetsNoActiveCategories": "Keine aktiven Kategorien",
   "budgetsManageCategories": "Kategorien verwalten",

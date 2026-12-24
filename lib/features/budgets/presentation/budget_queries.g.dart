@@ -28,7 +28,7 @@ final class BudgetManagementDataProvider
   }) : super(
          retry: _noRetry,
          name: r'budgetManagementDataProvider',
-         isAutoDispose: false,
+         isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
@@ -67,7 +67,7 @@ final class BudgetManagementDataProvider
 }
 
 String _$budgetManagementDataHash() =>
-    r'bb677377f2c3e9fbef7a1a6ca2bd50832137d457';
+    r'5fe1c10993adbf0ff4fb69a0ab8d4fd911e6a4f9';
 
 final class BudgetManagementDataFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<BudgetManagementData>, String> {
@@ -77,7 +77,7 @@ final class BudgetManagementDataFamily extends $Family
         name: r'budgetManagementDataProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
-        isAutoDispose: false,
+        isAutoDispose: true,
       );
 
   BudgetManagementDataProvider call(String month) =>
