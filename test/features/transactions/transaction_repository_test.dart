@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/errors/app_failure.dart';
+import 'package:saldovo/core/ids/uuid_v7.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 import 'package:saldovo/features/transactions/domain/transaction_repository.dart';
@@ -356,5 +357,147 @@ void main() {
         throwsA(isA<ValidationFailure>()),
       );
     });
+
+    test('adjustment edits enforce zero, future, category/payee and archived '
+        'lock rules', () async {
+      final DateTime now = DateTime(2026, 12, 24, 15, 30);
+      final Transaction adjustment = Transaction(
+        id: '00000000-0000-7000-8000-000000000203',
+        type: TransactionType.adjustment,
+        amountCents: 500,
+        occurredAt: '2026-12-10T10:00',
+        accountId: accountA,
+        title: 'Saldenabgleich',
+      );
+      await repo.insert(adjustment, now: now);
+      await expectLater(
+        repo.update(adjustment.copyWith(amountCents: 0), now: now),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await expectLater(
+        repo.update(
+          adjustment.copyWith(occurredAt: '2026-12-24T15:31'),
+          now: now,
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await expectLater(
+        repo.update(adjustment.copyWith(categoryId: category1), now: now),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await expectLater(
+        repo.update(adjustment.copyWith(payee: 'Shop'), now: now),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await repo.update(
+        adjustment.copyWith(
+          amountCents: -750,
+          occurredAt: '2026-12-20T23:59',
+          note: 'Notiz',
+        ),
+        now: now,
+      );
+      expect((await repo.getById(adjustment.id))?.amountCents, -750);
+
+      await rawInsert(
+        db,
+        "UPDATE accounts SET archived_at = '2026-12-24T10:00:00.000Z' "
+        "WHERE id = '$accountA'",
+      );
+      await expectLater(
+        repo.update(adjustment.copyWith(amountCents: 100), now: now),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'accountArchived',
+          ),
+        ),
+      );
+      await rawInsert(
+        db,
+        "UPDATE accounts SET archived_at = NULL WHERE id = '$accountA'",
+      );
+      await repo.update(adjustment.copyWith(amountCents: 100), now: now);
+      expect((await repo.getById(adjustment.id))?.amountCents, 100);
+    });
+
+    test(
+      'rejects new bookings on archived accounts and future dates',
+      () async {
+        final DateTime now = DateTime(2026, 12, 24, 15, 30);
+        final String archived = (await fx.addAccount(
+          name: 'Archiv',
+          sortOrder: 1,
+          archivedAt: DateTime.utc(2026, 1, 1),
+        )).id;
+        Future<Transaction> booking({
+          required String accountId,
+          String? targetAccountId,
+          TransactionType type = TransactionType.expense,
+          int amountCents = 1000,
+          String occurredAt = '2026-12-10T10:00',
+        }) async {
+          return Transaction(
+            id: generateUuidV7(),
+            type: type,
+            amountCents: amountCents,
+            occurredAt: occurredAt,
+            accountId: accountId,
+            targetAccountId: targetAccountId,
+            title: 'Buchung',
+          );
+        }
+
+        await expectLater(
+          repo.insert(await booking(accountId: archived), now: now),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (ValidationFailure f) => f.field,
+              'field',
+              'accountArchived',
+            ),
+          ),
+        );
+        await expectLater(
+          repo.insert(
+            await booking(
+              accountId: accountA,
+              targetAccountId: archived,
+              type: TransactionType.transfer,
+            ),
+            now: now,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (ValidationFailure f) => f.field,
+              'field',
+              'targetAccountArchived',
+            ),
+          ),
+        );
+        await expectLater(
+          repo.insert(
+            await booking(accountId: accountA, occurredAt: '2026-12-24T15:31'),
+            now: now,
+          ),
+          throwsA(isA<ValidationFailure>()),
+        );
+        await expectLater(
+          repo.insert(
+            Transaction(
+              id: generateUuidV7(),
+              type: TransactionType.adjustment,
+              amountCents: 100,
+              occurredAt: '2026-12-24T10:00',
+              accountId: archived,
+              title: 'Anfangsbestand',
+            ),
+            now: now,
+          ),
+          throwsA(isA<ValidationFailure>()),
+        );
+      },
+    );
   });
 }

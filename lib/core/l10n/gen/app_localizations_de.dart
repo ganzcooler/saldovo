@@ -19,6 +19,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get actionClose => 'Schließen';
 
   @override
+  String get actionCancel => 'Abbrechen';
+
+  @override
+  String get actionEdit => 'Bearbeiten';
+
+  @override
+  String get actionArchive => 'Archivieren';
+
+  @override
+  String get actionRestore => 'Wiederherstellen';
+
+  @override
+  String get actionMoreActions => 'Weitere Aktionen';
+
+  @override
   String get actionRetry => 'Erneut versuchen';
 
   @override
@@ -169,10 +184,189 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountIbanLabel => 'IBAN (optional)';
 
   @override
+  String get accountIbanDisplayLabel => 'IBAN';
+
+  @override
   String get accountIbanInvalid => 'Bitte gib eine gültige IBAN ein.';
 
   @override
   String get accountIbanDuplicate => 'Diese IBAN wird bereits verwendet.';
+
+  @override
+  String get accountEditTitle => 'Konto bearbeiten';
+
+  @override
+  String get accountsTitle => 'Konten';
+
+  @override
+  String get accountsCreate => 'Konto anlegen';
+
+  @override
+  String get accountsSectionAssets => 'Vermögen';
+
+  @override
+  String get accountsSectionLiabilities => 'Verbindlichkeiten';
+
+  @override
+  String get accountsSectionArchived => 'Archiviert';
+
+  @override
+  String get accountsEmptyTitle => 'Noch keine Konten';
+
+  @override
+  String get accountsEmptyDescription =>
+      'Lege dein erstes Konto an, um Buchungen zu erfassen.';
+
+  @override
+  String get accountsOnlyArchivedTitle => 'Keine aktiven Konten';
+
+  @override
+  String get accountsOnlyArchivedDescription =>
+      'Archivierte Konten zählen weiter zum Nettovermögen.';
+
+  @override
+  String get accountsLoadError => 'Konten konnten nicht geladen werden.';
+
+  @override
+  String get accountsArchivedBadge => 'Archiviert';
+
+  @override
+  String get accountsMoveUp => 'Nach oben verschieben';
+
+  @override
+  String get accountsMoveDown => 'Nach unten verschieben';
+
+  @override
+  String accountsMovedAnnouncement(int position, int total) {
+    return 'Verschoben auf Position $position von $total.';
+  }
+
+  @override
+  String get accountsArchiveDialogTitle => 'Konto archivieren?';
+
+  @override
+  String get accountsArchiveDialogWarning =>
+      'Das Konto hat einen Kontostand ungleich 0. Es bleibt im Nettovermögen und in der Historie, verschwindet aber aus der aktiven Verwaltung und allen Auswahlen.';
+
+  @override
+  String get accountsDragHandle => 'Sortieren';
+
+  @override
+  String get accountDetailTitle => 'Kontodetail';
+
+  @override
+  String get accountDetailNotFoundDescription =>
+      'Das Konto wurde nicht gefunden.';
+
+  @override
+  String get accountDetailLoadError =>
+      'Kontodaten konnten nicht geladen werden.';
+
+  @override
+  String get accountDetailReconcile => 'Saldo abgleichen';
+
+  @override
+  String get accountDetailTransactions => 'Buchungen';
+
+  @override
+  String get accountDetailNoBookingsTitle => 'Noch keine Buchungen';
+
+  @override
+  String get accountDetailNoBookingsDescription =>
+      'Buchungen auf diesem Konto erscheinen hier.';
+
+  @override
+  String get accountDetailArchivedNoBookingsDescription =>
+      'Auf archivierten Konten können keine neuen Buchungen erfasst werden.';
+
+  @override
+  String get accountDetailCreateBooking => 'Buchung erfassen';
+
+  @override
+  String get accountDetailTransactionsLoadError =>
+      'Buchungen konnten nicht geladen werden.';
+
+  @override
+  String get accountDetailLoadMore => 'Weitere 50 laden';
+
+  @override
+  String get accountDetailLoadMoreError =>
+      'Weitere Buchungen konnten nicht geladen werden.';
+
+  @override
+  String accountDetailAllLoaded(int count) {
+    return 'Alle $count Buchungen geladen';
+  }
+
+  @override
+  String get adjustmentBadge => 'Saldenkorrektur';
+
+  @override
+  String get reconcileTitle => 'Saldo abgleichen';
+
+  @override
+  String get reconcileCalculatedLabel => 'Berechneter Kontostand';
+
+  @override
+  String get reconcileActualLabel => 'Tatsächlicher Kontostand';
+
+  @override
+  String get reconcileDateLabel => 'Datum';
+
+  @override
+  String get reconcileDifferenceLabel => 'Differenz';
+
+  @override
+  String get reconcileSubmit => 'Saldenkorrektur buchen';
+
+  @override
+  String get reconcileNoDifference => 'Keine Differenz';
+
+  @override
+  String get reconcileSuccess => 'Saldenkorrektur gebucht';
+
+  @override
+  String get reconcileActualInvalid => 'Bitte gib einen gültigen Betrag ein.';
+
+  @override
+  String get reconcileCalculatedLoadError =>
+      'Kontostand konnte nicht berechnet werden.';
+
+  @override
+  String get reconcileDateInvalid => 'Bitte wähle ein Datum bis heute.';
+
+  @override
+  String get adjustmentEditTitle => 'Saldenkorrektur bearbeiten';
+
+  @override
+  String get adjustmentTitleLabel => 'Bezeichnung';
+
+  @override
+  String get adjustmentTypeLabel => 'Typ';
+
+  @override
+  String get adjustmentTypeValue => 'Saldenkorrektur';
+
+  @override
+  String get adjustmentAccountLabel => 'Konto';
+
+  @override
+  String get adjustmentAmountLabel => 'Betrag';
+
+  @override
+  String get adjustmentAmountInvalid => 'Bitte gib einen gültigen Betrag ein.';
+
+  @override
+  String get adjustmentAmountNonZero => 'Der Betrag darf nicht 0 sein.';
+
+  @override
+  String get adjustmentDateLabel => 'Datum';
+
+  @override
+  String get adjustmentDateInvalid => 'Bitte wähle ein Datum bis heute.';
+
+  @override
+  String get adjustmentNoteLabel => 'Notiz (optional)';
 
   @override
   String get startNoAccountsTitle => 'Noch keine Konten';

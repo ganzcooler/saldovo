@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/theme/app_typography.dart';
 import '../domain/account.dart';
 
 extension AccountTypePresentation on AccountType {
@@ -48,5 +51,30 @@ extension AccountIconPresentation on AccountIcon {
       AccountIcon.home => l10n.accountIconHome,
       AccountIcon.other => l10n.accountIconOther,
     };
+  }
+}
+
+/// Small pill marking archived accounts/categories.
+class ArchivedBadge extends StatelessWidget {
+  const ArchivedBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final SaldovoColors colors = context.saldovoColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SaldovoSpacing.xs,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface2,
+        borderRadius: BorderRadius.circular(SaldovoRadii.pill),
+        border: Border.all(color: colors.line),
+      ),
+      child: Text(
+        context.l10n.accountsArchivedBadge,
+        style: SaldovoTypography.label.copyWith(color: colors.muted),
+      ),
+    );
   }
 }

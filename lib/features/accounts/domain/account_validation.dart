@@ -16,15 +16,7 @@ String? normalizeIban(String? input) {
 
 /// Whether [date] is a real local `YYYY-MM-DD` date not after [now].
 bool isValidOpeningBalanceDate(String date, DateTime now) {
-  if (!WallClock.isValidDate(date)) {
-    return false;
-  }
-  final DateTime? parsed = DateTime.tryParse(date);
-  if (parsed == null || WallClock.formatDate(parsed) != date) {
-    return false;
-  }
-  final DateTime localNow = now.isUtc ? now.toLocal() : now;
-  return date.compareTo(WallClock.formatDate(localNow)) <= 0;
+  return WallClock.isValidDateNotFuture(date, now);
 }
 
 /// Validates IBAN shape and the ISO 13616 mod-97 checksum.

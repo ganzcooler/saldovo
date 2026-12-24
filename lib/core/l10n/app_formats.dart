@@ -68,6 +68,12 @@ abstract final class AppFormats {
     return DateFormat('dd.MM.yyyy HH:mm', locale).format(value);
   }
 
+  /// Formats a month title such as `Dezember 2026`.
+  static String monthYear(DateTime value) {
+    _ensureInitialized();
+    return DateFormat('MMMM yyyy', locale).format(value);
+  }
+
   /// Formats a fraction (0.125 -> 12,5 %) using de_DE.
   ///
   /// Percent values use one decimal place by default per the calculation

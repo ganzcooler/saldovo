@@ -48,6 +48,16 @@ class DriftImportRepository implements ImportRepository {
     required List<Transaction> transactions,
   }) async {
     await guardStorage(() async {
+      final AccountRow? account =
+          await (_db.select(_db.accounts)
+                ..where((Accounts tbl) => tbl.id.equals(batch.accountId)))
+              .getSingleOrNull();
+      if (account == null) {
+        throw const ValidationFailure(field: 'account');
+      }
+      if (account.archivedAt != null) {
+        throw const ValidationFailure(field: 'accountArchived');
+      }
       await _db.transaction(() async {
         await _db.into(_db.importBatches).insert(batch.toCompanion());
         for (final ImportProblem problem in problems) {

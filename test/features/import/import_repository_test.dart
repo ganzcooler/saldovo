@@ -154,6 +154,28 @@ void main() {
   });
 
   test(
+    'rejects committing a batch into an archived account without partial rows',
+    () async {
+      await rawInsert(
+        db,
+        "UPDATE accounts SET archived_at = '2026-12-24T10:00:00.000Z' "
+        "WHERE id = '$accountId'",
+      );
+      await expectLater(
+        repo.commitBatch(
+          batch: batch(id: 'batch-archived'),
+          problems: <ImportProblem>[problem()],
+          transactions: <Transaction>[imported()],
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+      expect(await repo.getBatch('batch-archived'), isNull);
+      expect(await db.select(db.importProblems).get(), isEmpty);
+      expect(await db.select(db.transactions).get(), isEmpty);
+    },
+  );
+
+  test(
     'detects active duplicates, undoes a batch and allows re-import',
     () async {
       await repo.commitBatch(

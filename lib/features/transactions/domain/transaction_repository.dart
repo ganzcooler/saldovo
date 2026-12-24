@@ -48,11 +48,11 @@ final class TransactionPage {
 abstract interface class TransactionRepository {
   Future<Transaction?> getById(String id);
 
-  Future<void> insert(Transaction transaction);
+  Future<void> insert(Transaction transaction, {DateTime? now});
 
-  Future<void> insertAll(Iterable<Transaction> transactions);
+  Future<void> insertAll(Iterable<Transaction> transactions, {DateTime? now});
 
-  Future<void> update(Transaction transaction);
+  Future<void> update(Transaction transaction, {DateTime? now});
 
   /// Soft-deletes a normal booking. Adjustments are never soft-deleted.
   Future<void> softDelete(String id, DateTime deletedAt);

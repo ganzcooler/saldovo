@@ -391,4 +391,595 @@ void main() {
       },
     );
   });
+
+  group('updateDetails', () {
+    test('edits name, icon and IBAN while preserving type and order', () async {
+      final DbFixture fx = DbFixture(db);
+      final Account original = await fx.addAccount(
+        id: 'a1',
+        name: 'Giro',
+        icon: AccountIcon.bank,
+        sortOrder: 3,
+        iban: 'DE89370400440532013000',
+      );
+      final Account updated = await repo.updateDetails(
+        id: original.id,
+        name: 'Neues Konto',
+        icon: AccountIcon.savings,
+        iban: 'gb82 west 1234 5698 7654 32',
+      );
+      expect(updated.name, 'Neues Konto');
+      expect(updated.icon, AccountIcon.savings);
+      expect(updated.iban, 'GB82WEST12345698765432');
+      expect(updated.type, AccountType.asset);
+      expect(updated.sortOrder, 3);
+      final Account? loaded = await repo.getById('a1');
+      expect(loaded, updated);
+    });
+
+    test(
+      'enforces blank, duplicate name and IBAN fields incl archived',
+      () async {
+        final DbFixture fx = DbFixture(db);
+        await fx.addAccount(
+          id: 'active',
+          name: 'Giro',
+          iban: 'DE89370400440532013000',
+        );
+        await fx.addAccount(
+          id: 'archived',
+          name: 'Altkonto',
+          sortOrder: 1,
+          iban: 'GB82WEST12345698765432',
+          archivedAt: DateTime.utc(2026, 1, 1),
+        );
+
+        await expectLater(
+          repo.updateDetails(id: 'active', name: '  ', icon: AccountIcon.bank),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (ValidationFailure f) => f.field,
+              'field',
+              'name',
+            ),
+          ),
+        );
+        await expectLater(
+          repo.updateDetails(
+            id: 'active',
+            name: '  ALTKONTO ',
+            icon: AccountIcon.bank,
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (ValidationFailure f) => f.field,
+              'field',
+              'nameDuplicate',
+            ),
+          ),
+        );
+        await expectLater(
+          repo.updateDetails(
+            id: 'active',
+            name: 'Giro',
+            icon: AccountIcon.bank,
+            iban: 'not-an-iban',
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (ValidationFailure f) => f.field,
+              'field',
+              'iban',
+            ),
+          ),
+        );
+        await expectLater(
+          repo.updateDetails(
+            id: 'active',
+            name: 'Giro',
+            icon: AccountIcon.bank,
+            iban: 'gb82 west 1234 5698 7654 32',
+          ),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (ValidationFailure f) => f.field,
+              'field',
+              'ibanDuplicate',
+            ),
+          ),
+        );
+        // Keeping its own name and IBAN is allowed.
+        final Account same = await repo.updateDetails(
+          id: 'active',
+          name: 'Giro',
+          icon: AccountIcon.cash,
+          iban: 'DE89 3704 0044 0532 0130 00',
+        );
+        expect(same.icon, AccountIcon.cash);
+        expect(same.iban, 'DE89370400440532013000');
+        await expectLater(
+          repo.updateDetails(id: 'missing', name: 'X', icon: AccountIcon.bank),
+          throwsA(isA<NotFoundFailure>()),
+        );
+        await expectLater(
+          repo.update(same.copyWith(type: AccountType.liability)),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (ValidationFailure f) => f.field,
+              'field',
+              'type',
+            ),
+          ),
+        );
+      },
+    );
+  });
+
+  group('archive and restore', () {
+    test(
+      'archive keeps ledger, balance and sort position; restore returns to it',
+      () async {
+        final DbFixture fx = DbFixture(db);
+        final Account account = await fx.addAccount(
+          id: 'acc',
+          name: 'Giro',
+          sortOrder: 4,
+        );
+        await fx.addAccount(id: 'first', name: 'Erst', sortOrder: 0);
+        await fx.addTransaction(
+          accountId: account.id,
+          type: TransactionType.adjustment,
+          amountCents: 10000,
+          occurredAt: '2026-12-01T00:00',
+          title: 'Anfangsbestand',
+        );
+        await fx.addTransaction(
+          accountId: account.id,
+          type: TransactionType.expense,
+          amountCents: 2500,
+          occurredAt: '2026-12-02T10:00',
+        );
+
+        final DateTime archivedAt = DateTime.utc(2026, 12, 24, 10);
+        await repo.archive(id: account.id, archivedAt: archivedAt);
+        final Account archived = (await repo.getById(account.id))!;
+        expect(archived.archivedAt, archivedAt);
+        expect(archived.sortOrder, 4);
+        expect((await repo.currentBalances())[account.id], 7500);
+        expect(await db.select(db.transactions).get(), hasLength(2));
+
+        // Archive is idempotent and keeps the first timestamp.
+        await repo.archive(
+          id: account.id,
+          archivedAt: DateTime.utc(2026, 12, 25),
+        );
+        expect((await repo.getById(account.id))?.archivedAt, archivedAt);
+
+        await repo.restore(id: account.id);
+        final Account restored = (await repo.getById(account.id))!;
+        expect(restored.archivedAt, isNull);
+        expect(restored.sortOrder, 4);
+        final List<Account> all = await repo.getAll();
+        expect(
+          all
+              .where((Account a) => a.type == AccountType.asset)
+              .map((a) => a.id),
+          <String>['first', 'acc'],
+        );
+        await repo.restore(id: account.id);
+        expect((await repo.getById(account.id))?.archivedAt, isNull);
+        await expectLater(
+          repo.archive(id: 'missing', archivedAt: archivedAt),
+          throwsA(isA<NotFoundFailure>()),
+        );
+        await expectLater(
+          repo.restore(id: 'missing'),
+          throwsA(isA<NotFoundFailure>()),
+        );
+      },
+    );
+
+    test('archive auto-pauses affected recurring rules and restore does not '
+        'resume them', () async {
+      final DbFixture fx = DbFixture(db);
+      final Account source = await fx.addAccount(id: 'src', name: 'Quelle');
+      final Account target = await fx.addAccount(
+        id: 'dst',
+        name: 'Ziel',
+        sortOrder: 1,
+      );
+      final Account other = await fx.addAccount(
+        id: 'other',
+        name: 'Andere',
+        sortOrder: 2,
+      );
+      await fx.addRecurringRule(
+        id: 'source-rule',
+        accountId: source.id,
+        startDate: '2026-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+      );
+      await fx.addRecurringRule(
+        id: 'target-rule',
+        type: TransactionType.transfer,
+        accountId: target.id,
+        targetAccountId: source.id,
+        startDate: '2026-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+      );
+      await fx.addRecurringRule(
+        id: 'other-rule',
+        accountId: other.id,
+        startDate: '2026-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+      );
+
+      await repo.archive(id: source.id, archivedAt: DateTime.utc(2026, 12, 24));
+      final Map<String, bool> paused = <String, bool>{
+        for (final RecurringRuleRow row
+            in await db.select(db.recurringRules).get())
+          row.id: row.paused,
+      };
+      expect(paused['source-rule'], isTrue);
+      expect(paused['target-rule'], isTrue);
+      expect(paused['other-rule'], isFalse);
+
+      await repo.restore(id: source.id);
+      expect(
+        (await db.select(db.recurringRules).get())
+            .where((RecurringRuleRow row) => row.id != 'other-rule')
+            .every((RecurringRuleRow row) => row.paused),
+        isTrue,
+      );
+    });
+  });
+
+  group('reorderActive', () {
+    test('reorders within one type and preserves archived position', () async {
+      final DbFixture fx = DbFixture(db);
+      await fx.addAccount(id: 'a', name: 'A', sortOrder: 0);
+      await fx.addAccount(id: 'b', name: 'B', sortOrder: 1);
+      await fx.addAccount(
+        id: 'c',
+        name: 'C',
+        sortOrder: 2,
+        archivedAt: DateTime.utc(2026, 1, 1),
+      );
+      await fx.addAccount(id: 'd', name: 'D', sortOrder: 3);
+      await fx.addAccount(
+        id: 'l1',
+        name: 'L1',
+        type: AccountType.liability,
+        sortOrder: 0,
+      );
+      await fx.addAccount(
+        id: 'l2',
+        name: 'L2',
+        type: AccountType.liability,
+        sortOrder: 1,
+      );
+
+      await repo.reorderActive(
+        type: AccountType.asset,
+        orderedIds: <String>['d', 'a', 'b'],
+      );
+      final List<Account> all = await repo.getAll();
+      expect(
+        all
+            .where(
+              (Account a) =>
+                  a.type == AccountType.asset && a.archivedAt == null,
+            )
+            .map((a) => a.id),
+        <String>['d', 'a', 'b'],
+      );
+      expect(
+        all
+            .where((Account a) => a.type == AccountType.liability)
+            .map((a) => a.id),
+        <String>['l1', 'l2'],
+      );
+      expect(all.where((Account a) => a.id == 'c').single.sortOrder, 2);
+
+      await repo.restore(id: 'c');
+      final List<String> restoredOrder = (await repo.getAll())
+          .where((Account a) => a.type == AccountType.asset)
+          .map((a) => a.id)
+          .toList();
+      expect(restoredOrder, <String>['d', 'a', 'c', 'b']);
+
+      await expectLater(
+        repo.reorderActive(
+          type: AccountType.asset,
+          orderedIds: <String>['d', 'a', 'a', 'b'],
+        ),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'order',
+          ),
+        ),
+      );
+      await expectLater(
+        repo.reorderActive(
+          type: AccountType.asset,
+          orderedIds: <String>['d', 'l1', 'c', 'b'],
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await expectLater(
+        repo.reorderActive(
+          type: AccountType.asset,
+          orderedIds: <String>['d', 'b'],
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+    });
+  });
+
+  group('balanceAtEndOfDay and reconcile', () {
+    final DateTime now = DateTime(2026, 12, 24, 15, 30);
+
+    test(
+      'computes signed balance at cutoffs incl transfers/adjustments',
+      () async {
+        final DbFixture fx = DbFixture(db);
+        final Account main = await fx.addAccount(id: 'main', name: 'Giro');
+        await fx.addAccount(id: 'second', name: 'Spar', sortOrder: 1);
+        await fx.addTransaction(
+          accountId: main.id,
+          type: TransactionType.adjustment,
+          amountCents: 100000,
+          occurredAt: '2026-01-01T00:00',
+          title: 'Anfangsbestand',
+        );
+        await fx.addTransaction(
+          accountId: main.id,
+          type: TransactionType.expense,
+          amountCents: 20000,
+          occurredAt: '2026-01-02T10:00',
+        );
+        await fx.addTransaction(
+          accountId: main.id,
+          type: TransactionType.income,
+          amountCents: 5000,
+          occurredAt: '2026-01-03T10:00',
+        );
+        await fx.addTransaction(
+          accountId: 'second',
+          targetAccountId: main.id,
+          type: TransactionType.transfer,
+          amountCents: 2500,
+          occurredAt: '2026-01-03T12:00',
+        );
+        await fx.addTransaction(
+          accountId: main.id,
+          targetAccountId: 'second',
+          type: TransactionType.transfer,
+          amountCents: 10000,
+          occurredAt: '2026-01-04T10:00',
+        );
+        await fx.addTransaction(
+          accountId: main.id,
+          type: TransactionType.expense,
+          amountCents: 1000,
+          occurredAt: '2026-01-05T10:00',
+        );
+        await fx.addTransaction(
+          accountId: main.id,
+          type: TransactionType.income,
+          amountCents: 9999,
+          occurredAt: '2026-01-06T10:00',
+          deletedAt: DateTime.utc(2026, 1, 7),
+        );
+        await fx.addTransaction(
+          accountId: main.id,
+          type: TransactionType.expense,
+          amountCents: 500,
+          occurredAt: '2026-12-24T10:00',
+        );
+        await fx.addTransaction(
+          accountId: main.id,
+          type: TransactionType.expense,
+          amountCents: 7000,
+          occurredAt: '2026-12-24T18:00',
+        );
+
+        Future<int> balanceOn(String date) =>
+            repo.balanceAtEndOfDay(accountId: main.id, date: date, now: now);
+        expect(await balanceOn('2026-01-01'), 100000);
+        expect(await balanceOn('2026-01-02'), 80000);
+        expect(await balanceOn('2026-01-03'), 87500);
+        expect(await balanceOn('2026-01-04'), 77500);
+        expect(await balanceOn('2026-01-05'), 76500);
+        expect(await balanceOn('2026-01-06'), 76500);
+        expect(await balanceOn('2026-12-23'), 76500);
+        expect(await balanceOn('2026-12-24'), 76000);
+
+        await expectLater(
+          balanceOn('2026-12-25'),
+          throwsA(
+            isA<ValidationFailure>().having(
+              (ValidationFailure f) => f.field,
+              'field',
+              'date',
+            ),
+          ),
+        );
+        await expectLater(
+          balanceOn('2026-02-31'),
+          throwsA(isA<ValidationFailure>()),
+        );
+        await expectLater(
+          repo.balanceAtEndOfDay(
+            accountId: 'missing',
+            date: '2026-12-23',
+            now: now,
+          ),
+          throwsA(isA<NotFoundFailure>()),
+        );
+      },
+    );
+
+    test('reconcile creates signed Saldenabgleich, handles zero diff, multiple '
+        'reconciles per day and rejects archived/future dates', () async {
+      final DbFixture fx = DbFixture(db);
+      final Account account = await fx.addAccount(id: 'acc', name: 'Giro');
+      await fx.addTransaction(
+        accountId: account.id,
+        type: TransactionType.adjustment,
+        amountCents: 100000,
+        occurredAt: '2026-01-01T00:00',
+        title: 'Anfangsbestand',
+      );
+      await fx.addTransaction(
+        accountId: account.id,
+        type: TransactionType.income,
+        amountCents: 5000,
+        occurredAt: '2026-12-24T09:00',
+      );
+
+      final outcome = await repo.reconcile(
+        accountId: account.id,
+        actualBalanceCents: 120000,
+        date: '2026-12-20',
+        now: now,
+      );
+      expect(outcome.calculatedBalanceCents, 100000);
+      expect(outcome.differenceCents, 20000);
+      expect(outcome.hasDifference, isTrue);
+      final Transaction pastAdjustment = outcome.adjustment!;
+      expect(pastAdjustment.type, TransactionType.adjustment);
+      expect(pastAdjustment.title, 'Saldenabgleich');
+      expect(pastAdjustment.amountCents, 20000);
+      expect(pastAdjustment.occurredAt, '2026-12-20T23:59');
+      expect(pastAdjustment.categoryId, isNull);
+      expect(pastAdjustment.payee, isNull);
+      expect(pastAdjustment.targetAccountId, isNull);
+
+      // Today includes transactions up to now and uses the current minute.
+      final today = await repo.reconcile(
+        accountId: account.id,
+        actualBalanceCents: 123000,
+        date: '2026-12-24',
+        now: now,
+      );
+      expect(today.calculatedBalanceCents, 125000);
+      expect(today.differenceCents, -2000);
+      expect(today.adjustment!.occurredAt, '2026-12-24T15:30');
+      expect(today.adjustment!.amountCents, -2000);
+
+      // A second reconcile on the same day creates its own adjustment.
+      final secondToday = await repo.reconcile(
+        accountId: account.id,
+        actualBalanceCents: 124000,
+        date: '2026-12-24',
+        now: now,
+      );
+      expect(secondToday.calculatedBalanceCents, 123000);
+      expect(secondToday.differenceCents, 1000);
+      expect(secondToday.adjustment!.id, isNot(today.adjustment!.id));
+      expect(secondToday.adjustment!.occurredAt, '2026-12-24T15:30');
+
+      // Difference 0 creates no booking.
+      final int countBeforeZero =
+          (await db.select(db.transactions).get()).length;
+      final zero = await repo.reconcile(
+        accountId: account.id,
+        actualBalanceCents: 124000,
+        date: '2026-12-24',
+        now: now,
+      );
+      expect(zero.differenceCents, 0);
+      expect(zero.hasDifference, isFalse);
+      expect(zero.adjustment, isNull);
+      expect((await db.select(db.transactions).get()).length, countBeforeZero);
+
+      expect((await repo.currentBalances())[account.id], 124000);
+      final List<TransactionRow> adjustments =
+          (await db.select(db.transactions).get())
+              .where((TransactionRow row) => row.type == 'adjustment')
+              .toList();
+      expect(adjustments, hasLength(4));
+
+      final Account archived = await fx.addAccount(
+        id: 'archived',
+        name: 'Alt',
+        sortOrder: 1,
+        archivedAt: DateTime.utc(2026, 1, 1),
+      );
+      await expectLater(
+        repo.reconcile(
+          accountId: archived.id,
+          actualBalanceCents: 100,
+          date: '2026-12-24',
+          now: now,
+        ),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'accountArchived',
+          ),
+        ),
+      );
+      await expectLater(
+        repo.reconcile(
+          accountId: account.id,
+          actualBalanceCents: 100,
+          date: '2026-12-25',
+          now: now,
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await expectLater(
+        repo.reconcile(
+          accountId: 'missing',
+          actualBalanceCents: 100,
+          date: '2026-12-24',
+          now: now,
+        ),
+        throwsA(isA<NotFoundFailure>()),
+      );
+    });
+
+    test(
+      'reconcile rolls back and leaves ledger untouched on failure',
+      () async {
+        final DbFixture fx = DbFixture(db);
+        final Account account = await fx.addAccount(id: 'acc', name: 'Giro');
+        await fx.addTransaction(
+          id: 'opening',
+          accountId: account.id,
+          type: TransactionType.adjustment,
+          amountCents: 100000,
+          occurredAt: '2026-01-01T00:00',
+          title: 'Anfangsbestand',
+        );
+        await rawInsert(
+          db,
+          'CREATE TRIGGER fail_transactions BEFORE INSERT ON transactions '
+          "BEGIN SELECT RAISE(ABORT, 'boom'); END",
+        );
+        await expectLater(
+          repo.reconcile(
+            accountId: account.id,
+            actualBalanceCents: 150000,
+            date: '2026-12-24',
+            now: now,
+          ),
+          throwsA(isA<StorageFailure>()),
+        );
+        expect(await db.select(db.transactions).get(), hasLength(1));
+        expect((await repo.currentBalances())[account.id], 100000);
+      },
+    );
+  });
 }

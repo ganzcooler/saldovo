@@ -5,6 +5,7 @@ import '../../../core/database/ledger_sql.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/time/wall_clock.dart';
+import '../domain/adjustment_rules.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_repository.dart';
 import 'fts_query.dart';
@@ -31,16 +32,19 @@ class DriftTransactionRepository implements TransactionRepository {
   }
 
   @override
-  Future<void> insert(Transaction transaction) {
+  Future<void> insert(Transaction transaction, {DateTime? now}) {
     return guardStorage(() async {
+      await _validateInsert(transaction, now ?? DateTime.now());
       await _db.into(_db.transactions).insert(transaction.toInsertCompanion());
     });
   }
 
   @override
-  Future<void> insertAll(Iterable<Transaction> transactions) {
+  Future<void> insertAll(Iterable<Transaction> transactions, {DateTime? now}) {
     return guardStorage(() async {
+      final DateTime effectiveNow = now ?? DateTime.now();
       for (final Transaction transaction in transactions) {
+        await _validateInsert(transaction, effectiveNow);
         await _db
             .into(_db.transactions)
             .insert(transaction.toInsertCompanion());
@@ -49,27 +53,82 @@ class DriftTransactionRepository implements TransactionRepository {
   }
 
   @override
-  Future<void> update(Transaction transaction) {
+  Future<void> update(Transaction transaction, {DateTime? now}) {
     return guardStorage(() async {
+      final DateTime effectiveNow = now ?? DateTime.now();
       final TransactionRow? existing =
           await (_db.select(_db.transactions)
                 ..where((Transactions t) => t.id.equals(transaction.id)))
               .getSingleOrNull();
-      if (existing != null &&
-          existing.type == TransactionType.adjustment.name) {
-        final bool fixedFieldsChanged =
-            transaction.type != TransactionType.adjustment ||
-            transaction.accountId != existing.accountId ||
-            transaction.title != existing.title ||
-            transaction.deletedAt != null;
-        if (fixedFieldsChanged) {
-          throw const ValidationFailure(field: 'adjustment');
+      if (existing == null) {
+        throw const NotFoundFailure(resource: 'transaction');
+      }
+      if (existing.type == TransactionType.adjustment.name) {
+        final AccountRow? account =
+            await (_db.select(_db.accounts)
+                  ..where((Accounts t) => t.id.equals(existing.accountId)))
+                .getSingleOrNull();
+        if (account == null) {
+          throw const NotFoundFailure(resource: 'account');
+        }
+        validateAdjustmentUpdate(
+          existing: existing.toDomain(),
+          updated: transaction,
+          accountArchived: account.archivedAt != null,
+          now: effectiveNow,
+        );
+      } else {
+        if (transaction.type == TransactionType.adjustment) {
+          throw const ValidationFailure(field: 'type');
+        }
+        if (!WallClock.isValidMinute(transaction.occurredAt) ||
+            transaction.occurredAt.compareTo(
+                  WallClock.formatMinute(effectiveNow),
+                ) >
+                0) {
+          throw const ValidationFailure(field: 'occurredAt');
         }
       }
       await (_db.update(_db.transactions)
             ..where((Transactions t) => t.id.equals(transaction.id)))
           .write(transaction.toUpdateCompanion());
     });
+  }
+
+  Future<void> _validateInsert(Transaction transaction, DateTime now) async {
+    final AccountRow? account =
+        await (_db.select(_db.accounts)
+              ..where((Accounts t) => t.id.equals(transaction.accountId)))
+            .getSingleOrNull();
+    if (account == null) {
+      throw const NotFoundFailure(resource: 'account');
+    }
+    if (account.archivedAt != null) {
+      throw const ValidationFailure(field: 'accountArchived');
+    }
+    if (transaction.targetAccountId case final String targetId) {
+      final AccountRow? target = await (_db.select(
+        _db.accounts,
+      )..where((Accounts t) => t.id.equals(targetId))).getSingleOrNull();
+      if (target == null) {
+        throw const NotFoundFailure(resource: 'account');
+      }
+      if (target.archivedAt != null) {
+        throw const ValidationFailure(field: 'targetAccountArchived');
+      }
+    }
+    if (transaction.type == TransactionType.adjustment) {
+      validateAdjustmentInsert(
+        transaction: transaction,
+        accountArchived: false,
+        now: now,
+      );
+      return;
+    }
+    if (!WallClock.isValidMinute(transaction.occurredAt) ||
+        transaction.occurredAt.compareTo(WallClock.formatMinute(now)) > 0) {
+      throw const ValidationFailure(field: 'occurredAt');
+    }
   }
 
   @override

@@ -12,6 +12,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
+import '../../../core/widgets/app_tappable.dart';
 import '../../../core/widgets/delayed_skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/screen_error_state.dart';
@@ -117,7 +118,13 @@ class _AccountsGrid extends StatelessWidget {
             for (final AccountBalance item in accounts)
               SizedBox(
                 width: width,
-                child: _AccountCard(item: item),
+                child: _AccountCard(
+                  item: item,
+                  onTap: () => unawaited(
+                    AccountDetailRoute(accountId: item.account.id)
+                        .push<void>(context),
+                  ),
+                ),
               ),
           ],
         );
@@ -127,21 +134,23 @@ class _AccountsGrid extends StatelessWidget {
 }
 
 class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.item});
+  const _AccountCard({required this.item, required this.onTap});
 
   final AccountBalance item;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
     final String amount = AppFormats.currencyCents(item.balanceCents);
-    return Semantics(
-      container: true,
-      label:
+    return AppTappable(
+      semanticsLabel:
           '${item.account.name}, ${item.account.type.label(l10n)}, '
           '${AppFormats.semanticCurrencyCents(item.balanceCents)}',
       excludeSemantics: true,
+      borderRadius: BorderRadius.circular(SaldovoRadii.card),
+      onTap: onTap,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.surface,

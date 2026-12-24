@@ -6,7 +6,9 @@ import '../domain/start_overview.dart';
 
 part 'start_overview_provider.g.dart';
 
-@Riverpod(keepAlive: true)
+Duration? _noRetry(int retryCount, Object error) => null;
+
+@Riverpod(keepAlive: true, retry: _noRetry)
 Future<StartOverview> startOverview(Ref ref) async {
   final List<Account> accounts = await ref.watch(allAccountsProvider.future);
   final Map<String, int> balances = await ref.watch(

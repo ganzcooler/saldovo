@@ -24,7 +24,7 @@ final class StartOverviewProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'startOverviewProvider',
         isAutoDispose: false,
         dependencies: null,
@@ -46,4 +46,4 @@ final class StartOverviewProvider
   }
 }
 
-String _$startOverviewHash() => r'075bd803d28e34417be5847721204690c76fb9c6';
+String _$startOverviewHash() => r'c4912c7c90447b21f3c76342c313a40a2b79c961';

@@ -9,6 +9,7 @@ import 'package:saldovo/core/database/database_providers.dart';
 import 'package:saldovo/core/router/router.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_text_scaler.dart';
+import 'package:saldovo/features/accounts/presentation/accounts_screen.dart';
 import 'package:saldovo/features/settings/data/drift_user_preferences_repository.dart';
 import 'package:saldovo/features/settings/domain/user_preferences.dart';
 import 'package:saldovo/features/settings/presentation/appearance_controller.dart';
@@ -198,7 +199,10 @@ void main() {
       await tester.tap(row.first);
       await tester.pumpAndSettle();
       expect(find.byType(MoreScreen), findsNothing);
-      if (entry == MoreEntry.appearance) {
+      if (entry == MoreEntry.accounts) {
+        expect(find.byType(AccountsScreen), findsOneWidget);
+        expect(find.text(l10n.accountsTitle), findsWidgets);
+      } else if (entry == MoreEntry.appearance) {
         expect(find.byType(AppearanceScreen), findsOneWidget);
         expect(find.text(l10n.appearanceTitle), findsOneWidget);
       } else {

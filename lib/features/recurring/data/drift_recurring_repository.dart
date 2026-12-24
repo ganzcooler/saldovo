@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/ids/uuid_v7.dart';
 import '../../../core/logging/app_logger.dart';
@@ -31,8 +32,27 @@ class DriftRecurringRepository implements RecurringRepository {
   @override
   Future<void> insert(RecurringRule rule) {
     return guardStorage(() async {
+      await _requireActiveAccount(rule.accountId, field: 'accountArchived');
+      if (rule.targetAccountId case final String targetId) {
+        await _requireActiveAccount(targetId, field: 'targetAccountArchived');
+      }
       await _db.into(_db.recurringRules).insert(rule.toCompanion());
     });
+  }
+
+  Future<void> _requireActiveAccount(
+    String accountId, {
+    required String field,
+  }) async {
+    final AccountRow? account = await (_db.select(
+      _db.accounts,
+    )..where((Accounts tbl) => tbl.id.equals(accountId))).getSingleOrNull();
+    if (account == null) {
+      throw const NotFoundFailure(resource: 'account');
+    }
+    if (account.archivedAt != null) {
+      throw ValidationFailure(field: field);
+    }
   }
 
   @override

@@ -46,4 +46,17 @@ abstract final class WallClock {
   static bool isValidDate(String value) => datePattern.hasMatch(value);
 
   static bool isValidMonth(String value) => monthPattern.hasMatch(value);
+
+  /// Whether [value] is a real local `YYYY-MM-DD` date not after [now]'s day.
+  static bool isValidDateNotFuture(String value, DateTime now) {
+    if (!isValidDate(value)) {
+      return false;
+    }
+    final DateTime? parsed = DateTime.tryParse(value);
+    if (parsed == null || formatDate(parsed) != value) {
+      return false;
+    }
+    final DateTime localNow = now.isUtc ? now.toLocal() : now;
+    return value.compareTo(formatDate(localNow)) <= 0;
+  }
 }

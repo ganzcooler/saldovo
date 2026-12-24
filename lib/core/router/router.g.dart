@@ -9,6 +9,8 @@ part of 'router.dart';
 List<RouteBase> get $appRoutes => [
   $appShellRouteData,
   $accountCreateRoute,
+  $accountEditRoute,
+  $accountDetailRoute,
   $captureRoute,
   $moreRoute,
 ];
@@ -139,6 +141,68 @@ mixin $AccountCreateRoute on GoRouteData {
   void replace(BuildContext context) => context.replace(location);
 }
 
+RouteBase get $accountEditRoute => GoRouteData.$route(
+  path: '/accounts/:accountId/edit',
+  hasOverriddenOnExit: false,
+  factory: $AccountEditRoute._fromState,
+);
+
+mixin $AccountEditRoute on GoRouteData {
+  static AccountEditRoute _fromState(GoRouterState state) =>
+      AccountEditRoute(accountId: state.pathParameters['accountId']!);
+
+  AccountEditRoute get _self => this as AccountEditRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/accounts/${Uri.encodeComponent(_self.accountId)}/edit',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $accountDetailRoute => GoRouteData.$route(
+  path: '/accounts/:accountId',
+  hasOverriddenOnExit: false,
+  factory: $AccountDetailRoute._fromState,
+);
+
+mixin $AccountDetailRoute on GoRouteData {
+  static AccountDetailRoute _fromState(GoRouterState state) =>
+      AccountDetailRoute(accountId: state.pathParameters['accountId']!);
+
+  AccountDetailRoute get _self => this as AccountDetailRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/accounts/${Uri.encodeComponent(_self.accountId)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
 RouteBase get $captureRoute => GoRouteData.$route(
   path: '/capture',
   hasOverriddenOnExit: false,
@@ -146,10 +210,16 @@ RouteBase get $captureRoute => GoRouteData.$route(
 );
 
 mixin $CaptureRoute on GoRouteData {
-  static CaptureRoute _fromState(GoRouterState state) => const CaptureRoute();
+  static CaptureRoute _fromState(GoRouterState state) =>
+      CaptureRoute(accountId: state.uri.queryParameters['account-id']);
+
+  CaptureRoute get _self => this as CaptureRoute;
 
   @override
-  String get location => GoRouteData.$location('/capture');
+  String get location => GoRouteData.$location(
+    '/capture',
+    queryParams: {if (_self.accountId != null) 'account-id': _self.accountId},
+  );
 
   @override
   void go(BuildContext context) => context.go(location);

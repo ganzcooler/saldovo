@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saldovo/core/database/app_database.dart';
+import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/recurring/data/drift_recurring_repository.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/recurring/domain/recurring_rule.dart';
@@ -307,5 +308,54 @@ void main() {
         expect(updated?.nextDueDate, '2027-01-01');
       },
     );
+
+    test('rejects new rules on archived source or target accounts', () async {
+      final archived = await fx.addAccount(
+        id: 'archived',
+        name: 'Altkonto',
+        sortOrder: 1,
+        archivedAt: DateTime.utc(2026, 1, 1),
+      );
+      RecurringRule rule(String id, {String? account, String? target}) {
+        return RecurringRule(
+          id: id,
+          type: target == null
+              ? TransactionType.expense
+              : TransactionType.transfer,
+          amountCents: 2500,
+          accountId: account ?? accountId,
+          targetAccountId: target,
+          title: 'Miete',
+          intervalMonths: 1,
+          startDate: '2026-01-01',
+          anchorMonth: 1,
+          anchorDay: 1,
+          nextDueDate: '2026-01-01',
+          paused: false,
+        );
+      }
+
+      await expectLater(
+        repo.insert(rule('r1', account: archived.id)),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'accountArchived',
+          ),
+        ),
+      );
+      await expectLater(
+        repo.insert(rule('r2', target: archived.id)),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'targetAccountArchived',
+          ),
+        ),
+      );
+      await expectLater(repo.insert(rule('r4')), completes);
+    });
   });
 }

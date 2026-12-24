@@ -8,11 +8,13 @@ import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/features/accounts/data/account_repository_provider.dart';
 import 'package:saldovo/features/accounts/data/drift_account_repository.dart';
 import 'package:saldovo/features/accounts/domain/account.dart';
+import 'package:saldovo/features/accounts/presentation/account_detail_screen.dart';
 import 'package:saldovo/features/start/presentation/start_screen.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 
 import '../../helpers/database_fixture.dart';
 import '../../helpers/pump_app.dart';
+import '../../helpers/router_app.dart';
 
 void main() {
   late AppDatabase db;
@@ -136,5 +138,16 @@ void main() {
     expect(find.text(l10n.startActiveAccountsEmpty), findsOneWidget);
     expect(find.text('Altkonto'), findsNothing);
     expect(find.text(AppFormats.currencyCents(4200)), findsOneWidget);
+  });
+
+  testWidgets('tapping an account card opens the account detail', (
+    WidgetTester tester,
+  ) async {
+    await fx.addAccount(id: 'giro', name: 'Girokonto');
+    await pumpRouterApp(tester, db, initialLocation: '/start');
+    await tester.tap(find.text('Girokonto'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccountDetailScreen), findsOneWidget);
+    expect(find.text('Girokonto'), findsOneWidget);
   });
 }

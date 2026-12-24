@@ -2,6 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/accounts/presentation/account_create_screen.dart';
+import '../../features/accounts/presentation/account_detail_screen.dart';
+import '../../features/accounts/presentation/account_edit_screen.dart';
+import '../../features/accounts/presentation/accounts_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/settings/presentation/appearance_screen.dart';
 import '../../features/settings/presentation/more_entry.dart';
@@ -101,16 +104,40 @@ class AccountCreateRoute extends GoRouteData with $AccountCreateRoute {
       const AccountCreateScreen();
 }
 
+@TypedGoRoute<AccountEditRoute>(path: '/accounts/:accountId/edit')
+class AccountEditRoute extends GoRouteData with $AccountEditRoute {
+  const AccountEditRoute({required this.accountId});
+
+  final String accountId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      AccountEditScreen(accountId: accountId);
+}
+
+@TypedGoRoute<AccountDetailRoute>(path: '/accounts/:accountId')
+class AccountDetailRoute extends GoRouteData with $AccountDetailRoute {
+  const AccountDetailRoute({required this.accountId});
+
+  final String accountId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      AccountDetailScreen(accountId: accountId);
+}
+
 @TypedGoRoute<CaptureRoute>(path: '/capture')
 class CaptureRoute extends GoRouteData with $CaptureRoute {
-  const CaptureRoute();
+  const CaptureRoute({this.accountId});
+
+  final String? accountId;
 
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
     return MaterialPage<void>(
       key: state.pageKey,
       fullscreenDialog: true,
-      child: const CaptureScreen(),
+      child: CaptureScreen(initialAccountId: accountId),
     );
   }
 }
@@ -138,6 +165,9 @@ class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
     final MoreEntry? entry = _parseMoreEntry(entryId);
     if (entry == null) {
       return const NotFoundScreen();
+    }
+    if (entry == MoreEntry.accounts) {
+      return const AccountsScreen();
     }
     if (entry == MoreEntry.appearance) {
       return const AppearanceScreen();

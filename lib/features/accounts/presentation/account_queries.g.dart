@@ -28,7 +28,7 @@ final class AllAccountsProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'allAccountsProvider',
         isAutoDispose: false,
         dependencies: null,
@@ -50,7 +50,7 @@ final class AllAccountsProvider
   }
 }
 
-String _$allAccountsHash() => r'2799270758e46a64184b067ba093b8466e4d02ba';
+String _$allAccountsHash() => r'af21a8b66f335901059929046342fb060fc1d605';
 
 /// Active accounts available for pickers and capture.
 
@@ -72,7 +72,7 @@ final class ActiveAccountsProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'activeAccountsProvider',
         isAutoDispose: false,
         dependencies: null,
@@ -94,7 +94,7 @@ final class ActiveAccountsProvider
   }
 }
 
-String _$activeAccountsHash() => r'dfa635c0a67e7553bdb93821ee75d9d51bf44db9';
+String _$activeAccountsHash() => r'db8e6181357bc8908e3f9ec5c61848adeb4e1767';
 
 /// Current signed balances for all accounts, computed from the ledger.
 
@@ -116,7 +116,7 @@ final class AccountBalancesProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'accountBalancesProvider',
         isAutoDispose: false,
         dependencies: null,
@@ -138,4 +138,4 @@ final class AccountBalancesProvider
   }
 }
 
-String _$accountBalancesHash() => r'256c935329849d17f65a30f6e389a1b782f1e6f6';
+String _$accountBalancesHash() => r'cffc2a6e29905fb71bf61cfc1126244d4c6fee83';

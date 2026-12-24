@@ -109,6 +109,36 @@ abstract class AppLocalizations {
   /// **'Schließen'**
   String get actionClose;
 
+  /// No description provided for @actionCancel.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get actionCancel;
+
+  /// No description provided for @actionEdit.
+  ///
+  /// In de, this message translates to:
+  /// **'Bearbeiten'**
+  String get actionEdit;
+
+  /// No description provided for @actionArchive.
+  ///
+  /// In de, this message translates to:
+  /// **'Archivieren'**
+  String get actionArchive;
+
+  /// No description provided for @actionRestore.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellen'**
+  String get actionRestore;
+
+  /// No description provided for @actionMoreActions.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Aktionen'**
+  String get actionMoreActions;
+
   /// No description provided for @actionRetry.
   ///
   /// In de, this message translates to:
@@ -397,6 +427,12 @@ abstract class AppLocalizations {
   /// **'IBAN (optional)'**
   String get accountIbanLabel;
 
+  /// No description provided for @accountIbanDisplayLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'IBAN'**
+  String get accountIbanDisplayLabel;
+
   /// No description provided for @accountIbanInvalid.
   ///
   /// In de, this message translates to:
@@ -408,6 +444,330 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Diese IBAN wird bereits verwendet.'**
   String get accountIbanDuplicate;
+
+  /// No description provided for @accountEditTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto bearbeiten'**
+  String get accountEditTitle;
+
+  /// No description provided for @accountsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Konten'**
+  String get accountsTitle;
+
+  /// No description provided for @accountsCreate.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto anlegen'**
+  String get accountsCreate;
+
+  /// No description provided for @accountsSectionAssets.
+  ///
+  /// In de, this message translates to:
+  /// **'Vermögen'**
+  String get accountsSectionAssets;
+
+  /// No description provided for @accountsSectionLiabilities.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbindlichkeiten'**
+  String get accountsSectionLiabilities;
+
+  /// No description provided for @accountsSectionArchived.
+  ///
+  /// In de, this message translates to:
+  /// **'Archiviert'**
+  String get accountsSectionArchived;
+
+  /// No description provided for @accountsEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Konten'**
+  String get accountsEmptyTitle;
+
+  /// No description provided for @accountsEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Lege dein erstes Konto an, um Buchungen zu erfassen.'**
+  String get accountsEmptyDescription;
+
+  /// No description provided for @accountsOnlyArchivedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine aktiven Konten'**
+  String get accountsOnlyArchivedTitle;
+
+  /// No description provided for @accountsOnlyArchivedDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Archivierte Konten zählen weiter zum Nettovermögen.'**
+  String get accountsOnlyArchivedDescription;
+
+  /// No description provided for @accountsLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Konten konnten nicht geladen werden.'**
+  String get accountsLoadError;
+
+  /// No description provided for @accountsArchivedBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'Archiviert'**
+  String get accountsArchivedBadge;
+
+  /// No description provided for @accountsMoveUp.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach oben verschieben'**
+  String get accountsMoveUp;
+
+  /// No description provided for @accountsMoveDown.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach unten verschieben'**
+  String get accountsMoveDown;
+
+  /// No description provided for @accountsMovedAnnouncement.
+  ///
+  /// In de, this message translates to:
+  /// **'Verschoben auf Position {position} von {total}.'**
+  String accountsMovedAnnouncement(int position, int total);
+
+  /// No description provided for @accountsArchiveDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto archivieren?'**
+  String get accountsArchiveDialogTitle;
+
+  /// No description provided for @accountsArchiveDialogWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Konto hat einen Kontostand ungleich 0. Es bleibt im Nettovermögen und in der Historie, verschwindet aber aus der aktiven Verwaltung und allen Auswahlen.'**
+  String get accountsArchiveDialogWarning;
+
+  /// No description provided for @accountsDragHandle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sortieren'**
+  String get accountsDragHandle;
+
+  /// No description provided for @accountDetailTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontodetail'**
+  String get accountDetailTitle;
+
+  /// No description provided for @accountDetailNotFoundDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Konto wurde nicht gefunden.'**
+  String get accountDetailNotFoundDescription;
+
+  /// No description provided for @accountDetailLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontodaten konnten nicht geladen werden.'**
+  String get accountDetailLoadError;
+
+  /// No description provided for @accountDetailReconcile.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldo abgleichen'**
+  String get accountDetailReconcile;
+
+  /// No description provided for @accountDetailTransactions.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen'**
+  String get accountDetailTransactions;
+
+  /// No description provided for @accountDetailNoBookingsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Buchungen'**
+  String get accountDetailNoBookingsTitle;
+
+  /// No description provided for @accountDetailNoBookingsDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen auf diesem Konto erscheinen hier.'**
+  String get accountDetailNoBookingsDescription;
+
+  /// No description provided for @accountDetailArchivedNoBookingsDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf archivierten Konten können keine neuen Buchungen erfasst werden.'**
+  String get accountDetailArchivedNoBookingsDescription;
+
+  /// No description provided for @accountDetailCreateBooking.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchung erfassen'**
+  String get accountDetailCreateBooking;
+
+  /// No description provided for @accountDetailTransactionsLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen konnten nicht geladen werden.'**
+  String get accountDetailTransactionsLoadError;
+
+  /// No description provided for @accountDetailLoadMore.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere 50 laden'**
+  String get accountDetailLoadMore;
+
+  /// No description provided for @accountDetailLoadMoreError.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Buchungen konnten nicht geladen werden.'**
+  String get accountDetailLoadMoreError;
+
+  /// No description provided for @accountDetailAllLoaded.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} Buchungen geladen'**
+  String accountDetailAllLoaded(int count);
+
+  /// No description provided for @adjustmentBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldenkorrektur'**
+  String get adjustmentBadge;
+
+  /// No description provided for @reconcileTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldo abgleichen'**
+  String get reconcileTitle;
+
+  /// No description provided for @reconcileCalculatedLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Berechneter Kontostand'**
+  String get reconcileCalculatedLabel;
+
+  /// No description provided for @reconcileActualLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Tatsächlicher Kontostand'**
+  String get reconcileActualLabel;
+
+  /// No description provided for @reconcileDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Datum'**
+  String get reconcileDateLabel;
+
+  /// No description provided for @reconcileDifferenceLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Differenz'**
+  String get reconcileDifferenceLabel;
+
+  /// No description provided for @reconcileSubmit.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldenkorrektur buchen'**
+  String get reconcileSubmit;
+
+  /// No description provided for @reconcileNoDifference.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Differenz'**
+  String get reconcileNoDifference;
+
+  /// No description provided for @reconcileSuccess.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldenkorrektur gebucht'**
+  String get reconcileSuccess;
+
+  /// No description provided for @reconcileActualInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib einen gültigen Betrag ein.'**
+  String get reconcileActualInvalid;
+
+  /// No description provided for @reconcileCalculatedLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontostand konnte nicht berechnet werden.'**
+  String get reconcileCalculatedLoadError;
+
+  /// No description provided for @reconcileDateInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte wähle ein Datum bis heute.'**
+  String get reconcileDateInvalid;
+
+  /// No description provided for @adjustmentEditTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldenkorrektur bearbeiten'**
+  String get adjustmentEditTitle;
+
+  /// No description provided for @adjustmentTitleLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezeichnung'**
+  String get adjustmentTitleLabel;
+
+  /// No description provided for @adjustmentTypeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Typ'**
+  String get adjustmentTypeLabel;
+
+  /// No description provided for @adjustmentTypeValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldenkorrektur'**
+  String get adjustmentTypeValue;
+
+  /// No description provided for @adjustmentAccountLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto'**
+  String get adjustmentAccountLabel;
+
+  /// No description provided for @adjustmentAmountLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Betrag'**
+  String get adjustmentAmountLabel;
+
+  /// No description provided for @adjustmentAmountInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib einen gültigen Betrag ein.'**
+  String get adjustmentAmountInvalid;
+
+  /// No description provided for @adjustmentAmountNonZero.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Betrag darf nicht 0 sein.'**
+  String get adjustmentAmountNonZero;
+
+  /// No description provided for @adjustmentDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Datum'**
+  String get adjustmentDateLabel;
+
+  /// No description provided for @adjustmentDateInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte wähle ein Datum bis heute.'**
+  String get adjustmentDateInvalid;
+
+  /// No description provided for @adjustmentNoteLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz (optional)'**
+  String get adjustmentNoteLabel;
 
   /// No description provided for @startNoAccountsTitle.
   ///

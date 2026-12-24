@@ -19,7 +19,9 @@ import 'capture_selection.dart';
 /// Full-screen capture modal frame. Ticket 03 blocks capture until an account
 /// exists and preselects a newly created account on return.
 class CaptureScreen extends ConsumerWidget {
-  const CaptureScreen({super.key});
+  const CaptureScreen({super.key, this.initialAccountId});
+
+  final String? initialAccountId;
 
   Future<void> _createAccount(BuildContext context, WidgetRef ref) async {
     final Account? created = await const AccountCreateRoute().push<Account>(
@@ -66,7 +68,8 @@ class CaptureScreen extends ConsumerWidget {
               onPrimaryAction: () => unawaited(_createAccount(context, ref)),
             );
           }
-          final String? selectedId = ref.watch(captureSelectionProvider);
+          final String? selectedId =
+              ref.watch(captureSelectionProvider) ?? initialAccountId;
           final Account selected = accounts.firstWhere(
             (Account account) => account.id == selectedId,
             orElse: () => accounts.first,

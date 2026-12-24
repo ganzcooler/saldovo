@@ -102,3 +102,12 @@ int? parseAccountAmountToCents(String input) {
   }
   return euros * 100 + cents;
 }
+
+/// Formats absolute cents into an editable amount string using a decimal
+/// comma, e.g. `1234,56`.
+String formatAccountAmountInput(int cents) {
+  final int absolute = cents.abs();
+  final int euros = absolute ~/ 100;
+  final int centPart = absolute % 100;
+  return '$euros,${centPart.toString().padLeft(2, '0')}';
+}
