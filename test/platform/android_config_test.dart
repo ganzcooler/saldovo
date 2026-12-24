@@ -1,0 +1,148 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+String _read(String path) => File(path).readAsStringSync();
+
+void main() {
+  test('Android identifiers, minSdk and app label are configured', () {
+    final String gradle = _read('android/app/build.gradle.kts');
+    expect(gradle, contains('namespace = "de.saldovo.app"'));
+    expect(gradle, contains('applicationId = "de.saldovo.app"'));
+    expect(gradle, contains('minSdk = 26'));
+
+    final String manifest = _read('android/app/src/main/AndroidManifest.xml');
+    expect(manifest, contains('android:label="@string/app_name"'));
+    expect(manifest, isNot(contains('screenOrientation')));
+    expect(
+      _read('android/app/src/main/res/values/strings.xml'),
+      contains('<string name="app_name">Saldovo</string>'),
+    );
+    expect(_read('pubspec.yaml'), contains('name: saldovo'));
+
+    final String mainActivity = _read(
+      'android/app/src/main/kotlin/de/saldovo/app/MainActivity.kt',
+    );
+    expect(mainActivity, contains('package de.saldovo.app'));
+    expect(mainActivity, contains('FlutterFragmentActivity'));
+    expect(mainActivity, isNot(contains('setRequestedOrientation')));
+  });
+
+  test('release manifest declares no INTERNET permission', () {
+    final String manifest = _read('android/app/src/main/AndroidManifest.xml');
+    expect(manifest, isNot(contains('android.permission.INTERNET')));
+    // Only debug/profile tooling manifests may add INTERNET.
+    final String debug = _read('android/app/src/debug/AndroidManifest.xml');
+    expect(debug, contains('android.permission.INTERNET'));
+  });
+
+  test('FLAG_SECURE is applied app-wide', () {
+    final String mainActivity = _read(
+      'android/app/src/main/kotlin/de/saldovo/app/MainActivity.kt',
+    );
+    expect(mainActivity, contains('FLAG_SECURE'));
+    expect(mainActivity, contains('window.addFlags'));
+  });
+
+  test('Android Auto Backup and device transfer exclude everything', () {
+    final String manifest = _read('android/app/src/main/AndroidManifest.xml');
+    expect(manifest, contains('android:allowBackup="false"'));
+    expect(manifest, contains('android:fullBackupContent="@xml/backup_rules"'));
+    expect(
+      manifest,
+      contains('android:dataExtractionRules="@xml/data_extraction_rules"'),
+    );
+
+    final String backup = _read(
+      'android/app/src/main/res/xml/backup_rules.xml',
+    );
+    expect(backup, contains('<full-backup-content>'));
+    for (final String domain in <String>[
+      'database',
+      'sharedpref',
+      'file',
+      'root',
+      'external',
+    ]) {
+      expect(backup, contains('<exclude domain="$domain" path="." />'));
+    }
+    expect(backup, isNot(contains('<include')));
+
+    final String extraction = _read(
+      'android/app/src/main/res/xml/data_extraction_rules.xml',
+    );
+    expect(extraction, contains('<cloud-backup'));
+    expect(extraction, contains('disableIfNoEncryptionCapabilities="true"'));
+    expect(extraction, contains('<device-transfer>'));
+    for (final String domain in <String>[
+      'database',
+      'sharedpref',
+      'file',
+      'root',
+      'external',
+    ]) {
+      expect(
+        RegExp('<exclude domain="$domain" path="\\." />')
+            .allMatches(extraction)
+            .length,
+        2,
+        reason: 'exclude $domain in cloud-backup and device-transfer',
+      );
+    }
+    expect(extraction, isNot(contains('<include')));
+  });
+
+  test('adaptive icon kit is integrated without legacy PNGs', () {
+    const String res = 'android/app/src/main/res';
+    expect(
+      File('$res/drawable/ic_launcher_foreground.xml').existsSync(),
+      isTrue,
+    );
+    expect(
+      File('$res/drawable/ic_launcher_monochrome.xml').existsSync(),
+      isTrue,
+    );
+    expect(File('$res/mipmap-anydpi-v26/ic_launcher.xml').existsSync(), isTrue);
+    expect(
+      File('$res/mipmap-anydpi-v26/ic_launcher_round.xml').existsSync(),
+      isTrue,
+    );
+    expect(File('$res/mipmap-anydpi-v33/ic_launcher.xml').existsSync(), isTrue);
+    expect(
+      File('$res/mipmap-anydpi-v33/ic_launcher_round.xml').existsSync(),
+      isTrue,
+    );
+    expect(
+      _read('$res/values/colors.xml'),
+      contains('<color name="ic_launcher_background">#1E5B45</color>'),
+    );
+    expect(Directory('$res/mipmap-hdpi').existsSync(), isFalse);
+    expect(
+      _read('$res/mipmap-anydpi-v33/ic_launcher.xml'),
+      contains('ic_launcher_monochrome'),
+    );
+  });
+
+  test('local pipeline files are pinned and local-only', () {
+    expect(_read('.fvmrc'), contains('3.50.4'));
+    expect(Directory('.github/workflows').existsSync(), isFalse);
+
+    final File hook = File('.githooks/pre-push');
+    expect(hook.existsSync(), isTrue);
+    expect(hook.readAsStringSync(), contains('tool/ci.sh fast'));
+    expect(hook.statSync().mode & 0x49, isNonZero);
+
+    final File script = File('tool/ci.sh');
+    expect(script.existsSync(), isTrue);
+    final String content = script.readAsStringSync();
+    expect(content, contains('fast)'));
+    expect(content, contains('full)'));
+    expect(content, contains('--set-exit-if-changed'));
+    expect(content, contains('format'));
+    expect(content, contains('analyze --fatal-infos --fatal-warnings'));
+    expect(content, contains('test integration_test'));
+    expect(content, contains('build apk --release'));
+    expect(content, contains('android.permission.INTERNET'));
+    expect(script.statSync().mode & 0x49, isNonZero);
+  });
+}

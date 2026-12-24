@@ -1,0 +1,18 @@
+import '../l10n/l10n.dart';
+import 'app_failure.dart';
+
+/// Central mapping from any error to a German user-facing message.
+///
+/// Unknown errors always produce the generic message; raw messages, paths,
+/// SQL fragments, identifiers or financial values are never surfaced.
+String appErrorMessage(Object error, AppLocalizations l10n) {
+  return switch (error) {
+    ValidationFailure() => l10n.errorValidation,
+    NotFoundFailure() => l10n.errorNotFound,
+    CryptoFailure() => l10n.errorCrypto,
+    ImportFailure() => l10n.errorImport,
+    StorageFailure(kind: StorageFailureKind.full) => l10n.errorStorageFull,
+    StorageFailure() => l10n.errorStorage,
+    _ => l10n.errorUnexpected,
+  };
+}

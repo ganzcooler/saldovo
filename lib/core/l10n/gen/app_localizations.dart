@@ -1,0 +1,503 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_de.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('de')];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldovo'**
+  String get appTitle;
+
+  /// No description provided for @actionBack.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück'**
+  String get actionBack;
+
+  /// No description provided for @actionClose.
+  ///
+  /// In de, this message translates to:
+  /// **'Schließen'**
+  String get actionClose;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut versuchen'**
+  String get actionRetry;
+
+  /// No description provided for @actionToHome.
+  ///
+  /// In de, this message translates to:
+  /// **'Zur Startseite'**
+  String get actionToHome;
+
+  /// No description provided for @navLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Hauptnavigation'**
+  String get navLabel;
+
+  /// No description provided for @tabStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Start'**
+  String get tabStart;
+
+  /// No description provided for @tabTransactions.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen'**
+  String get tabTransactions;
+
+  /// No description provided for @tabCapture.
+  ///
+  /// In de, this message translates to:
+  /// **'Erfassen'**
+  String get tabCapture;
+
+  /// No description provided for @tabReports.
+  ///
+  /// In de, this message translates to:
+  /// **'Auswertungen'**
+  String get tabReports;
+
+  /// No description provided for @tabMore.
+  ///
+  /// In de, this message translates to:
+  /// **'Mehr'**
+  String get tabMore;
+
+  /// No description provided for @captureSemanticsLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchung erfassen'**
+  String get captureSemanticsLabel;
+
+  /// No description provided for @startEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Daten'**
+  String get startEmptyTitle;
+
+  /// No description provided for @startEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine Übersicht für den laufenden Monat erscheint hier, sobald du ein Konto angelegt hast.'**
+  String get startEmptyDescription;
+
+  /// No description provided for @transactionsEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Buchungen'**
+  String get transactionsEmptyTitle;
+
+  /// No description provided for @transactionsEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Sobald du eine Buchung erfasst, erscheint sie hier.'**
+  String get transactionsEmptyDescription;
+
+  /// No description provided for @reportsEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Auswertungen'**
+  String get reportsEmptyTitle;
+
+  /// No description provided for @reportsEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.'**
+  String get reportsEmptyDescription;
+
+  /// No description provided for @captureTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Erfassen'**
+  String get captureTitle;
+
+  /// No description provided for @capturePlaceholderTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Erfassung'**
+  String get capturePlaceholderTitle;
+
+  /// No description provided for @capturePlaceholderDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Betrag-first-Erfassungsflow wird in einem späteren Schritt ergänzt.'**
+  String get capturePlaceholderDescription;
+
+  /// No description provided for @moreTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Mehr'**
+  String get moreTitle;
+
+  /// No description provided for @moreGroupManage.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwalten'**
+  String get moreGroupManage;
+
+  /// No description provided for @moreGroupSecurity.
+  ///
+  /// In de, this message translates to:
+  /// **'Sicherheit'**
+  String get moreGroupSecurity;
+
+  /// No description provided for @moreGroupData.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten'**
+  String get moreGroupData;
+
+  /// No description provided for @moreGroupAppearance.
+  ///
+  /// In de, this message translates to:
+  /// **'Darstellung'**
+  String get moreGroupAppearance;
+
+  /// No description provided for @moreGroupAbout.
+  ///
+  /// In de, this message translates to:
+  /// **'Über'**
+  String get moreGroupAbout;
+
+  /// No description provided for @moreAccounts.
+  ///
+  /// In de, this message translates to:
+  /// **'Konten'**
+  String get moreAccounts;
+
+  /// No description provided for @moreCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien'**
+  String get moreCategories;
+
+  /// No description provided for @moreBudgets.
+  ///
+  /// In de, this message translates to:
+  /// **'Budgets'**
+  String get moreBudgets;
+
+  /// No description provided for @moreRecurring.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederkehrende Buchungen'**
+  String get moreRecurring;
+
+  /// No description provided for @moreAppLock.
+  ///
+  /// In de, this message translates to:
+  /// **'App-Sperre'**
+  String get moreAppLock;
+
+  /// No description provided for @moreAppLockDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'PIN oder Biometrie'**
+  String get moreAppLockDetail;
+
+  /// No description provided for @moreCreateBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup erstellen'**
+  String get moreCreateBackup;
+
+  /// No description provided for @moreRestoreBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wiederherstellen'**
+  String get moreRestoreBackup;
+
+  /// No description provided for @moreLastBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt gesichert'**
+  String get moreLastBackup;
+
+  /// No description provided for @moreLastBackupNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch kein Backup'**
+  String get moreLastBackupNone;
+
+  /// No description provided for @moreAutoBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Android-Auto-Backup'**
+  String get moreAutoBackup;
+
+  /// No description provided for @moreAutoBackupDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'Deaktiviert'**
+  String get moreAutoBackupDetail;
+
+  /// No description provided for @moreCsvImport.
+  ///
+  /// In de, this message translates to:
+  /// **'CSV-Import'**
+  String get moreCsvImport;
+
+  /// No description provided for @moreDeleteAllData.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Daten löschen'**
+  String get moreDeleteAllData;
+
+  /// No description provided for @moreAppearance.
+  ///
+  /// In de, this message translates to:
+  /// **'Design & Textgröße'**
+  String get moreAppearance;
+
+  /// No description provided for @moreAppearanceDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'Design, Textgröße und Farbschema'**
+  String get moreAppearanceDetail;
+
+  /// No description provided for @moreColorScheme.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbschema'**
+  String get moreColorScheme;
+
+  /// No description provided for @moreColorSchemeValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldovo Grün · fest'**
+  String get moreColorSchemeValue;
+
+  /// No description provided for @moreVersion.
+  ///
+  /// In de, this message translates to:
+  /// **'Version'**
+  String get moreVersion;
+
+  /// No description provided for @moreVersionValue.
+  ///
+  /// In de, this message translates to:
+  /// **'1.0.0 · Build 1'**
+  String get moreVersionValue;
+
+  /// No description provided for @moreLicense.
+  ///
+  /// In de, this message translates to:
+  /// **'Lizenz'**
+  String get moreLicense;
+
+  /// No description provided for @moreLicenseValue.
+  ///
+  /// In de, this message translates to:
+  /// **'GPL-3.0'**
+  String get moreLicenseValue;
+
+  /// No description provided for @moreOpenSource.
+  ///
+  /// In de, this message translates to:
+  /// **'Open-Source-Lizenzen'**
+  String get moreOpenSource;
+
+  /// No description provided for @morePrivacy.
+  ///
+  /// In de, this message translates to:
+  /// **'Datenschutz'**
+  String get morePrivacy;
+
+  /// No description provided for @moreDiagnostics.
+  ///
+  /// In de, this message translates to:
+  /// **'Diagnose'**
+  String get moreDiagnostics;
+
+  /// No description provided for @placeholderTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch nicht verfügbar'**
+  String get placeholderTitle;
+
+  /// No description provided for @placeholderDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Bereich wird in einem späteren Schritt ergänzt.'**
+  String get placeholderDescription;
+
+  /// No description provided for @notFoundTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht gefunden'**
+  String get notFoundTitle;
+
+  /// No description provided for @notFoundDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Die aufgerufene Seite wurde nicht gefunden.'**
+  String get notFoundDescription;
+
+  /// No description provided for @errorValidation.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Eingabe ist ungültig. Bitte prüfe deine Angaben.'**
+  String get errorValidation;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Eintrag wurde nicht gefunden.'**
+  String get errorNotFound;
+
+  /// No description provided for @errorCrypto.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Daten konnten nicht entschlüsselt werden.'**
+  String get errorCrypto;
+
+  /// No description provided for @errorImport.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Import konnte nicht abgeschlossen werden.'**
+  String get errorImport;
+
+  /// No description provided for @errorStorage.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Daten konnten nicht gespeichert werden.'**
+  String get errorStorage;
+
+  /// No description provided for @errorStorageFull.
+  ///
+  /// In de, this message translates to:
+  /// **'Speicher voll – nichts wurde gespeichert. Gib Gerätespeicher frei und versuche es erneut.'**
+  String get errorStorageFull;
+
+  /// No description provided for @errorUnexpected.
+  ///
+  /// In de, this message translates to:
+  /// **'Etwas ist schiefgelaufen. Bitte versuche es erneut.'**
+  String get errorUnexpected;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['de'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

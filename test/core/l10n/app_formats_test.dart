@@ -1,0 +1,45 @@
+import 'dart:ui' show Locale;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:saldovo/core/l10n/app_formats.dart';
+import 'package:saldovo/core/l10n/l10n.dart';
+
+String _normalizeSpaces(String value) => value.replaceAll('\u00A0', ' ');
+
+void main() {
+  setUpAll(AppFormats.initialize);
+
+  test('formats Euro cents with de_DE grouping and decimal comma', () {
+    expect(_normalizeSpaces(AppFormats.currencyCents(123456)), '1.234,56 €');
+    expect(_normalizeSpaces(AppFormats.currencyCents(0)), '0,00 €');
+    expect(_normalizeSpaces(AppFormats.currencyCents(-1250)), '-12,50 €');
+  });
+
+  test('formats dates and times with de_DE patterns', () {
+    final DateTime value = DateTime(2026, 12, 24, 9, 5);
+    expect(AppFormats.date(value), '24.12.2026');
+    expect(AppFormats.dateTime(value), '24.12.2026 09:05');
+  });
+
+  test('formats numbers and percentages with de_DE separators', () {
+    expect(AppFormats.number(1234.5), '1.234,5');
+    expect(AppFormats.number(1234.56, maxFractionDigits: 1), '1.234,6');
+    expect(_normalizeSpaces(AppFormats.percent(0.125)), '12,5 %');
+  });
+
+  test('German ARB strings are loaded as template locale', () async {
+    final AppLocalizations l10n = await AppLocalizations.delegate.load(
+      const Locale('de'),
+    );
+    expect(l10n.appTitle, 'Saldovo');
+    expect(l10n.tabStart, 'Start');
+    expect(l10n.tabTransactions, 'Buchungen');
+    expect(l10n.tabCapture, 'Erfassen');
+    expect(l10n.tabReports, 'Auswertungen');
+    expect(l10n.tabMore, 'Mehr');
+    expect(
+      l10n.errorUnexpected,
+      'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+    );
+  });
+}

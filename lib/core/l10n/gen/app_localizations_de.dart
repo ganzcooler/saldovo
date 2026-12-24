@@ -1,0 +1,209 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for German (`de`).
+class AppLocalizationsDe extends AppLocalizations {
+  AppLocalizationsDe([String locale = 'de']) : super(locale);
+
+  @override
+  String get appTitle => 'Saldovo';
+
+  @override
+  String get actionBack => 'Zurück';
+
+  @override
+  String get actionClose => 'Schließen';
+
+  @override
+  String get actionRetry => 'Erneut versuchen';
+
+  @override
+  String get actionToHome => 'Zur Startseite';
+
+  @override
+  String get navLabel => 'Hauptnavigation';
+
+  @override
+  String get tabStart => 'Start';
+
+  @override
+  String get tabTransactions => 'Buchungen';
+
+  @override
+  String get tabCapture => 'Erfassen';
+
+  @override
+  String get tabReports => 'Auswertungen';
+
+  @override
+  String get tabMore => 'Mehr';
+
+  @override
+  String get captureSemanticsLabel => 'Buchung erfassen';
+
+  @override
+  String get startEmptyTitle => 'Noch keine Daten';
+
+  @override
+  String get startEmptyDescription =>
+      'Deine Übersicht für den laufenden Monat erscheint hier, sobald du ein Konto angelegt hast.';
+
+  @override
+  String get transactionsEmptyTitle => 'Noch keine Buchungen';
+
+  @override
+  String get transactionsEmptyDescription =>
+      'Sobald du eine Buchung erfasst, erscheint sie hier.';
+
+  @override
+  String get reportsEmptyTitle => 'Auswertungen';
+
+  @override
+  String get reportsEmptyDescription =>
+      'Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.';
+
+  @override
+  String get captureTitle => 'Erfassen';
+
+  @override
+  String get capturePlaceholderTitle => 'Erfassung';
+
+  @override
+  String get capturePlaceholderDescription =>
+      'Der Betrag-first-Erfassungsflow wird in einem späteren Schritt ergänzt.';
+
+  @override
+  String get moreTitle => 'Mehr';
+
+  @override
+  String get moreGroupManage => 'Verwalten';
+
+  @override
+  String get moreGroupSecurity => 'Sicherheit';
+
+  @override
+  String get moreGroupData => 'Daten';
+
+  @override
+  String get moreGroupAppearance => 'Darstellung';
+
+  @override
+  String get moreGroupAbout => 'Über';
+
+  @override
+  String get moreAccounts => 'Konten';
+
+  @override
+  String get moreCategories => 'Kategorien';
+
+  @override
+  String get moreBudgets => 'Budgets';
+
+  @override
+  String get moreRecurring => 'Wiederkehrende Buchungen';
+
+  @override
+  String get moreAppLock => 'App-Sperre';
+
+  @override
+  String get moreAppLockDetail => 'PIN oder Biometrie';
+
+  @override
+  String get moreCreateBackup => 'Backup erstellen';
+
+  @override
+  String get moreRestoreBackup => 'Backup wiederherstellen';
+
+  @override
+  String get moreLastBackup => 'Zuletzt gesichert';
+
+  @override
+  String get moreLastBackupNone => 'Noch kein Backup';
+
+  @override
+  String get moreAutoBackup => 'Android-Auto-Backup';
+
+  @override
+  String get moreAutoBackupDetail => 'Deaktiviert';
+
+  @override
+  String get moreCsvImport => 'CSV-Import';
+
+  @override
+  String get moreDeleteAllData => 'Alle Daten löschen';
+
+  @override
+  String get moreAppearance => 'Design & Textgröße';
+
+  @override
+  String get moreAppearanceDetail => 'Design, Textgröße und Farbschema';
+
+  @override
+  String get moreColorScheme => 'Farbschema';
+
+  @override
+  String get moreColorSchemeValue => 'Saldovo Grün · fest';
+
+  @override
+  String get moreVersion => 'Version';
+
+  @override
+  String get moreVersionValue => '1.0.0 · Build 1';
+
+  @override
+  String get moreLicense => 'Lizenz';
+
+  @override
+  String get moreLicenseValue => 'GPL-3.0';
+
+  @override
+  String get moreOpenSource => 'Open-Source-Lizenzen';
+
+  @override
+  String get morePrivacy => 'Datenschutz';
+
+  @override
+  String get moreDiagnostics => 'Diagnose';
+
+  @override
+  String get placeholderTitle => 'Noch nicht verfügbar';
+
+  @override
+  String get placeholderDescription =>
+      'Dieser Bereich wird in einem späteren Schritt ergänzt.';
+
+  @override
+  String get notFoundTitle => 'Nicht gefunden';
+
+  @override
+  String get notFoundDescription =>
+      'Die aufgerufene Seite wurde nicht gefunden.';
+
+  @override
+  String get errorValidation =>
+      'Die Eingabe ist ungültig. Bitte prüfe deine Angaben.';
+
+  @override
+  String get errorNotFound => 'Der Eintrag wurde nicht gefunden.';
+
+  @override
+  String get errorCrypto => 'Die Daten konnten nicht entschlüsselt werden.';
+
+  @override
+  String get errorImport => 'Der Import konnte nicht abgeschlossen werden.';
+
+  @override
+  String get errorStorage => 'Die Daten konnten nicht gespeichert werden.';
+
+  @override
+  String get errorStorageFull =>
+      'Speicher voll – nichts wurde gespeichert. Gib Gerätespeicher frei und versuche es erneut.';
+
+  @override
+  String get errorUnexpected =>
+      'Etwas ist schiefgelaufen. Bitte versuche es erneut.';
+}

@@ -1,0 +1,35 @@
+name: saldovo
+description: "Saldovo – lokale Finanzverwaltung für Android."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  go_router_builder: ^4.5.5
+  intl: ^0.20.3
+  logging: ^1.3.0
+  material_ui: ^1.1.0
+  path_provider: ^2.1.7
+  riverpod_annotation: ^4.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  riverpod_generator: ^4.0.10
+  build_runner: ^2.17.2
+  riverpod_lint: ^3.2.0
+
+flutter:
+  uses-material-design: true
+  generate: true
