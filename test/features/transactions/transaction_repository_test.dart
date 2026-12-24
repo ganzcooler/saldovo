@@ -1,0 +1,344 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:saldovo/core/database/app_database.dart';
+import 'package:saldovo/core/errors/app_failure.dart';
+import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
+import 'package:saldovo/features/transactions/domain/transaction.dart';
+import 'package:saldovo/features/transactions/domain/transaction_repository.dart';
+
+import '../../helpers/database_fixture.dart';
+
+void main() {
+  late AppDatabase db;
+  late DbFixture fx;
+  late DriftTransactionRepository repo;
+  late String accountA;
+  late String accountB;
+  late String category1;
+  late String category2;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    await db.ensureReady();
+    fx = DbFixture(db);
+    repo = DriftTransactionRepository(db);
+    accountA = (await fx.addAccount(name: 'A')).id;
+    accountB = (await fx.addAccount(name: 'B')).id;
+    category1 = (await fx.addCategory(name: 'C1')).id;
+    category2 = (await fx.addCategory(name: 'C2')).id;
+  });
+
+  tearDown(() => db.close());
+
+  group('keyset list', () {
+    test(
+      'orders by occurred_at DESC, id DESC and paginates without gaps',
+      () async {
+        const String idA = '00000000-0000-7000-8000-00000000000a';
+        const String idB = '00000000-0000-7000-8000-00000000000b';
+        const String idC = '00000000-0000-7000-8000-00000000000c';
+        await fx.addTransaction(
+          id: idA,
+          accountId: accountA,
+          title: 'A',
+          occurredAt: '2026-12-10T10:00',
+        );
+        await fx.addTransaction(
+          id: idB,
+          accountId: accountA,
+          title: 'B',
+          occurredAt: '2026-12-10T10:00',
+        );
+        await fx.addTransaction(
+          id: idC,
+          accountId: accountA,
+          title: 'C',
+          occurredAt: '2026-12-11T10:00',
+        );
+        await fx.addTransaction(
+          id: 'deleted',
+          accountId: accountA,
+          title: 'Deleted',
+          occurredAt: '2026-12-12T10:00',
+          deletedAt: DateTime.utc(2026, 12, 12),
+        );
+
+        final List<String> seen = <String>[];
+        TransactionCursor? cursor;
+        bool hasMore = true;
+        int pages = 0;
+        while (hasMore) {
+          final TransactionPage page = await repo.listPage(
+            cursor: cursor,
+            limit: 2,
+          );
+          seen.addAll(page.items.map((Transaction tx) => tx.id));
+          hasMore = page.hasMore;
+          cursor = page.nextCursor;
+          pages++;
+          if (pages > 4) {
+            fail('pagination did not terminate');
+          }
+        }
+        expect(seen, <String>[idC, idB, idA]);
+        expect(pages, 2);
+      },
+    );
+
+    test('account filter paginates with the same keyset order', () async {
+      final List<String> ids = <String>[];
+      for (int i = 0; i < 5; i++) {
+        final bool asTarget = i.isOdd;
+        final String id =
+            '00000000-0000-7000-8000-0000000001${i.toString().padLeft(2, '0')}';
+        await fx.addTransaction(
+          id: id,
+          type: asTarget ? TransactionType.transfer : TransactionType.expense,
+          accountId: asTarget ? accountB : accountA,
+          targetAccountId: asTarget ? accountA : null,
+          title: 'A$i',
+          occurredAt: '2026-12-1${i}T10:00',
+        );
+        ids.add(id);
+      }
+      final List<String> seen = <String>[];
+      TransactionCursor? cursor;
+      bool hasMore = true;
+      while (hasMore) {
+        final TransactionPage page = await repo.listPage(
+          cursor: cursor,
+          limit: 2,
+          filter: TransactionListFilter(accountId: accountA),
+        );
+        seen.addAll(page.items.map((Transaction tx) => tx.id));
+        hasMore = page.hasMore;
+        cursor = page.nextCursor;
+      }
+      expect(seen, ids.reversed.toList());
+    });
+
+    test('filters by account (source and target), category, uncategorized '
+        'and type', () async {
+      final String expense = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000001',
+        accountId: accountA,
+        categoryId: category1,
+        title: 'Expense',
+        occurredAt: '2026-12-10T10:00',
+      )).id;
+      final String incomeUncategorized = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000002',
+        type: TransactionType.income,
+        accountId: accountA,
+        title: 'Income',
+        occurredAt: '2026-12-11T10:00',
+      )).id;
+      final String transfer = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000003',
+        type: TransactionType.transfer,
+        accountId: accountA,
+        targetAccountId: accountB,
+        title: 'Transfer',
+        occurredAt: '2026-12-12T10:00',
+      )).id;
+      final String adjustment = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000004',
+        type: TransactionType.adjustment,
+        amountCents: 500,
+        accountId: accountB,
+        title: 'Adjustment',
+        occurredAt: '2026-12-13T10:00',
+      )).id;
+
+      Future<List<String>> ids(TransactionListFilter filter) async {
+        final TransactionPage page = await repo.listPage(filter: filter);
+        return page.items.map((Transaction tx) => tx.id).toList();
+      }
+
+      expect(await ids(TransactionListFilter(accountId: accountA)), <String>[
+        transfer,
+        incomeUncategorized,
+        expense,
+      ]);
+      expect(await ids(TransactionListFilter(accountId: accountB)), <String>[
+        adjustment,
+        transfer,
+      ]);
+      expect(await ids(TransactionListFilter(categoryId: category1)), <String>[
+        expense,
+      ]);
+      expect(
+        await ids(const TransactionListFilter(uncategorized: true)),
+        <String>[incomeUncategorized],
+      );
+      expect(
+        await ids(const TransactionListFilter(type: TransactionType.transfer)),
+        <String>[transfer],
+      );
+      expect(
+        await ids(
+          const TransactionListFilter(
+            accountId: '',
+            type: TransactionType.expense,
+          ),
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('running balances', () {
+    late String openingA;
+    late String expenseA;
+    late String incomeA;
+    late String transfer;
+    late String laterExpense;
+
+    setUp(() async {
+      openingA = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000101',
+        type: TransactionType.adjustment,
+        amountCents: 100000,
+        accountId: accountA,
+        title: 'Anfangsbestand',
+        occurredAt: '2026-01-01T00:00',
+      )).id;
+      await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000102',
+        type: TransactionType.adjustment,
+        amountCents: 50000,
+        accountId: accountB,
+        title: 'Anfangsbestand',
+        occurredAt: '2026-01-01T00:00',
+      );
+      expenseA = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000103',
+        accountId: accountA,
+        categoryId: category1,
+        amountCents: 20000,
+        title: 'Ausgabe',
+        occurredAt: '2026-01-02T10:00',
+      )).id;
+      incomeA = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000104',
+        type: TransactionType.income,
+        accountId: accountA,
+        amountCents: 5000,
+        title: 'Einnahme',
+        occurredAt: '2026-01-03T10:00',
+      )).id;
+      transfer = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000105',
+        type: TransactionType.transfer,
+        accountId: accountA,
+        targetAccountId: accountB,
+        amountCents: 10000,
+        title: 'Umbuchung',
+        occurredAt: '2026-01-04T10:00',
+      )).id;
+      laterExpense = (await fx.addTransaction(
+        id: '00000000-0000-7000-8000-000000000106',
+        accountId: accountA,
+        amountCents: 1000,
+        title: 'Später',
+        occurredAt: '2026-01-05T10:00',
+      )).id;
+    });
+
+    test(
+      'computes bulk running balances across accounts and transfers',
+      () async {
+        final List<RunningBalance> balances = await repo.runningBalancesForPage(
+          <String>[openingA, expenseA, incomeA, transfer],
+        );
+        Map<String, int> byKey() => <String, int>{
+          for (final RunningBalance b in balances)
+            '${b.transactionId}|${b.accountId}': b.balanceCents,
+        };
+        expect(byKey(), <String, int>{
+          '$openingA|$accountA': 100000,
+          '$expenseA|$accountA': 80000,
+          '$incomeA|$accountA': 85000,
+          '$transfer|$accountA': 75000,
+          '$transfer|$accountB': 60000,
+        });
+        // Later transactions do not change the balance shown on earlier rows.
+        expect(byKey()['$incomeA|$accountA'], 85000);
+
+        final List<RunningBalance> filtered = await repo.runningBalancesForPage(
+          <String>[transfer],
+          accountFilter: accountB,
+        );
+        expect(filtered.length, 1);
+        expect(filtered.single.accountId, accountB);
+        expect(filtered.single.balanceCents, 60000);
+      },
+    );
+
+    test('recomputes after soft delete and handles missing ids', () async {
+      await repo.softDelete(expenseA, DateTime.utc(2026, 1, 10));
+      final List<RunningBalance> balances = await repo.runningBalancesForPage(
+        <String>[incomeA, transfer],
+      );
+      final Map<String, int> byKey = <String, int>{
+        for (final RunningBalance b in balances)
+          '${b.transactionId}|${b.accountId}': b.balanceCents,
+      };
+      expect(byKey['$incomeA|$accountA'], 105000);
+      expect(byKey['$transfer|$accountA'], 95000);
+      expect(byKey['$transfer|$accountB'], 60000);
+
+      expect(await repo.runningBalancesForPage(const <String>[]), isEmpty);
+      expect(await repo.runningBalancesForPage(<String>['missing']), isEmpty);
+      expect((await repo.getById(laterExpense))!.id, laterExpense);
+    });
+  });
+
+  group('transaction mutations', () {
+    test('insert, update, soft delete and adjustment protection', () async {
+      final Transaction created = Transaction(
+        id: '00000000-0000-7000-8000-000000000201',
+        type: TransactionType.expense,
+        amountCents: 1234,
+        occurredAt: '2026-12-10T10:00',
+        accountId: accountA,
+        categoryId: category2,
+        title: 'Test',
+        payee: 'Shop',
+        note: 'Notiz',
+      );
+      await repo.insert(created);
+      expect(await repo.getById(created.id), created);
+
+      final Transaction updated = created.copyWith(
+        amountCents: 2345,
+        title: 'Geändert',
+        categoryId: null,
+      );
+      await repo.update(updated);
+      expect(await repo.getById(created.id), updated);
+
+      await repo.softDelete(created.id, DateTime.utc(2026, 12, 11, 12));
+      expect(await repo.getById(created.id), isNull);
+      expect(
+        () => repo.softDelete('missing', DateTime.utc(2026, 12, 11)),
+        throwsA(isA<NotFoundFailure>()),
+      );
+
+      final Transaction adjustment = Transaction(
+        id: '00000000-0000-7000-8000-000000000202',
+        type: TransactionType.adjustment,
+        amountCents: -500,
+        occurredAt: '2026-12-10T00:00',
+        accountId: accountA,
+        title: 'Anfangsbestand',
+      );
+      await repo.insert(adjustment);
+      expect(
+        () => repo.softDelete(adjustment.id, DateTime.utc(2026, 12, 11)),
+        throwsA(isA<ValidationFailure>()),
+      );
+      expect(await repo.getById(adjustment.id), adjustment);
+    });
+  });
+}

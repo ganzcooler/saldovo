@@ -427,6 +427,102 @@ abstract class AppLocalizations {
   /// **'Die aufgerufene Seite wurde nicht gefunden.'**
   String get notFoundDescription;
 
+  /// No description provided for @bootstrapOpeningPhase.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten werden geöffnet…'**
+  String get bootstrapOpeningPhase;
+
+  /// No description provided for @bootstrapPreparingPhase.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten werden vorbereitet…'**
+  String get bootstrapPreparingPhase;
+
+  /// No description provided for @bootstrapFailureTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten konnten nicht geöffnet werden'**
+  String get bootstrapFailureTitle;
+
+  /// No description provided for @bootstrapFailureDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldovo konnte die lokalen Daten nicht öffnen. Es wurden keine Daten geändert. Bitte versuche es erneut.'**
+  String get bootstrapFailureDescription;
+
+  /// No description provided for @bootstrapExportDiagnostics.
+  ///
+  /// In de, this message translates to:
+  /// **'Diagnose/Logs exportieren'**
+  String get bootstrapExportDiagnostics;
+
+  /// No description provided for @bootstrapDiagnosticsExported.
+  ///
+  /// In de, this message translates to:
+  /// **'Diagnose wurde exportiert.'**
+  String get bootstrapDiagnosticsExported;
+
+  /// No description provided for @appearanceTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Darstellung'**
+  String get appearanceTitle;
+
+  /// No description provided for @appearanceThemeSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Design'**
+  String get appearanceThemeSection;
+
+  /// No description provided for @appearanceThemeSystem.
+  ///
+  /// In de, this message translates to:
+  /// **'System'**
+  String get appearanceThemeSystem;
+
+  /// No description provided for @appearanceThemeLight.
+  ///
+  /// In de, this message translates to:
+  /// **'Hell'**
+  String get appearanceThemeLight;
+
+  /// No description provided for @appearanceThemeDark.
+  ///
+  /// In de, this message translates to:
+  /// **'Dunkel'**
+  String get appearanceThemeDark;
+
+  /// No description provided for @appearanceTextSizeSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Textgröße'**
+  String get appearanceTextSizeSection;
+
+  /// No description provided for @appearanceTextSizeStandard.
+  ///
+  /// In de, this message translates to:
+  /// **'Standard'**
+  String get appearanceTextSizeStandard;
+
+  /// No description provided for @appearanceTextSizeLarge.
+  ///
+  /// In de, this message translates to:
+  /// **'Groß'**
+  String get appearanceTextSizeLarge;
+
+  /// No description provided for @appearanceTextSizeXLarge.
+  ///
+  /// In de, this message translates to:
+  /// **'Sehr groß'**
+  String get appearanceTextSizeXLarge;
+
+  /// No description provided for @appearanceColorSchemeLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbschema Saldovo Grün · fest'**
+  String get appearanceColorSchemeLine;
+
   /// No description provided for @errorValidation.
   ///
   /// In de, this message translates to:

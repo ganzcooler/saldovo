@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/reports/presentation/reports_screen.dart';
+import '../../features/settings/presentation/appearance_screen.dart';
 import '../../features/settings/presentation/more_entry.dart';
 import '../../features/settings/presentation/more_placeholder_screen.dart';
 import '../../features/settings/presentation/more_screen.dart';
@@ -127,6 +128,9 @@ class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
     final MoreEntry? entry = _parseMoreEntry(entryId);
     if (entry == null) {
       return const NotFoundScreen();
+    }
+    if (entry == MoreEntry.appearance) {
+      return const AppearanceScreen();
     }
     return MorePlaceholderScreen(entry: entry);
   }

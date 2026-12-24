@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import '../../features/settings/presentation/appearance_controller.dart';
 
 part 'text_scale_provider.g.dart';
 
@@ -14,16 +18,21 @@ const List<double> appTextScalePresets = <double>[
 
 /// App-level text-size preset from Mehr → Darstellung.
 ///
-/// Persistence is added with Ticket 02; the default is 1.0.
+/// Delegates to the persisted appearance controller; the value applies
+/// immediately and is persisted in `user_preferences`.
 @riverpod
 class AppTextScalePreset extends _$AppTextScalePreset {
   @override
-  double build() => appTextScaleDefault;
+  double build() {
+    return ref.watch(appearanceControllerProvider).textScale;
+  }
 
   void select(double value) {
     if (!appTextScalePresets.contains(value)) {
       return;
     }
-    state = value;
+    unawaited(
+      ref.read(appearanceControllerProvider.notifier).setTextScale(value),
+    );
   }
 }

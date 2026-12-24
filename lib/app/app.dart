@@ -2,13 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/bootstrap/bootstrap_controller.dart';
+import '../core/bootstrap/bootstrap_screen.dart';
+import '../core/bootstrap/bootstrap_state.dart';
 import '../core/l10n/l10n.dart';
+import '../core/router/router.dart';
 import '../core/theme/app_text_scaler.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/text_scale_provider.dart';
-import '../core/router/router.dart';
+import '../features/settings/domain/user_preferences.dart';
+import '../features/settings/presentation/appearance_controller.dart';
 
-/// Root widget: fixed Saldovo themes, German locale, router and text scaling.
+/// Root widget: fixed Saldovo themes, German locale, router, appearance and
+/// bootstrap state machine.
 class SaldovoApp extends ConsumerStatefulWidget {
   const SaldovoApp({super.key, this.router});
 
@@ -38,32 +44,68 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp> {
     super.dispose();
   }
 
+  Widget _withTextScaler(
+    BuildContext context,
+    Widget? child,
+    double textScalePreset,
+  ) {
+    final MediaQueryData mediaQuery = MediaQuery.of(context);
+    return MediaQuery(
+      data: mediaQuery.copyWith(
+        textScaler: AppTextScaler(
+          system: mediaQuery.textScaler,
+          preset: textScalePreset,
+        ),
+      ),
+      child: child ?? const SizedBox.shrink(),
+    );
+  }
+
+  ThemeMode _flutterThemeMode(AppThemeMode mode) {
+    return switch (mode) {
+      AppThemeMode.system => ThemeMode.system,
+      AppThemeMode.light => ThemeMode.light,
+      AppThemeMode.dark => ThemeMode.dark,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final AppearanceState appearance = ref.watch(appearanceControllerProvider);
     final double textScalePreset = ref.watch(appTextScalePresetProvider);
+    final BootstrapState bootstrap = ref.watch(bootstrapControllerProvider);
+    final ThemeMode themeMode = _flutterThemeMode(appearance.themeMode);
+
+    if (!bootstrap.isReady) {
+      return MaterialApp(
+        onGenerateTitle: (BuildContext context) => context.l10n.appTitle,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: themeMode,
+        themeAnimationDuration: Duration.zero,
+        locale: const Locale('de', 'DE'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (BuildContext context, Widget? child) =>
+            _withTextScaler(context, child, textScalePreset),
+        home: BootstrapGate(state: bootstrap),
+      );
+    }
+
     return MaterialApp.router(
       onGenerateTitle: (BuildContext context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       themeAnimationDuration: Duration.zero,
       locale: const Locale('de', 'DE'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: _router,
-      builder: (BuildContext context, Widget? child) {
-        final MediaQueryData mediaQuery = MediaQuery.of(context);
-        return MediaQuery(
-          data: mediaQuery.copyWith(
-            textScaler: AppTextScaler(
-              system: mediaQuery.textScaler,
-              preset: textScalePreset,
-            ),
-          ),
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
+      builder: (BuildContext context, Widget? child) =>
+          _withTextScaler(context, child, textScalePreset),
     );
   }
 }

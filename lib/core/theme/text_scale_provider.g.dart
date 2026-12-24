@@ -10,19 +10,22 @@ part of 'text_scale_provider.dart';
 // ignore_for_file: type=lint, type=warning
 /// App-level text-size preset from Mehr → Darstellung.
 ///
-/// Persistence is added with Ticket 02; the default is 1.0.
+/// Delegates to the persisted appearance controller; the value applies
+/// immediately and is persisted in `user_preferences`.
 
 @ProviderFor(AppTextScalePreset)
 final appTextScalePresetProvider = AppTextScalePresetProvider._();
 
 /// App-level text-size preset from Mehr → Darstellung.
 ///
-/// Persistence is added with Ticket 02; the default is 1.0.
+/// Delegates to the persisted appearance controller; the value applies
+/// immediately and is persisted in `user_preferences`.
 final class AppTextScalePresetProvider
     extends $NotifierProvider<AppTextScalePreset, double> {
   /// App-level text-size preset from Mehr → Darstellung.
   ///
-  /// Persistence is added with Ticket 02; the default is 1.0.
+  /// Delegates to the persisted appearance controller; the value applies
+  /// immediately and is persisted in `user_preferences`.
   AppTextScalePresetProvider._()
     : super(
         from: null,
@@ -51,11 +54,12 @@ final class AppTextScalePresetProvider
 }
 
 String _$appTextScalePresetHash() =>
-    r'd025945de8348b5efdbc8a4d30eb2010116001e3';
+    r'f73dcc8d206026bcf5404d60ea40dfcb87b0a41a';
 
 /// App-level text-size preset from Mehr → Darstellung.
 ///
-/// Persistence is added with Ticket 02; the default is 1.0.
+/// Delegates to the persisted appearance controller; the value applies
+/// immediately and is persisted in `user_preferences`.
 
 abstract class _$AppTextScalePreset extends $Notifier<double> {
   double build();

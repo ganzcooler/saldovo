@@ -184,6 +184,55 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die aufgerufene Seite wurde nicht gefunden.';
 
   @override
+  String get bootstrapOpeningPhase => 'Daten werden geöffnet…';
+
+  @override
+  String get bootstrapPreparingPhase => 'Daten werden vorbereitet…';
+
+  @override
+  String get bootstrapFailureTitle => 'Daten konnten nicht geöffnet werden';
+
+  @override
+  String get bootstrapFailureDescription =>
+      'Saldovo konnte die lokalen Daten nicht öffnen. Es wurden keine Daten geändert. Bitte versuche es erneut.';
+
+  @override
+  String get bootstrapExportDiagnostics => 'Diagnose/Logs exportieren';
+
+  @override
+  String get bootstrapDiagnosticsExported => 'Diagnose wurde exportiert.';
+
+  @override
+  String get appearanceTitle => 'Darstellung';
+
+  @override
+  String get appearanceThemeSection => 'Design';
+
+  @override
+  String get appearanceThemeSystem => 'System';
+
+  @override
+  String get appearanceThemeLight => 'Hell';
+
+  @override
+  String get appearanceThemeDark => 'Dunkel';
+
+  @override
+  String get appearanceTextSizeSection => 'Textgröße';
+
+  @override
+  String get appearanceTextSizeStandard => 'Standard';
+
+  @override
+  String get appearanceTextSizeLarge => 'Groß';
+
+  @override
+  String get appearanceTextSizeXLarge => 'Sehr groß';
+
+  @override
+  String get appearanceColorSchemeLine => 'Farbschema Saldovo Grün · fest';
+
+  @override
   String get errorValidation =>
       'Die Eingabe ist ungültig. Bitte prüfe deine Angaben.';
 

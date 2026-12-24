@@ -39,22 +39,26 @@ directly to `main`.
 ## Code generation
 
 ```sh
-fvm dart run build_runner build   # go_router_builder + riverpod_generator
+fvm dart run build_runner build   # drift, freezed, go_router_builder + riverpod_generator
+fvm dart run drift_dev schema dump lib/core/database/app_database.dart lib/core/database/schemas/
 fvm flutter gen-l10n              # German ARB -> lib/core/l10n/gen
 ```
 
-Generated files (`*.g.dart`, `lib/core/l10n/gen/`) are committed so the local
-pipeline does not need to regenerate them.
+Generated files (`*.g.dart`, `*.freezed.dart`, `lib/core/l10n/gen/`) are
+committed so the local pipeline does not need to regenerate them. Schema
+snapshots are checked in under `lib/core/database/schemas/`.
 
 ## Structure
 
 - `lib/app/` – root app widget.
-- `lib/core/` – cross-cutting: router/shell/NotFound (`core/router`), theme
+- `lib/core/` – cross-cutting: bootstrap state machine, drift database/schema
+  v1 (FTS5, indexes, pragmas, logical tables), router/shell/NotFound, theme
   (fixed D tokens, no dynamic colour), l10n/formatting, typed `AppFailure`
-  errors, logging, shared widgets.
+  errors, diagnostics export, logging, shared widgets.
 - `lib/features/<feature>/{data,domain,presentation}` – feature-first slices.
-  Presentation never imports drift; cross-feature access goes through
-  repositories.
+  Domain models are freezed classes; drift rows/repositories/mappers stay in
+  `data/`. Presentation never imports drift; cross-feature access goes through
+  repository interfaces.
 - `android/` – platform config (no release `INTERNET` permission, `FLAG_SECURE`,
   Auto Backup/Device Transfer disabled, adaptive icon).
 

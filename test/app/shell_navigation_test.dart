@@ -1,13 +1,17 @@
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/app/app.dart';
+import 'package:saldovo/core/database/app_database.dart';
+import 'package:saldovo/core/database/database_providers.dart';
 import 'package:saldovo/core/router/router.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_text_scaler.dart';
 import 'package:saldovo/core/theme/text_scale_provider.dart';
 import 'package:saldovo/features/reports/presentation/reports_screen.dart';
+import 'package:saldovo/features/settings/presentation/appearance_screen.dart';
 import 'package:saldovo/features/settings/presentation/more_entry.dart';
 import 'package:saldovo/features/settings/presentation/more_screen.dart';
 import 'package:saldovo/core/widgets/app_screen_scaffold.dart';
@@ -17,7 +21,14 @@ import 'package:saldovo/features/transactions/presentation/capture_screen.dart';
 import 'package:saldovo/features/transactions/presentation/transactions_screen.dart';
 
 Future<void> _pumpApp(WidgetTester tester, {GoRouter? router}) async {
-  await tester.pumpWidget(ProviderScope(child: SaldovoApp(router: router)));
+  final AppDatabase db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [appDatabaseOpenerProvider.overrideWithValue(() async => db)],
+      child: SaldovoApp(router: router),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -184,7 +195,12 @@ void main() {
       await tester.tap(row.first);
       await tester.pumpAndSettle();
       expect(find.byType(MoreScreen), findsNothing);
-      expect(find.text(l10n.placeholderTitle), findsOneWidget);
+      if (entry == MoreEntry.appearance) {
+        expect(find.byType(AppearanceScreen), findsOneWidget);
+        expect(find.text(l10n.appearanceTitle), findsOneWidget);
+      } else {
+        expect(find.text(l10n.placeholderTitle), findsOneWidget);
+      }
 
       await tester.tap(find.bySemanticsLabel('Zurück'));
       await tester.pumpAndSettle();
