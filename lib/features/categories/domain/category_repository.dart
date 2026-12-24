@@ -27,9 +27,11 @@ abstract interface class CategoryRepository {
     required String color,
   });
 
-  /// Archives a category without deleting bookings or budget history.
+  /// Archives a category without deleting bookings or budget history and
+  /// pauses affected active recurring rules.
   Future<void> archive({required String id, required DateTime archivedAt});
 
-  /// Restores an archived category so it can be selected again.
+  /// Restores an archived category so it can be selected again. Recurring
+  /// rules paused by the archive stay paused until resumed manually.
   Future<void> restore({required String id});
 }

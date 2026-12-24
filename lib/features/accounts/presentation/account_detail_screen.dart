@@ -26,7 +26,11 @@ import '../../transactions/presentation/adjustment_editor_sheet.dart';
 import '../../transactions/presentation/ledger_refresh.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_presentation.dart';
+import '../../transactions/presentation/transaction_visuals.dart';
 import '../../transactions/presentation/transactions_revision.dart';
+import '../../recurring/data/recurring_repository_provider.dart';
+import '../../recurring/domain/recurring_archive_impact.dart';
+import '../../recurring/presentation/recurring_queries.dart';
 import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
 import 'account_presentation.dart';
@@ -175,6 +179,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         return false;
       }
       ref.invalidate(allAccountsProvider);
+      ref.invalidate(recurringListDataProvider);
       setState(() => _busy = false);
       return true;
     } on Object catch (error) {
@@ -198,17 +203,44 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     await _runAction(retry);
   }
 
+  Future<int> _affectedRecurringRules(String accountId) async {
+    try {
+      final rules = await ref.read(recurringRepositoryProvider).getAll();
+      return countActiveRecurringRulesAffectedByAccountArchive(
+        rules,
+        accountId,
+      );
+    } on Object {
+      return 0;
+    }
+  }
+
   Future<void> _archive(Account account, int balanceCents) async {
     final AppLocalizations l10n = context.l10n;
-    if (balanceCents != 0) {
+    final int affectedRules = await _affectedRecurringRules(account.id);
+    if (!mounted) {
+      return;
+    }
+    if (balanceCents != 0 || affectedRules > 0) {
+      final TextStyle textStyle = SaldovoTypography.body.copyWith(
+        color: context.saldovoColors.ink,
+      );
       final bool? confirmed = await showAppDialog<bool>(
         context: context,
         title: l10n.accountsArchiveDialogTitle,
-        content: Text(
-          l10n.accountsArchiveDialogWarning,
-          style: SaldovoTypography.body.copyWith(
-            color: context.saldovoColors.ink,
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (balanceCents != 0) ...<Widget>[
+              Text(l10n.accountsArchiveDialogWarning, style: textStyle),
+              const SizedBox(height: SaldovoSpacing.xs),
+            ],
+            Text(
+              l10n.recurringArchivePauseCount(affectedRules),
+              style: textStyle,
+            ),
+          ],
         ),
         actions: <Widget>[
           Builder(
@@ -878,12 +910,14 @@ class _AccountTransactionRow extends StatelessWidget {
     final String? typeLabel = isAdjustment
         ? null
         : transactionTypeLabel(transaction.type, l10n);
+    final bool isRecurring = transaction.recurringRuleId != null;
     final String semanticsLabel = <String>[
       transaction.title,
       ?typeLabel,
       dateText,
       AppFormats.semanticCurrencyCents(amountCents),
       if (isAdjustment) l10n.adjustmentBadge,
+      if (isRecurring) l10n.recurringTransactionBadge,
     ].join(', ');
     final Color amountColor = transaction.type == TransactionType.income
         ? colors.positive
@@ -943,25 +977,8 @@ class _AccountTransactionRow extends StatelessWidget {
                           color: colors.muted,
                         ),
                       ),
-                      if (isAdjustment)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SaldovoSpacing.xs,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.accentSoft,
-                            borderRadius: BorderRadius.circular(
-                              SaldovoRadii.pill,
-                            ),
-                          ),
-                          child: Text(
-                            l10n.adjustmentBadge,
-                            style: SaldovoTypography.label.copyWith(
-                              color: colors.accentText,
-                            ),
-                          ),
-                        ),
+                      if (isAdjustment) const TransactionBadge.adjustment(),
+                      if (isRecurring) const TransactionBadge.recurring(),
                     ],
                   ),
                 ],

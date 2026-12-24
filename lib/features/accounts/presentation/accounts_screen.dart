@@ -22,6 +22,9 @@ import '../../../core/domain/name_key.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/router/router.dart';
+import '../../recurring/data/recurring_repository_provider.dart';
+import '../../recurring/domain/recurring_archive_impact.dart';
+import '../../recurring/presentation/recurring_queries.dart';
 import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
 import 'account_presentation.dart';
@@ -61,6 +64,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         return false;
       }
       ref.invalidate(allAccountsProvider);
+      ref.invalidate(recurringListDataProvider);
       setState(() => _busy = false);
       return true;
     } on Object catch (error) {
@@ -143,17 +147,44 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       );
   }
 
+  Future<int> _affectedRecurringRules(String accountId) async {
+    try {
+      final rules = await ref.read(recurringRepositoryProvider).getAll();
+      return countActiveRecurringRulesAffectedByAccountArchive(
+        rules,
+        accountId,
+      );
+    } on Object {
+      return 0;
+    }
+  }
+
   Future<void> _archive(Account account, int balanceCents) async {
     final AppLocalizations l10n = context.l10n;
-    if (balanceCents != 0) {
+    final int affectedRules = await _affectedRecurringRules(account.id);
+    if (!mounted) {
+      return;
+    }
+    if (balanceCents != 0 || affectedRules > 0) {
+      final TextStyle textStyle = SaldovoTypography.body.copyWith(
+        color: context.saldovoColors.ink,
+      );
       final bool? confirmed = await showAppDialog<bool>(
         context: context,
         title: l10n.accountsArchiveDialogTitle,
-        content: Text(
-          l10n.accountsArchiveDialogWarning,
-          style: SaldovoTypography.body.copyWith(
-            color: context.saldovoColors.ink,
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            if (balanceCents != 0) ...<Widget>[
+              Text(l10n.accountsArchiveDialogWarning, style: textStyle),
+              const SizedBox(height: SaldovoSpacing.xs),
+            ],
+            Text(
+              l10n.recurringArchivePauseCount(affectedRules),
+              style: textStyle,
+            ),
+          ],
         ),
         actions: <Widget>[
           Builder(

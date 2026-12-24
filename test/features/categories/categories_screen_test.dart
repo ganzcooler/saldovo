@@ -258,6 +258,12 @@ void main() {
         find.byKey(const ValueKey<String>('category-overflow-c')),
       );
       await _tap(tester, find.text(l10n.actionArchive));
+      expect(find.text(l10n.categoriesArchiveDialogTitle), findsOneWidget);
+      expect(find.text(l10n.recurringArchivePauseCount(0)), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-archive-confirm')),
+      );
       expect(find.text(l10n.errorStorage), findsOneWidget);
       expect(find.text('Wohnen'), findsOneWidget);
       expect(find.text(l10n.categoriesArchivedBadge), findsNothing);
@@ -269,6 +275,111 @@ void main() {
       expect(
         (await DriftCategoryRepository(db).getById('c'))?.archivedAt,
         isNotNull,
+      );
+    },
+  );
+
+  testWidgets(
+    'archive dialog names affected rules, pauses them and restore does not '
+    'resume them',
+    (WidgetTester tester) async {
+      final String accountId = (await fx.addAccount(id: 'a', name: 'Giro')).id;
+      await fx.addCategory(id: 'c', name: 'Wohnen');
+      await fx.addCategory(id: 'other', name: 'Freizeit');
+      await fx.addRecurringRule(
+        id: 'r-active',
+        accountId: accountId,
+        categoryId: 'c',
+        startDate: '2026-12-24',
+        anchorMonth: 12,
+        anchorDay: 24,
+        nextDueDate: '2026-12-24',
+      );
+      await fx.addRecurringRule(
+        id: 'r-other',
+        accountId: accountId,
+        categoryId: 'other',
+        startDate: '2026-12-24',
+        anchorMonth: 12,
+        anchorDay: 24,
+        nextDueDate: '2026-12-24',
+      );
+      await fx.addRecurringRule(
+        id: 'r-ended',
+        accountId: accountId,
+        categoryId: 'c',
+        startDate: '2026-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2027-01-01',
+        endDate: '2026-12-31',
+      );
+      await pumpRouterApp(
+        tester,
+        db,
+        initialLocation: '/more/entry/categories',
+      );
+      final AppLocalizations l10n = await _l10n();
+
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-overflow-c')),
+      );
+      await _tap(tester, find.text(l10n.actionArchive));
+      expect(find.text(l10n.categoriesArchiveDialogTitle), findsOneWidget);
+      expect(find.text(l10n.recurringArchivePauseCount(1)), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-archive-cancel')),
+      );
+      expect(
+        (await DriftCategoryRepository(db).getById('c'))?.archivedAt,
+        isNull,
+      );
+      expect(
+        (await db.select(db.recurringRules).get())
+            .firstWhere((row) => row.id == 'r-active')
+            .paused,
+        isFalse,
+      );
+
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-overflow-c')),
+      );
+      await _tap(tester, find.text(l10n.actionArchive));
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-archive-confirm')),
+      );
+      expect(
+        (await DriftCategoryRepository(db).getById('c'))?.archivedAt,
+        isNotNull,
+      );
+      final Map<String, bool> paused = <String, bool>{
+        for (final RecurringRuleRow row
+            in await db.select(db.recurringRules).get())
+          row.id: row.paused,
+      };
+      expect(paused['r-active'], isTrue);
+      expect(paused['r-other'], isFalse);
+      expect(paused['r-ended'], isFalse);
+      expect(find.text(l10n.categoriesArchivedBadge), findsOneWidget);
+
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-overflow-c')),
+      );
+      await _tap(tester, find.text(l10n.actionRestore));
+      expect(
+        (await DriftCategoryRepository(db).getById('c'))?.archivedAt,
+        isNull,
+      );
+      expect(
+        (await db.select(db.recurringRules).get())
+            .firstWhere((row) => row.id == 'r-active')
+            .paused,
+        isTrue,
       );
     },
   );
@@ -295,7 +406,10 @@ void main() {
         tester,
         find.byKey(const ValueKey<String>('category-overflow-c')),
       );
-      await tester.tap(find.text(l10n.actionArchive));
+      await _tap(tester, find.text(l10n.actionArchive));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('category-archive-confirm')),
+      );
       await tester.pump();
       expect(find.byType(CategoriesScreen), findsOneWidget);
 
@@ -453,6 +567,10 @@ void main() {
       find.byKey(ValueKey<String>('category-overflow-${created.single.id}')),
     );
     await _tap(tester, find.text(l10n.actionArchive));
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('category-archive-confirm')),
+    );
     expect(
       (await DriftCategoryRepository(db).getById(created.single.id))
           ?.archivedAt,

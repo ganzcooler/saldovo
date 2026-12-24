@@ -5,6 +5,7 @@ import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/budgets/data/drift_budget_repository.dart';
 import 'package:saldovo/features/categories/data/drift_category_repository.dart';
 import 'package:saldovo/features/categories/domain/category.dart';
+import 'package:saldovo/features/recurring/data/drift_recurring_repository.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 import 'package:saldovo/features/transactions/domain/transaction_repository.dart';
@@ -278,6 +279,105 @@ void main() {
       await expectLater(
         repo.restore(id: 'missing'),
         throwsA(isA<NotFoundFailure>()),
+      );
+    });
+
+    test('archive auto-pauses affected active recurring rules and restore '
+        'does not resume them', () async {
+      final Category category = await repo.create(
+        name: 'Wohnen',
+        icon: 'home',
+        color: '#1E5B45',
+      );
+      final Category other = await repo.create(
+        name: 'Freizeit',
+        icon: 'flight',
+        color: '#3D6B8C',
+      );
+      final account = await fx.addAccount(id: 'acc', name: 'Giro');
+      await fx.addRecurringRule(
+        id: 'category-rule',
+        accountId: account.id,
+        categoryId: category.id,
+        startDate: '2026-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+      );
+      await fx.addRecurringRule(
+        id: 'other-rule',
+        accountId: account.id,
+        categoryId: other.id,
+        startDate: '2026-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+      );
+      await fx.addRecurringRule(
+        id: 'manual-paused',
+        accountId: account.id,
+        categoryId: category.id,
+        startDate: '2026-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+        paused: true,
+      );
+      await fx.addRecurringRule(
+        id: 'ended-rule',
+        accountId: account.id,
+        categoryId: category.id,
+        startDate: '2025-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+        endDate: '2025-12-31',
+      );
+      await fx.addRecurringRule(
+        id: 'deleted-rule',
+        accountId: account.id,
+        categoryId: category.id,
+        startDate: '2026-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+        deletedAt: DateTime.utc(2026, 1, 1),
+      );
+
+      await repo.archive(id: category.id, archivedAt: DateTime.utc(2026, 1, 2));
+      final Map<String, bool> paused = <String, bool>{
+        for (final RecurringRuleRow row
+            in await db.select(db.recurringRules).get())
+          row.id: row.paused,
+      };
+      expect(paused['category-rule'], isTrue);
+      expect(paused['other-rule'], isFalse);
+      expect(paused['manual-paused'], isTrue);
+      expect(paused['ended-rule'], isFalse);
+      expect(paused['deleted-rule'], isFalse);
+
+      await repo.restore(id: category.id);
+      final Map<String, bool> afterRestore = <String, bool>{
+        for (final RecurringRuleRow row
+            in await db.select(db.recurringRules).get())
+          row.id: row.paused,
+      };
+      expect(afterRestore['category-rule'], isTrue);
+      expect(afterRestore['other-rule'], isFalse);
+      final DriftRecurringRepository recurring = DriftRecurringRepository(
+        db,
+        DriftTransactionRepository(db),
+      );
+      expect(await recurring.catchUpDue(today: '2026-01-01'), 1);
+      final rows = await db
+          .customSelect(
+            'SELECT recurring_rule_id FROM transactions '
+            'WHERE recurring_rule_id IS NOT NULL',
+          )
+          .get();
+      expect(
+        rows.map((row) => row.read<String>('recurring_rule_id')).toList(),
+        <String>['other-rule'],
       );
     });
 

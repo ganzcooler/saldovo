@@ -619,6 +619,18 @@ abstract class AppLocalizations {
   /// **'Archiviert'**
   String get categoriesArchivedBadge;
 
+  /// No description provided for @categoriesArchiveDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie archivieren?'**
+  String get categoriesArchiveDialogTitle;
+
+  /// No description provided for @categoriesArchiveDialogBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Kategorie bleibt in Buchungen und Berichten sichtbar, verschwindet aber aus allen Auswahlen und neuen Budgets.'**
+  String get categoriesArchiveDialogBody;
+
   /// No description provided for @budgetsTitle.
   ///
   /// In de, this message translates to:
@@ -2569,6 +2581,24 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Lege ein Konto an oder stelle ein archiviertes Konto wieder her.'**
   String get recurringNoActiveAccountsDescription;
+
+  /// No description provided for @recurringTransactionBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederkehrend'**
+  String get recurringTransactionBadge;
+
+  /// No description provided for @recurringCatchUpError.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorkommen konnten nicht erstellt werden'**
+  String get recurringCatchUpError;
+
+  /// No description provided for @recurringArchivePauseCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Keine wiederkehrenden Regeln werden pausiert.} =1{1 wiederkehrende Regel wird automatisch pausiert.} other{{count} wiederkehrende Regeln werden automatisch pausiert.}}'**
+  String recurringArchivePauseCount(int count);
 
   /// No description provided for @captureTitle.
   ///

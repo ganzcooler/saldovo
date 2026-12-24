@@ -287,6 +287,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoriesArchivedBadge => 'Archiviert';
 
   @override
+  String get categoriesArchiveDialogTitle => 'Kategorie archivieren?';
+
+  @override
+  String get categoriesArchiveDialogBody =>
+      'Die Kategorie bleibt in Buchungen und Berichten sichtbar, verschwindet aber aus allen Auswahlen und neuen Budgets.';
+
+  @override
   String get budgetsTitle => 'Budgets';
 
   @override
@@ -1429,6 +1436,24 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get recurringNoActiveAccountsDescription =>
       'Lege ein Konto an oder stelle ein archiviertes Konto wieder her.';
+
+  @override
+  String get recurringTransactionBadge => 'Wiederkehrend';
+
+  @override
+  String get recurringCatchUpError => 'Vorkommen konnten nicht erstellt werden';
+
+  @override
+  String recurringArchivePauseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wiederkehrende Regeln werden automatisch pausiert.',
+      one: '1 wiederkehrende Regel wird automatisch pausiert.',
+      zero: 'Keine wiederkehrenden Regeln werden pausiert.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get captureTitle => 'Erfassen';

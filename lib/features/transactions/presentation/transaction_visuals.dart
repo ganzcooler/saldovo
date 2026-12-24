@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
+
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
@@ -61,21 +62,43 @@ class TransactionIcon extends StatelessWidget {
   }
 }
 
+enum _TransactionBadgeKind { adjustment, archived, recurring }
+
 class TransactionBadge extends StatelessWidget {
-  const TransactionBadge.adjustment({super.key}) : archived = false;
+  const TransactionBadge.adjustment({super.key})
+    : _kind = _TransactionBadgeKind.adjustment;
 
-  const TransactionBadge.archived({super.key}) : archived = true;
+  const TransactionBadge.archived({super.key})
+    : _kind = _TransactionBadgeKind.archived;
 
-  final bool archived;
+  const TransactionBadge.recurring({super.key})
+    : _kind = _TransactionBadgeKind.recurring;
+
+  final _TransactionBadgeKind _kind;
 
   @override
   Widget build(BuildContext context) {
     final SaldovoColors colors = context.saldovoColors;
-    final String text = archived
-        ? context.l10n.accountsArchivedBadge
-        : context.l10n.adjustmentBadge;
-    final Color background = archived ? colors.surface2 : colors.accentSoft;
-    final Color foreground = archived ? colors.muted : colors.accentText;
+    final AppLocalizations l10n = context.l10n;
+    final String text = switch (_kind) {
+      _TransactionBadgeKind.adjustment => l10n.adjustmentBadge,
+      _TransactionBadgeKind.archived => l10n.accountsArchivedBadge,
+      _TransactionBadgeKind.recurring => l10n.recurringTransactionBadge,
+    };
+    final Color background = switch (_kind) {
+      _TransactionBadgeKind.adjustment => colors.accentSoft,
+      _TransactionBadgeKind.archived => colors.surface2,
+      _TransactionBadgeKind.recurring => colors.primarySoft,
+    };
+    final Color foreground = switch (_kind) {
+      _TransactionBadgeKind.adjustment => colors.accentText,
+      _TransactionBadgeKind.archived => colors.muted,
+      _TransactionBadgeKind.recurring => colors.primary,
+    };
+    final Widget label = Text(
+      text,
+      style: SaldovoTypography.label.copyWith(color: foreground),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: SaldovoSpacing.xs,
@@ -84,12 +107,20 @@ class TransactionBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(SaldovoRadii.pill),
-        border: archived ? Border.all(color: colors.line) : null,
+        border: _kind == _TransactionBadgeKind.archived
+            ? Border.all(color: colors.line)
+            : null,
       ),
-      child: Text(
-        text,
-        style: SaldovoTypography.label.copyWith(color: foreground),
-      ),
+      child: _kind == _TransactionBadgeKind.recurring
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                AppIcon(Icons.repeat, size: 12, color: foreground),
+                const SizedBox(width: 2),
+                label,
+              ],
+            )
+          : label,
     );
   }
 }

@@ -515,6 +515,87 @@ void main() {
     expect(find.text(l10n.recurringBadgeActive), findsOneWidget);
   });
 
+  testWidgets(
+    'catch-up failure after resume shows a non-blocking retry banner that '
+    'clears after an idempotent retry',
+    (WidgetTester tester) async {
+      final String accountId = (await fx.addAccount(id: 'a', name: 'Giro')).id;
+      await fx.addCategory(id: 'c', name: 'Wohnen');
+      await fx.addRecurringRule(
+        id: 'r-resume',
+        accountId: accountId,
+        categoryId: 'c',
+        startDate: '2026-09-24',
+        anchorMonth: 9,
+        anchorDay: 24,
+        nextDueDate: '2026-10-24',
+        lastHandledDate: '2026-09-24',
+        paused: true,
+      );
+      final ControllableRecurringRepository repo =
+          ControllableRecurringRepository(
+            DriftRecurringRepository(db, DriftTransactionRepository(db)),
+          )..failCatchUp = true;
+      await _pumpList(tester, db, repository: repo);
+      final AppLocalizations l10n = await _l10n();
+
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('recurring-overflow-r-resume')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('recurring-resume-r-resume')),
+      );
+      expect(find.text(l10n.recurringCatchUpError), findsOneWidget);
+      expect(find.text(l10n.actionRetry), findsOneWidget);
+      expect(_row('r-resume'), findsOneWidget);
+
+      repo.failCatchUp = false;
+      await _tap(tester, find.text(l10n.actionRetry));
+      expect(find.text(l10n.recurringCatchUpError), findsNothing);
+      expect(find.text(l10n.recurringNextDue('24. Jan 2027')), findsOneWidget);
+      final List<String> occurrences =
+          (await db
+                  .customSelect(
+                    'SELECT occurrence_date FROM transactions '
+                    "WHERE recurring_rule_id = 'r-resume' "
+                    'ORDER BY occurrence_date',
+                  )
+                  .get())
+              .map((row) => row.read<String>('occurrence_date'))
+              .toList();
+      expect(occurrences, <String>['2026-12-24']);
+
+      // A second trigger does not duplicate the occurrence or resurrect the
+      // banner.
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('recurring-overflow-r-resume')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('recurring-pause-r-resume')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('recurring-overflow-r-resume')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('recurring-resume-r-resume')),
+      );
+      expect(find.text(l10n.recurringCatchUpError), findsNothing);
+      final occurrencesAfter = await db
+          .customSelect(
+            'SELECT occurrence_date FROM transactions '
+            "WHERE recurring_rule_id = 'r-resume'",
+          )
+          .get();
+      expect(occurrencesAfter, hasLength(1));
+    },
+  );
+
   testWidgets('delete confirms with retained bookings hint and soft-deletes', (
     WidgetTester tester,
   ) async {

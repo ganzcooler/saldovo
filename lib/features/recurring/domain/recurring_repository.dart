@@ -1,5 +1,28 @@
 import 'recurring_rule.dart';
 
+/// Result of one catch-up pass.
+///
+/// Per-rule failures are isolated: other rules still run, but the failed
+/// rules keep their pointers and are reported so the UI can offer a retry.
+class RecurringCatchUpOutcome {
+  const RecurringCatchUpOutcome({
+    required this.createdCount,
+    required this.failedRuleCount,
+  });
+
+  final int createdCount;
+  final int failedRuleCount;
+
+  bool get hasFailures => failedRuleCount > 0;
+}
+
+/// Optional richer reporting seam implemented by the Drift repository.
+abstract interface class RecurringCatchUpReporter {
+  Future<RecurringCatchUpOutcome> catchUpDueWithOutcome({
+    required String today,
+  });
+}
+
 abstract interface class RecurringRepository {
   /// All non-deleted rules, including paused and ended ones.
   Future<List<RecurringRule>> getAll();

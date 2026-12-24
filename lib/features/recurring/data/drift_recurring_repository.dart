@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
@@ -15,12 +17,36 @@ import '../domain/recurring_schedule.dart';
 import '../domain/recurring_status.dart';
 import 'mappers/recurring_rule_mapper.dart';
 
-class DriftRecurringRepository implements RecurringRepository {
+/// Per-database serialization queue for catch-up runs. Parallel triggers
+/// (bootstrap, resume, rule save, retry) run one after another and see each
+/// other's committed pointers.
+final Expando<Future<void>> _catchUpTails = Expando<Future<void>>(
+  'recurringCatchUpTail',
+);
+
+DateTime _endOfLocalDay(String date) => DateTime.parse('${date}T23:59');
+
+class DriftRecurringRepository
+    implements RecurringRepository, RecurringCatchUpReporter {
   DriftRecurringRepository(this._db, this._transactions);
 
   final AppDatabase _db;
   final TransactionRepository _transactions;
   final AppLogger _logger = AppLogger('recurring');
+
+  Future<T> _serializeCatchUp<T>(Future<T> Function() action) {
+    final Future<void> previous = _catchUpTails[_db] ?? Future<void>.value();
+    final Completer<void> gate = Completer<void>();
+    _catchUpTails[_db] = gate.future;
+    return () async {
+      await previous;
+      try {
+        return await action();
+      } finally {
+        gate.complete();
+      }
+    }();
+  }
 
   @override
   Future<List<RecurringRule>> getAll() {
@@ -295,91 +321,113 @@ class DriftRecurringRepository implements RecurringRepository {
 
   @override
   Future<int> catchUpDue({required String today}) async {
-    final List<RecurringRuleRow> dueRows =
-        await (_db.select(_db.recurringRules)
-              ..where(
-                (RecurringRules r) =>
-                    r.deletedAt.isNull() &
-                    r.paused.equals(false) &
-                    r.nextDueDate.isSmallerOrEqualValue(today) &
-                    (r.endDate.isNull() |
-                        const CustomExpression<bool>(
-                          'next_due_date <= end_date',
-                        )),
-              )
-              ..orderBy(<OrderClauseGenerator<$RecurringRulesTable>>[
-                (RecurringRules r) => OrderingTerm.asc(r.nextDueDate),
-                (RecurringRules r) => OrderingTerm.asc(r.id),
-              ]))
-            .get();
+    final RecurringCatchUpOutcome outcome = await catchUpDueWithOutcome(
+      today: today,
+    );
+    return outcome.createdCount;
+  }
 
-    int totalInserted = 0;
-    for (final RecurringRuleRow dueRow in dueRows) {
-      try {
-        final int inserted = await _db.transaction(() async {
-          final RecurringRule? current = await getById(dueRow.id);
-          if (current == null || current.deletedAt != null || current.paused) {
-            return 0;
-          }
-          String nextDue = current.nextDueDate;
-          String? lastHandled = current.lastHandledDate;
-          int ruleInserted = 0;
-          while (nextDue.compareTo(today) <= 0 &&
-              (current.endDate == null ||
-                  nextDue.compareTo(current.endDate!) <= 0)) {
-            final bool exists = await _transactions.hasRecurringOccurrence(
-              recurringRuleId: current.id,
-              occurrenceDate: nextDue,
+  @override
+  Future<RecurringCatchUpOutcome> catchUpDueWithOutcome({
+    required String today,
+  }) {
+    return _serializeCatchUp(
+      () => guardStorage(() async {
+        final List<RecurringRuleRow> dueRows =
+            await (_db.select(_db.recurringRules)
+                  ..where(
+                    (RecurringRules r) =>
+                        r.deletedAt.isNull() &
+                        r.paused.equals(false) &
+                        r.nextDueDate.isSmallerOrEqualValue(today) &
+                        (r.endDate.isNull() |
+                            const CustomExpression<bool>(
+                              'next_due_date <= end_date',
+                            )),
+                  )
+                  ..orderBy(<OrderClauseGenerator<$RecurringRulesTable>>[
+                    (RecurringRules r) => OrderingTerm.asc(r.nextDueDate),
+                    (RecurringRules r) => OrderingTerm.asc(r.id),
+                  ]))
+                .get();
+
+        final DateTime insertNow = _endOfLocalDay(today);
+        int totalInserted = 0;
+        int failedRules = 0;
+        for (final RecurringRuleRow dueRow in dueRows) {
+          try {
+            final int inserted = await _db.transaction(() async {
+              final RecurringRule? current = await getById(dueRow.id);
+              if (current == null ||
+                  current.deletedAt != null ||
+                  current.paused) {
+                return 0;
+              }
+              String nextDue = current.nextDueDate;
+              String? lastHandled = current.lastHandledDate;
+              int ruleInserted = 0;
+              while (nextDue.compareTo(today) <= 0 &&
+                  (current.endDate == null ||
+                      nextDue.compareTo(current.endDate!) <= 0)) {
+                final bool exists = await _transactions.hasRecurringOccurrence(
+                  recurringRuleId: current.id,
+                  occurrenceDate: nextDue,
+                );
+                if (!exists) {
+                  final Transaction occurrence = Transaction(
+                    id: generateUuidV7(),
+                    type: current.type,
+                    amountCents: current.amountCents,
+                    occurredAt: '${nextDue}T00:00',
+                    accountId: current.accountId,
+                    targetAccountId: current.targetAccountId,
+                    categoryId: current.categoryId,
+                    title: current.title,
+                    payee: current.payee,
+                    note: current.note,
+                    recurringRuleId: current.id,
+                    occurrenceDate: nextDue,
+                  );
+                  await _transactions.insert(occurrence, now: insertNow);
+                  ruleInserted++;
+                }
+                lastHandled = nextDue;
+                nextDue = nextRecurringDate(
+                  nextDue,
+                  startDate: current.startDate,
+                  anchorMonth: current.anchorMonth,
+                  anchorDay: current.anchorDay,
+                  intervalMonths: current.intervalMonths,
+                );
+              }
+              if (nextDue != current.nextDueDate ||
+                  lastHandled != current.lastHandledDate) {
+                await (_db.update(
+                  _db.recurringRules,
+                )..where((RecurringRules r) => r.id.equals(current.id))).write(
+                  RecurringRulesCompanion(
+                    nextDueDate: Value(nextDue),
+                    lastHandledDate: Value(lastHandled),
+                  ),
+                );
+              }
+              return ruleInserted;
+            });
+            totalInserted += inserted;
+          } on Object catch (error, stackTrace) {
+            failedRules++;
+            _logger.error(
+              'recurring.catchup_rule_failed',
+              error: error,
+              stackTrace: stackTrace,
             );
-            if (!exists) {
-              final Transaction occurrence = Transaction(
-                id: generateUuidV7(),
-                type: current.type,
-                amountCents: current.amountCents,
-                occurredAt: '${nextDue}T00:00',
-                accountId: current.accountId,
-                targetAccountId: current.targetAccountId,
-                categoryId: current.categoryId,
-                title: current.title,
-                payee: current.payee,
-                note: current.note,
-                recurringRuleId: current.id,
-                occurrenceDate: nextDue,
-              );
-              await _transactions.insert(occurrence);
-              ruleInserted++;
-            }
-            lastHandled = nextDue;
-            nextDue = nextRecurringDate(
-              nextDue,
-              startDate: current.startDate,
-              anchorMonth: current.anchorMonth,
-              anchorDay: current.anchorDay,
-              intervalMonths: current.intervalMonths,
-            );
           }
-          if (nextDue != current.nextDueDate ||
-              lastHandled != current.lastHandledDate) {
-            await (_db.update(
-              _db.recurringRules,
-            )..where((RecurringRules r) => r.id.equals(current.id))).write(
-              RecurringRulesCompanion(
-                nextDueDate: Value(nextDue),
-                lastHandledDate: Value(lastHandled),
-              ),
-            );
-          }
-          return ruleInserted;
-        });
-        totalInserted += inserted;
-      } on Object catch (error, stackTrace) {
-        _logger.error(
-          'recurring.catchup_rule_failed',
-          error: error,
-          stackTrace: stackTrace,
+        }
+        return RecurringCatchUpOutcome(
+          createdCount: totalInserted,
+          failedRuleCount: failedRules,
         );
-      }
-    }
-    return totalInserted;
+      }),
+    );
   }
 }

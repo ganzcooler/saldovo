@@ -4,8 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/database/database_providers.dart';
 import '../../core/logging/app_logger.dart';
-import '../../core/time/wall_clock.dart';
-import '../../features/recurring/data/recurring_repository_provider.dart';
+import '../../features/recurring/presentation/recurring_catchup_controller.dart';
 import '../../features/settings/data/user_preferences_repository_provider.dart';
 import '../../features/settings/presentation/appearance_controller.dart';
 import '../../core/database/app_database.dart';
@@ -38,17 +37,7 @@ class BootstrapController extends _$BootstrapController {
     if (!ref.mounted) {
       return;
     }
-    try {
-      await ref
-          .read(recurringRepositoryProvider)
-          .catchUpDue(today: WallClock.formatDate(DateTime.now()));
-    } on Object catch (error, stackTrace) {
-      _logger.warning(
-        'bootstrap.recurring_catchup_failed',
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
+    await ref.read(recurringCatchUpControllerProvider.notifier).catchUp();
   }
 
   Future<void> _start() async {

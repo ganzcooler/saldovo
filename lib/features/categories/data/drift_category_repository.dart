@@ -153,6 +153,24 @@ class DriftCategoryRepository implements CategoryRepository {
             ),
           );
         }
+        final List<RecurringRuleRow> activeRules = await (_db.select(
+          _db.recurringRules,
+        )..where((RecurringRules tbl) => tbl.deletedAt.isNull())).get();
+        final List<String> affectedRuleIds = activeRules
+            .where(
+              (RecurringRuleRow rule) =>
+                  rule.categoryId == id &&
+                  !rule.paused &&
+                  (rule.endDate == null ||
+                      rule.nextDueDate.compareTo(rule.endDate!) <= 0),
+            )
+            .map((RecurringRuleRow rule) => rule.id)
+            .toList(growable: false);
+        if (affectedRuleIds.isNotEmpty) {
+          await (_db.update(_db.recurringRules)
+                ..where((RecurringRules tbl) => tbl.id.isIn(affectedRuleIds)))
+              .write(const RecurringRulesCompanion(paused: Value(true)));
+        }
       }),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +12,7 @@ import '../core/router/router.dart';
 import '../core/theme/app_text_scaler.dart';
 import '../core/theme/app_theme.dart';
 import '../features/onboarding/presentation/onboarding_welcome_screen.dart';
+import '../features/recurring/presentation/recurring_catchup_controller.dart';
 import '../features/settings/domain/user_preferences.dart';
 import '../features/settings/presentation/appearance_controller.dart';
 
@@ -25,23 +28,38 @@ class SaldovoApp extends ConsumerStatefulWidget {
   ConsumerState<SaldovoApp> createState() => _SaldovoAppState();
 }
 
-class _SaldovoAppState extends ConsumerState<SaldovoApp> {
+class _SaldovoAppState extends ConsumerState<SaldovoApp>
+    with WidgetsBindingObserver {
   late final GoRouter _router;
   late final bool _ownsRouter;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ownsRouter = widget.router == null;
     _router = widget.router ?? createAppRouter();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (_ownsRouter) {
       _router.dispose();
     }
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) {
+      return;
+    }
+    final BootstrapState bootstrap = ref.read(bootstrapControllerProvider);
+    if (!bootstrap.isReady) {
+      return;
+    }
+    unawaited(ref.read(recurringCatchUpControllerProvider.notifier).catchUp());
   }
 
   Widget _withTextScaler(

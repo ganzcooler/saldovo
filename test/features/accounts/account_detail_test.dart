@@ -213,6 +213,78 @@ void main() {
     },
   );
 
+  testWidgets(
+    'archive with affected rules shows the pause count and pauses rules '
+    'without auto-resume',
+    (WidgetTester tester) async {
+      await fx.addAccount(id: 'a', name: 'Giro');
+      await fx.addAccount(id: 'b', name: 'Sparkonto', sortOrder: 1);
+      await fx.addCategory(id: 'c', name: 'Wohnen');
+      await fx.addRecurringRule(
+        id: 'r-src',
+        accountId: 'a',
+        categoryId: 'c',
+        startDate: '2026-12-24',
+        anchorMonth: 12,
+        anchorDay: 24,
+        nextDueDate: '2026-12-24',
+      );
+      await fx.addRecurringRule(
+        id: 'r-target',
+        type: TransactionType.transfer,
+        accountId: 'b',
+        targetAccountId: 'a',
+        title: 'Sparrate',
+        startDate: '2026-12-24',
+        anchorMonth: 12,
+        anchorDay: 24,
+        nextDueDate: '2026-12-24',
+      );
+      await pumpRouterApp(tester, db, initialLocation: '/accounts/a');
+      final AppLocalizations l10n = await _l10n();
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('account-detail-overflow')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.actionArchive));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.accountsArchiveDialogTitle), findsOneWidget);
+      expect(find.text(l10n.recurringArchivePauseCount(2)), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, l10n.actionArchive));
+      await tester.pumpAndSettle();
+
+      expect(
+        (await DriftAccountRepository(db).getById('a'))?.archivedAt,
+        isNotNull,
+      );
+      final Map<String, bool> paused = <String, bool>{
+        for (final RecurringRuleRow row
+            in await db.select(db.recurringRules).get())
+          row.id: row.paused,
+      };
+      expect(paused['r-src'], isTrue);
+      expect(paused['r-target'], isTrue);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('account-detail-overflow')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.actionRestore));
+      await tester.pumpAndSettle();
+      expect(
+        (await DriftAccountRepository(db).getById('a'))?.archivedAt,
+        isNull,
+      );
+      expect(
+        (await db.select(db.recurringRules).get())
+            .firstWhere((row) => row.id == 'r-src')
+            .paused,
+        isTrue,
+      );
+    },
+  );
+
   testWidgets('archive with zero balance skips the confirmation dialog', (
     WidgetTester tester,
   ) async {

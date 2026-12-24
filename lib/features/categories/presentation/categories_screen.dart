@@ -19,6 +19,10 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/screen_error_state.dart';
 import '../../../core/widgets/section_heading.dart';
+import '../../../core/widgets/app_modal.dart';
+import '../../recurring/data/recurring_repository_provider.dart';
+import '../../recurring/domain/recurring_archive_impact.dart';
+import '../../recurring/presentation/recurring_queries.dart';
 import '../data/category_repository_provider.dart';
 import '../domain/category.dart';
 import 'category_presentation.dart';
@@ -61,6 +65,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       await operation();
       container.invalidate(allCategoriesProvider);
       container.invalidate(activeCategoriesProvider);
+      container.invalidate(recurringListDataProvider);
       if (!mounted) {
         return true;
       }
@@ -87,7 +92,62 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     await _runAction(retry);
   }
 
+  Future<int> _affectedRecurringRules(String categoryId) async {
+    try {
+      final rules = await ref.read(recurringRepositoryProvider).getAll();
+      return countActiveRecurringRulesAffectedByCategoryArchive(
+        rules,
+        categoryId,
+      );
+    } on Object {
+      return 0;
+    }
+  }
+
   Future<void> _archive(Category category) async {
+    final AppLocalizations l10n = context.l10n;
+    final int affectedRules = await _affectedRecurringRules(category.id);
+    if (!mounted) {
+      return;
+    }
+    final TextStyle textStyle = SaldovoTypography.body.copyWith(
+      color: context.saldovoColors.ink,
+    );
+    final bool? confirmed = await showAppDialog<bool>(
+      context: context,
+      title: l10n.categoriesArchiveDialogTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.categoriesArchiveDialogBody, style: textStyle),
+          const SizedBox(height: SaldovoSpacing.xs),
+          Text(
+            l10n.recurringArchivePauseCount(affectedRules),
+            style: textStyle,
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        Builder(
+          builder: (BuildContext dialogContext) => TextButton(
+            key: const ValueKey<String>('category-archive-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.actionCancel),
+          ),
+        ),
+        Builder(
+          builder: (BuildContext dialogContext) => FilledButton(
+            key: const ValueKey<String>('category-archive-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.actionArchive),
+          ),
+        ),
+      ],
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
     await _runAction(() async {
       await ref
           .read(categoryRepositoryProvider)

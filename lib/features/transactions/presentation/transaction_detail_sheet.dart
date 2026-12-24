@@ -573,6 +573,7 @@ class _TransactionDetailSheetState
     final Transaction transaction = _transaction;
     final bool isTransfer = transaction.type == TransactionType.transfer;
     final bool isAdjustment = transaction.type == TransactionType.adjustment;
+    final bool isRecurring = transaction.recurringRuleId != null;
     final Account? account = accountsById[transaction.accountId];
     final Account? target = transaction.targetAccountId == null
         ? null
@@ -798,13 +799,14 @@ class _TransactionDetailSheetState
             ),
           ),
         ),
-        if (isAdjustment || anyArchived) ...<Widget>[
+        if (isAdjustment || anyArchived || isRecurring) ...<Widget>[
           const SizedBox(height: SaldovoSpacing.xs),
           Wrap(
             spacing: SaldovoSpacing.xs,
             runSpacing: SaldovoSpacing.xxs,
             children: <Widget>[
               if (isAdjustment) const TransactionBadge.adjustment(),
+              if (isRecurring) const TransactionBadge.recurring(),
               if (anyArchived) const TransactionBadge.archived(),
             ],
           ),

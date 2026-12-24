@@ -10,7 +10,6 @@ import '../../../core/router/router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/time/wall_clock.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_icon_action.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
@@ -21,10 +20,10 @@ import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/screen_error_state.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../transactions/domain/transaction.dart';
-import '../../transactions/presentation/ledger_refresh.dart';
 import '../../transactions/presentation/transaction_presentation.dart';
 import '../data/recurring_repository_provider.dart';
 import '../domain/recurring_status.dart';
+import 'recurring_catchup_controller.dart';
 import 'recurring_presentation.dart';
 import 'recurring_queries.dart';
 import 'recurring_sheets.dart';
@@ -120,16 +119,16 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
     await _runAction(() async {
       final DateTime now = widget.clock();
       final repository = ref.read(recurringRepositoryProvider);
+      final catchUp = ref.read(recurringCatchUpControllerProvider.notifier);
       await repository.resume(id: item.rule.id, now: now);
-      final int created = await repository.catchUpDue(
-        today: WallClock.formatDate(now),
-      );
-      if (created > 0 && mounted) {
-        refreshLedgerAfterMutation(
-          ProviderScope.containerOf(context, listen: false),
-        );
-      }
+      await catchUp.catchUp(now: now);
     });
+  }
+
+  Future<void> _retryCatchUp() async {
+    await ref
+        .read(recurringCatchUpControllerProvider.notifier)
+        .catchUp(now: widget.clock());
   }
 
   Future<void> _skip(RecurringRuleItem item) async {
@@ -181,6 +180,9 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
     final AsyncValue<RecurringListData> data = ref.watch(
       recurringListDataProvider,
     );
+    final RecurringCatchUpState catchUpState = ref.watch(
+      recurringCatchUpControllerProvider,
+    );
     return AppScreenScaffold(
       title: l10n.recurringTitle,
       showBackButton: true,
@@ -199,20 +201,51 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
           description: l10n.errorUnexpected,
           onRetry: () => ref.invalidate(recurringListDataProvider),
         ),
-        data: (RecurringListData data) => _buildContent(context, data),
+        data: (RecurringListData data) =>
+            _buildContent(context, data, catchUpState.failed),
       ),
     );
   }
 
-  Widget _buildContent(BuildContext context, RecurringListData data) {
+  Widget _catchUpBanner(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SaldovoSpacing.md,
+        SaldovoSpacing.sm,
+        SaldovoSpacing.md,
+        0,
+      ),
+      child: ErrorBanner(
+        key: const ValueKey<String>('recurring-catchup-error'),
+        message: l10n.recurringCatchUpError,
+        onRetry: () => unawaited(_retryCatchUp()),
+      ),
+    );
+  }
+
+  Widget _buildContent(
+    BuildContext context,
+    RecurringListData data,
+    bool catchUpFailed,
+  ) {
     final AppLocalizations l10n = context.l10n;
     if (data.isEmpty) {
-      return EmptyState.full(
+      final Widget empty = EmptyState.full(
         icon: Icons.repeat,
         title: l10n.recurringEmptyTitle,
         description: l10n.recurringEmptyDescription,
         primaryActionLabel: l10n.recurringCreate,
         onPrimaryAction: _openCreate,
+      );
+      if (!catchUpFailed) {
+        return empty;
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _catchUpBanner(l10n),
+          Expanded(child: empty),
+        ],
       );
     }
     final List<Widget> slivers = <Widget>[];
@@ -220,6 +253,9 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
       slivers.add(
         const SliverToBoxAdapter(child: LinearProgressIndicator(minHeight: 2)),
       );
+    }
+    if (catchUpFailed) {
+      slivers.add(SliverToBoxAdapter(child: _catchUpBanner(l10n)));
     }
     if (_actionError != null) {
       slivers.add(

@@ -3,7 +3,8 @@ import 'package:saldovo/features/recurring/domain/recurring_repository.dart';
 import 'package:saldovo/features/recurring/domain/recurring_rule.dart';
 
 /// Test wrapper around a [RecurringRepository] with switchable failures.
-class ControllableRecurringRepository implements RecurringRepository {
+class ControllableRecurringRepository
+    implements RecurringRepository, RecurringCatchUpReporter {
   ControllableRecurringRepository(this.delegate);
 
   final RecurringRepository delegate;
@@ -81,5 +82,26 @@ class ControllableRecurringRepository implements RecurringRepository {
       return Future<int>.error(const ValidationFailure());
     }
     return delegate.catchUpDue(today: today);
+  }
+
+  @override
+  Future<RecurringCatchUpOutcome> catchUpDueWithOutcome({
+    required String today,
+  }) {
+    if (failCatchUp) {
+      return Future<RecurringCatchUpOutcome>.error(const ValidationFailure());
+    }
+    final RecurringRepository target = delegate;
+    if (target case final RecurringCatchUpReporter reporter) {
+      return reporter.catchUpDueWithOutcome(today: today);
+    }
+    return target
+        .catchUpDue(today: today)
+        .then(
+          (int created) => RecurringCatchUpOutcome(
+            createdCount: created,
+            failedRuleCount: 0,
+          ),
+        );
   }
 }

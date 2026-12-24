@@ -309,6 +309,230 @@ void main() {
       },
     );
 
+    test('catches up ten years without an artificial cap', () async {
+      final RecurringRule rule = await fx.addRecurringRule(
+        id: 'rule-long',
+        accountId: accountId,
+        categoryId: categoryId,
+        title: 'Miete',
+        startDate: '2026-01-31',
+        anchorMonth: 1,
+        anchorDay: 31,
+        nextDueDate: '2026-01-31',
+      );
+
+      expect(await repo.catchUpDue(today: '2035-12-31'), 120);
+      final List<Transaction> transactions = await allTransactions();
+      final List<Transaction> generated = transactions
+          .where((tx) => tx.recurringRuleId == rule.id)
+          .toList();
+      expect(generated, hasLength(120));
+      expect(generated.first.occurredAt, '2026-01-31T00:00');
+      expect(generated.last.occurredAt, '2035-12-31T00:00');
+      final List<String> dates = generated
+          .map((tx) => tx.occurrenceDate!)
+          .toList();
+      final List<String> sorted = List<String>.of(dates)..sort();
+      expect(dates, orderedEquals(sorted));
+      expect(dates.toSet(), hasLength(120));
+
+      final RecurringRule? updated = await repo.getById(rule.id);
+      expect(updated?.nextDueDate, '2036-01-31');
+      expect(updated?.lastHandledDate, '2035-12-31');
+    });
+
+    test(
+      'rolls back only the failed rule and retries it on the next catch-up',
+      () async {
+        await fx.addRecurringRule(
+          id: 'rule-fail',
+          accountId: accountId,
+          categoryId: categoryId,
+          title: 'Miete',
+          startDate: '2026-01-31',
+          anchorMonth: 1,
+          anchorDay: 31,
+          nextDueDate: '2026-01-31',
+        );
+        await fx.addRecurringRule(
+          id: 'rule-ok',
+          accountId: accountId,
+          categoryId: categoryId,
+          title: 'Internet',
+          startDate: '2026-02-15',
+          anchorMonth: 2,
+          anchorDay: 15,
+          nextDueDate: '2026-02-15',
+        );
+        await db.customStatement('''
+CREATE TRIGGER fail_second_occurrence
+BEFORE INSERT ON transactions
+WHEN NEW.recurring_rule_id = 'rule-fail'
+  AND NEW.occurrence_date = '2026-02-28'
+BEGIN
+  SELECT RAISE(ABORT, 'boom');
+END
+''');
+
+        final outcome = await repo.catchUpDueWithOutcome(today: '2026-03-31');
+        expect(outcome.createdCount, 2);
+        expect(outcome.failedRuleCount, 1);
+        expect(outcome.hasFailures, isTrue);
+
+        final RecurringRule failed = (await repo.getById('rule-fail'))!;
+        expect(failed.nextDueDate, '2026-01-31');
+        expect(failed.lastHandledDate, isNull);
+        expect(
+          (await allTransactions()).where(
+            (tx) => tx.recurringRuleId == 'rule-fail',
+          ),
+          isEmpty,
+        );
+
+        final RecurringRule healthy = (await repo.getById('rule-ok'))!;
+        expect(healthy.nextDueDate, '2026-04-15');
+        expect(healthy.lastHandledDate, '2026-03-15');
+        expect(
+          (await allTransactions())
+              .where((tx) => tx.recurringRuleId == 'rule-ok')
+              .map((tx) => tx.occurrenceDate)
+              .toList(),
+          <String>['2026-02-15', '2026-03-15'],
+        );
+
+        await db.customStatement('DROP TRIGGER fail_second_occurrence');
+        expect(await repo.catchUpDue(today: '2026-03-31'), 3);
+        expect(
+          (await allTransactions())
+              .where((tx) => tx.recurringRuleId == 'rule-fail')
+              .map((tx) => tx.occurrenceDate)
+              .toList(),
+          <String>['2026-01-31', '2026-02-28', '2026-03-31'],
+        );
+        final retried = (await repo.getById('rule-fail'))!;
+        expect(retried.nextDueDate, '2026-04-30');
+        expect(retried.lastHandledDate, '2026-03-31');
+      },
+    );
+
+    test('serializes parallel catch-up runs across instances', () async {
+      await fx.addRecurringRule(
+        id: 'rule-concurrent',
+        accountId: accountId,
+        categoryId: categoryId,
+        startDate: '2026-12-24',
+        anchorMonth: 12,
+        anchorDay: 24,
+        nextDueDate: '2026-12-24',
+      );
+      final DriftRecurringRepository second = DriftRecurringRepository(
+        db,
+        DriftTransactionRepository(db),
+      );
+
+      final List<int> results = await Future.wait<int>(<Future<int>>[
+        repo.catchUpDue(today: '2026-12-24'),
+        second.catchUpDue(today: '2026-12-24'),
+      ]);
+      expect(results.fold<int>(0, (sum, value) => sum + value), 1);
+      expect(
+        (await allTransactions()).where(
+          (tx) => tx.recurringRuleId == 'rule-concurrent',
+        ),
+        hasLength(1),
+      );
+      final RecurringRule updated = (await repo.getById('rule-concurrent'))!;
+      expect(updated.nextDueDate, '2027-01-24');
+      expect(updated.lastHandledDate, '2026-12-24');
+    });
+
+    test('generated bookings participate normally and tombstones survive edit '
+        'and delete', () async {
+      final RecurringRule rule = await fx.addRecurringRule(
+        id: 'rule-edit',
+        accountId: accountId,
+        categoryId: categoryId,
+        title: 'Miete',
+        amountCents: 2500,
+        startDate: '2026-01-31',
+        anchorMonth: 1,
+        anchorDay: 31,
+        nextDueDate: '2026-01-31',
+      );
+      // A manual booking with identical values does not block catch-up.
+      await fx.addTransaction(
+        id: 'manual-dup',
+        accountId: accountId,
+        categoryId: categoryId,
+        amountCents: 2500,
+        occurredAt: '2026-01-31T12:00',
+        title: 'Miete',
+      );
+
+      expect(await repo.catchUpDue(today: '2026-01-31'), 1);
+      final Transaction generated = (await allTransactions()).firstWhere(
+        (tx) => tx.recurringRuleId == rule.id,
+      );
+      expect(generated.occurredAt, '2026-01-31T00:00');
+      expect(generated.occurrenceDate, '2026-01-31');
+
+      final DriftTransactionRepository transactions =
+          DriftTransactionRepository(db);
+      await transactions.update(
+        generated.copyWith(title: 'Miete geändert', amountCents: 3000),
+        now: DateTime(2026, 2, 1, 12),
+      );
+      final Transaction edited = (await transactions.getById(generated.id))!;
+      expect(edited.recurringRuleId, rule.id);
+      expect(edited.occurrenceDate, '2026-01-31');
+      expect((await repo.getById(rule.id))?.title, 'Miete');
+      expect((await repo.getById(rule.id))?.amountCents, 2500);
+
+      expect(await repo.catchUpDue(today: '2026-02-28'), 1);
+      final Transaction february = (await allTransactions()).firstWhere(
+        (tx) =>
+            tx.recurringRuleId == rule.id && tx.occurrenceDate == '2026-02-28',
+      );
+      expect(february.title, 'Miete');
+      expect(february.amountCents, 2500);
+      expect(february.occurredAt, '2026-02-28T00:00');
+
+      await transactions.softDelete(february.id, DateTime.utc(2026, 3, 1));
+      expect(await transactions.getById(february.id), isNull);
+      expect(await repo.catchUpDue(today: '2026-03-31'), 1);
+      expect(
+        (await allTransactions())
+            .where((tx) => tx.recurringRuleId == rule.id)
+            .map((tx) => tx.occurrenceDate)
+            .toList(),
+        <String>['2026-01-31', '2026-02-28', '2026-03-31'],
+      );
+
+      await transactions.restore(february.id);
+      final Transaction restored = (await transactions.getById(february.id))!;
+      expect(restored.recurringRuleId, rule.id);
+      expect(restored.occurrenceDate, '2026-02-28');
+
+      final page = await transactions.listPage(search: 'Miete');
+      expect(page.items.any((tx) => tx.id == generated.id), isTrue);
+      final totals = await transactions.periodTotals(
+        fromDate: '2026-01-01',
+        toDate: '2026-03-31',
+      );
+      expect(totals.expenseCents, 10500);
+      expect(
+        (await transactions.categoryNetExpenses(
+          fromDate: '2026-01-01',
+          toDate: '2026-03-31',
+        ))[categoryId],
+        10500,
+      );
+      final balances = await transactions.runningBalancesForPage(<String>[
+        generated.id,
+      ]);
+      expect(balances.single.balanceCents, -3000);
+    });
+
     test('rejects new rules on archived source or target accounts', () async {
       final archived = await fx.addAccount(
         id: 'archived',

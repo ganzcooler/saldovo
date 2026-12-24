@@ -163,7 +163,7 @@ final class RecurringEditDataProvider
   }
 }
 
-String _$recurringEditDataHash() => r'c892c85af0e19cc53593f651c31b1509a39e06b3';
+String _$recurringEditDataHash() => r'f66c309971f3c39eadd7990946d3ff3c53aa538a';
 
 /// Accounts, categories and the rule to edit.
 

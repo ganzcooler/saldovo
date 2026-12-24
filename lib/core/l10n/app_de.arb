@@ -99,6 +99,8 @@
   "categoriesOnlyArchivedDescription": "Archivierte Kategorien bleiben in Buchungen und Berichten sichtbar.",
   "categoriesLoadError": "Kategorien konnten nicht geladen werden.",
   "categoriesArchivedBadge": "Archiviert",
+  "categoriesArchiveDialogTitle": "Kategorie archivieren?",
+  "categoriesArchiveDialogBody": "Die Kategorie bleibt in Buchungen und Berichten sichtbar, verschwindet aber aus allen Auswahlen und neuen Budgets.",
 
   "budgetsTitle": "Budgets",
   "budgetsAdd": "Budget hinzufügen",
@@ -722,6 +724,14 @@
   "recurringResumeArchivedError": "Bitte bearbeite die Regel und wähle aktive Konten und Kategorien, bevor du sie fortsetzt.",
   "recurringNoActiveAccountsTitle": "Keine aktiven Konten",
   "recurringNoActiveAccountsDescription": "Lege ein Konto an oder stelle ein archiviertes Konto wieder her.",
+  "recurringTransactionBadge": "Wiederkehrend",
+  "recurringCatchUpError": "Vorkommen konnten nicht erstellt werden",
+  "recurringArchivePauseCount": "{count, plural, =0{Keine wiederkehrenden Regeln werden pausiert.} =1{1 wiederkehrende Regel wird automatisch pausiert.} other{{count} wiederkehrende Regeln werden automatisch pausiert.}}",
+  "@recurringArchivePauseCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
 
   "captureTitle": "Erfassen",
   "capturePlaceholderTitle": "Erfassung",

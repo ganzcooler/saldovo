@@ -41,6 +41,7 @@ class TransactionListRow extends StatelessWidget {
     final bool isNormal =
         transaction.type == TransactionType.expense ||
         transaction.type == TransactionType.income;
+    final bool isRecurring = transaction.recurringRuleId != null;
     final Account? account = accountsById[transaction.accountId];
     final Account? target = transaction.targetAccountId == null
         ? null
@@ -68,6 +69,7 @@ class TransactionListRow extends StatelessWidget {
       transactionSemanticAmount(transaction),
       for (final _BalanceLine line in balanceLines)
         '${line.label} ${AppFormats.semanticCurrencyCents(line.cents)}',
+      if (isRecurring) l10n.recurringTransactionBadge,
       if (archived) l10n.accountsArchivedBadge,
     ].join(', ');
 
@@ -101,6 +103,7 @@ class TransactionListRow extends StatelessWidget {
                         ),
                       ),
                       if (isAdjustment) const TransactionBadge.adjustment(),
+                      if (isRecurring) const TransactionBadge.recurring(),
                       if (archived) const TransactionBadge.archived(),
                     ],
                   ),
