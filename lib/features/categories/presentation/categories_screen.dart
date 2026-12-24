@@ -61,6 +61,10 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     if (_busy) {
       return false;
     }
+    final ProviderContainer container = ProviderScope.containerOf(
+      context,
+      listen: false,
+    );
     setState(() {
       _busy = true;
       _actionError = null;
@@ -68,11 +72,11 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     });
     try {
       await operation();
+      container.invalidate(allCategoriesProvider);
+      container.invalidate(activeCategoriesProvider);
       if (!mounted) {
-        return false;
+        return true;
       }
-      ref.invalidate(allCategoriesProvider);
-      ref.invalidate(activeCategoriesProvider);
       setState(() => _busy = false);
       return true;
     } on Object catch (error) {

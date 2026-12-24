@@ -16,7 +16,7 @@ Category normalizeAndValidateCategory(Category category) {
     return category;
   }
   final String normalizedColor = color.toUpperCase();
-  if (!CategoryPalette.colors.contains(normalizedColor)) {
+  if (!CategoryPalette.contains(normalizedColor)) {
     throw const ValidationFailure(field: 'color');
   }
   return category.copyWith(color: normalizedColor);

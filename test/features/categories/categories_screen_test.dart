@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
@@ -271,6 +274,44 @@ void main() {
   );
 
   testWidgets(
+    'archive refreshes cached providers even when the screen is disposed '
+    'before the write completes',
+    (WidgetTester tester) async {
+      await fx.addCategory(id: 'c', name: 'Wohnen');
+      final ControllableCategoryRepository repo =
+          ControllableCategoryRepository(DriftCategoryRepository(db));
+      final Completer<void> gate = Completer<void>();
+      repo.archiveGate = gate;
+      final GoRouter router = await pumpRouterApp(
+        tester,
+        db,
+        initialLocation: '/more',
+        categoryRepository: repo,
+      );
+      unawaited(router.push('/more/entry/categories'));
+      await tester.pumpAndSettle();
+      final AppLocalizations l10n = await _l10n();
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-overflow-c')),
+      );
+      await tester.tap(find.text(l10n.actionArchive));
+      await tester.pump();
+      expect(find.byType(CategoriesScreen), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(CategoriesScreen), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      unawaited(router.push('/more/entry/categories'));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.categoriesArchivedBadge), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'restore failure keeps archived row with inline banner and retry completes',
     (WidgetTester tester) async {
       await fx.addCategory(
@@ -459,9 +500,4 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-
-  test('category icons include every default category icon and category', () {
-    // Covered in detail by domain tests; this guards accidental drift.
-    expect(categoryIconData('category'), isNotNull);
-  });
 }

@@ -73,16 +73,18 @@ String categoryIconLabel(String? id, AppLocalizations l10n) {
   };
 }
 
-Color categoryColorValue(String? hex) {
-  final String value = (hex ?? CategoryPalette.defaultColor).replaceFirst(
-    '#',
-    '',
-  );
-  final int? parsed = value.length == 6 ? int.tryParse(value, radix: 16) : null;
-  if (parsed == null) {
-    return const Color(0xFF1E5B45);
+Color? _parseCategoryColor(String? hex) {
+  if (hex == null) {
+    return null;
   }
-  return Color(0xFF000000 | parsed);
+  final String value = hex.replaceFirst('#', '');
+  final int? parsed = value.length == 6 ? int.tryParse(value, radix: 16) : null;
+  return parsed == null ? null : Color(0xFF000000 | parsed);
+}
+
+Color categoryColorValue(String? hex) {
+  return _parseCategoryColor(hex) ??
+      _parseCategoryColor(CategoryPalette.defaultColor)!;
 }
 
 String categoryColorName(String hex, AppLocalizations l10n) {
