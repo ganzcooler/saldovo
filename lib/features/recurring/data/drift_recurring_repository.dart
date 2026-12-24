@@ -58,6 +58,10 @@ class DriftRecurringRepository implements RecurringRepository {
   @override
   Future<void> update(RecurringRule rule) {
     return guardStorage(() async {
+      await _requireActiveAccount(rule.accountId, field: 'accountArchived');
+      if (rule.targetAccountId case final String targetId) {
+        await _requireActiveAccount(targetId, field: 'targetAccountArchived');
+      }
       await (_db.update(_db.recurringRules)
             ..where((RecurringRules r) => r.id.equals(rule.id)))
           .write(rule.toCompanion());

@@ -62,6 +62,7 @@ class _ReconciliationFormState extends State<_ReconciliationForm> {
   bool _loadingComputed = true;
   int? _computedCents;
   Object? _computedError;
+  int _computedRequestId = 0;
   bool _submitting = false;
   Object? _submitError;
   bool _amountInvalid = false;
@@ -85,9 +86,9 @@ class _ReconciliationFormState extends State<_ReconciliationForm> {
   }
 
   Future<void> _loadComputed() async {
+    final int requestId = ++_computedRequestId;
     setState(() {
       _loadingComputed = true;
-      _computedCents = null;
       _computedError = null;
     });
     try {
@@ -96,7 +97,7 @@ class _ReconciliationFormState extends State<_ReconciliationForm> {
         date: WallClock.formatDate(_selectedDate),
         now: widget.clock(),
       );
-      if (!mounted) {
+      if (!mounted || requestId != _computedRequestId) {
         return;
       }
       setState(() {
@@ -104,7 +105,7 @@ class _ReconciliationFormState extends State<_ReconciliationForm> {
         _loadingComputed = false;
       });
     } on Object catch (error) {
-      if (!mounted) {
+      if (!mounted || requestId != _computedRequestId) {
         return;
       }
       setState(() {
@@ -129,7 +130,12 @@ class _ReconciliationFormState extends State<_ReconciliationForm> {
       children: <Widget>[
         SectionHeading(l10n.reconcileCalculatedLabel),
         const SizedBox(height: SaldovoSpacing.xs),
-        if (_loadingComputed)
+        if (_computedError != null)
+          ErrorBanner(
+            message: l10n.reconcileCalculatedLoadError,
+            onRetry: () => unawaited(_loadComputed()),
+          )
+        else if (_computedCents == null)
           const Align(
             alignment: Alignment.centerLeft,
             child: SizedBox(
@@ -138,20 +144,21 @@ class _ReconciliationFormState extends State<_ReconciliationForm> {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           )
-        else if (_computedError != null)
-          ErrorBanner(
-            message: l10n.reconcileCalculatedLoadError,
-            onRetry: () => unawaited(_loadComputed()),
-          )
-        else
+        else ...<Widget>[
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              AppFormats.currencyCents(_computedCents ?? 0),
+              AppFormats.currencyCents(_computedCents!),
               style: SaldovoTypography.amountLarge.copyWith(color: colors.ink),
             ),
           ),
+          if (_loadingComputed)
+            const Padding(
+              padding: EdgeInsets.only(top: SaldovoSpacing.xxs),
+              child: LinearProgressIndicator(minHeight: 2),
+            ),
+        ],
         const SizedBox(height: SaldovoSpacing.lg),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,

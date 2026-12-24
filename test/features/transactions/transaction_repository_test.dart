@@ -499,5 +499,61 @@ void main() {
         );
       },
     );
+
+    test('rejects moving bookings onto archived accounts but keeps existing '
+        'archived bookings editable', () async {
+      final DateTime now = DateTime(2026, 12, 24, 15, 30);
+      final String archived = (await fx.addAccount(
+        name: 'Archiv',
+        sortOrder: 1,
+        archivedAt: DateTime.utc(2026, 1, 1),
+      )).id;
+      final Transaction activeBooking = await fx.addTransaction(
+        id: 'active-booking',
+        accountId: accountA,
+        type: TransactionType.expense,
+        amountCents: 1000,
+        occurredAt: '2026-12-10T10:00',
+        title: 'Offen',
+      );
+      await expectLater(
+        repo.update(activeBooking.copyWith(accountId: archived), now: now),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'accountArchived',
+          ),
+        ),
+      );
+      await expectLater(
+        repo.update(
+          activeBooking.copyWith(
+            type: TransactionType.transfer,
+            targetAccountId: archived,
+          ),
+          now: now,
+        ),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'targetAccountArchived',
+          ),
+        ),
+      );
+      expect((await repo.getById(activeBooking.id))?.accountId, accountA);
+
+      final Transaction archivedBooking = await fx.addTransaction(
+        id: 'archived-booking',
+        accountId: archived,
+        type: TransactionType.expense,
+        amountCents: 500,
+        occurredAt: '2026-12-09T10:00',
+        title: 'Alt',
+      );
+      await repo.update(archivedBooking.copyWith(note: 'Korrigiert'), now: now);
+      expect((await repo.getById(archivedBooking.id))?.note, 'Korrigiert');
+    });
   });
 }

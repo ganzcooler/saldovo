@@ -107,6 +107,9 @@
     }
   },
   "adjustmentBadge": "Saldenkorrektur",
+  "transactionTypeExpense": "Ausgabe",
+  "transactionTypeIncome": "Einnahme",
+  "transactionTypeTransfer": "Umbuchung",
 
   "reconcileTitle": "Saldo abgleichen",
   "reconcileCalculatedLabel": "Berechneter Kontostand",
@@ -118,7 +121,6 @@
   "reconcileSuccess": "Saldenkorrektur gebucht",
   "reconcileActualInvalid": "Bitte gib einen gültigen Betrag ein.",
   "reconcileCalculatedLoadError": "Kontostand konnte nicht berechnet werden.",
-  "reconcileDateInvalid": "Bitte wähle ein Datum bis heute.",
 
   "adjustmentEditTitle": "Saldenkorrektur bearbeiten",
   "adjustmentTitleLabel": "Bezeichnung",

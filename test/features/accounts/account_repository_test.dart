@@ -619,6 +619,15 @@ void main() {
         anchorDay: 1,
         nextDueDate: '2026-01-01',
       );
+      await fx.addRecurringRule(
+        id: 'ended-rule',
+        accountId: source.id,
+        startDate: '2025-01-01',
+        anchorMonth: 1,
+        anchorDay: 1,
+        nextDueDate: '2026-01-01',
+        endDate: '2025-12-31',
+      );
 
       await repo.archive(id: source.id, archivedAt: DateTime.utc(2026, 12, 24));
       final Map<String, bool> paused = <String, bool>{
@@ -629,14 +638,18 @@ void main() {
       expect(paused['source-rule'], isTrue);
       expect(paused['target-rule'], isTrue);
       expect(paused['other-rule'], isFalse);
+      expect(paused['ended-rule'], isFalse);
 
       await repo.restore(id: source.id);
-      expect(
-        (await db.select(db.recurringRules).get())
-            .where((RecurringRuleRow row) => row.id != 'other-rule')
-            .every((RecurringRuleRow row) => row.paused),
-        isTrue,
-      );
+      final Map<String, bool> afterRestore = <String, bool>{
+        for (final RecurringRuleRow row
+            in await db.select(db.recurringRules).get())
+          row.id: row.paused,
+      };
+      expect(afterRestore['source-rule'], isTrue);
+      expect(afterRestore['target-rule'], isTrue);
+      expect(afterRestore['other-rule'], isFalse);
+      expect(afterRestore['ended-rule'], isFalse);
     });
   });
 

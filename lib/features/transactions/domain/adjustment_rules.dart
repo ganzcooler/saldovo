@@ -17,16 +17,20 @@ const String reconciliationTitle = 'Saldenabgleich';
 
 /// Resolves `occurred_at` while editing an adjustment.
 ///
-/// An unchanged date keeps the existing time. Today uses the current local
-/// minute; a past date uses the end of that day (`23:59`), matching the
-/// reconciliation convention.
+/// An opening balance always stays at the start of its chosen day (`00:00`).
+/// For other adjustments an unchanged date keeps the existing time; today uses
+/// the current local minute and a past date uses the end of that day (`23:59`).
 String editedAdjustmentOccurredAt({
   required String existingOccurredAt,
+  required String title,
   required String date,
   required DateTime now,
 }) {
   if (!WallClock.isValidDateNotFuture(date, now)) {
     throw const ValidationFailure(field: 'occurredAt');
+  }
+  if (title == openingBalanceTitle) {
+    return '${date}T00:00';
   }
   final String existingDate = existingOccurredAt.length >= 10
       ? existingOccurredAt.substring(0, 10)

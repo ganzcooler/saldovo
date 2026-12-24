@@ -19,6 +19,7 @@ import '../domain/account.dart';
 import '../domain/account_form_validation.dart';
 import '../domain/account_opening.dart';
 import '../domain/account_validation.dart';
+import 'account_form_components.dart';
 import 'account_presentation.dart';
 
 typedef AccountFormSubmit = Future<void> Function(AccountOpening opening);
@@ -33,8 +34,6 @@ enum _FieldError {
   ibanInvalid,
   ibanDuplicate,
 }
-
-enum _Sign { positive, negative }
 
 /// One-step account creation form shared by onboarding, the start page empty
 /// state and capture's blocked state.
@@ -59,7 +58,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
   AccountType _type = AccountType.asset;
   AccountIcon _icon = AccountIcon.bank;
   bool _iconTouched = false;
-  _Sign _sign = _Sign.positive;
+  AccountSign _sign = AccountSign.positive;
   bool _signTouched = false;
   DateTime? _openingDate;
   Map<_FormField, _FieldError> _errors = <_FormField, _FieldError>{};
@@ -120,11 +119,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                 labelText: l10n.accountNameLabel,
-                error: _fieldErrorWidget(
-                  _errors[_FormField.name],
-                  l10n,
-                  colors,
-                ),
+                error: _fieldErrorWidget(_errors[_FormField.name], l10n),
               ),
               onChanged: (_) => _clearError(_FormField.name),
             ),
@@ -157,8 +152,8 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                     }
                     if (!_signTouched) {
                       _sign = next == AccountType.liability
-                          ? _Sign.negative
-                          : _Sign.positive;
+                          ? AccountSign.negative
+                          : AccountSign.positive;
                     }
                   });
                 },
@@ -167,22 +162,14 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
             const SizedBox(height: SaldovoSpacing.lg),
             SectionHeading(l10n.accountIconLabel),
             const SizedBox(height: SaldovoSpacing.xs),
-            Wrap(
-              spacing: SaldovoSpacing.xs,
-              runSpacing: SaldovoSpacing.xs,
-              children: <Widget>[
-                for (final AccountIcon icon in AccountIcon.values)
-                  _IconChoice(
-                    icon: icon,
-                    selected: _icon == icon,
-                    onTap: () {
-                      setState(() {
-                        _icon = icon;
-                        _iconTouched = true;
-                      });
-                    },
-                  ),
-              ],
+            AccountIconChooser(
+              selected: _icon,
+              onSelected: (AccountIcon icon) {
+                setState(() {
+                  _icon = icon;
+                  _iconTouched = true;
+                });
+              },
             ),
             const SizedBox(height: SaldovoSpacing.lg),
             Row(
@@ -203,16 +190,16 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
                       error: _fieldErrorWidget(
                         _errors[_FormField.balance],
                         l10n,
-                        colors,
                       ),
                     ),
                     onChanged: _handleBalanceChanged,
                   ),
                 ),
                 const SizedBox(width: SaldovoSpacing.xs),
-                _SignToggle(
+                AccountSignToggle(
                   sign: _sign,
-                  onChanged: (_Sign sign) {
+                  semanticsLabel: l10n.accountBalanceLabel,
+                  onChanged: (AccountSign sign) {
                     setState(() {
                       _sign = sign;
                       _signTouched = true;
@@ -275,7 +262,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
               if (_errors[_FormField.openingDate] case final _FieldError error)
                 Padding(
                   padding: const EdgeInsets.only(top: SaldovoSpacing.xxs),
-                  child: _fieldErrorWidget(error, l10n, colors),
+                  child: _fieldErrorWidget(error, l10n),
                 ),
             ],
             const SizedBox(height: SaldovoSpacing.lg),
@@ -289,11 +276,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
               textInputAction: TextInputAction.done,
               decoration: InputDecoration(
                 labelText: l10n.accountIbanLabel,
-                error: _fieldErrorWidget(
-                  _errors[_FormField.iban],
-                  l10n,
-                  colors,
-                ),
+                error: _fieldErrorWidget(_errors[_FormField.iban], l10n),
               ),
               onChanged: (_) => _clearError(_FormField.iban),
               onSubmitted: (_) => unawaited(_save()),
@@ -322,11 +305,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     );
   }
 
-  Widget? _fieldErrorWidget(
-    _FieldError? error,
-    AppLocalizations l10n,
-    SaldovoColors colors,
-  ) {
+  Widget? _fieldErrorWidget(_FieldError? error, AppLocalizations l10n) {
     if (error == null) {
       return null;
     }
@@ -338,7 +317,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
       _FieldError.ibanInvalid => l10n.accountIbanInvalid,
       _FieldError.ibanDuplicate => l10n.accountIbanDuplicate,
     };
-    return _InlineError(message: message, colors: colors);
+    return AccountInlineError(message: message);
   }
 
   void _clearError(_FormField field) {
@@ -400,7 +379,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
       if (parsed == null) {
         errors[_FormField.balance] = _FieldError.balanceInvalid;
       } else {
-        signedCents = _sign == _Sign.negative ? -parsed : parsed;
+        signedCents = _sign == AccountSign.negative ? -parsed : parsed;
       }
     }
 
@@ -510,145 +489,5 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
       node.requestFocus();
       return;
     }
-  }
-}
-
-class _InlineError extends StatelessWidget {
-  const _InlineError({required this.message, required this.colors});
-
-  final String message;
-  final SaldovoColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: AppIcon(
-              Icons.error_outline,
-              size: 16,
-              color: colors.negative,
-            ),
-          ),
-          const SizedBox(width: SaldovoSpacing.xxs),
-          Expanded(
-            child: Text(
-              message,
-              style: SaldovoTypography.rowDetail.copyWith(
-                color: colors.negative,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IconChoice extends StatelessWidget {
-  const _IconChoice({
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final AccountIcon icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = context.l10n;
-    final SaldovoColors colors = context.saldovoColors;
-    final String label = icon.label(l10n);
-    return AppTappable(
-      key: ValueKey<String>('account-icon-${icon.name}'),
-      semanticsLabel: label,
-      selected: selected,
-      excludeSemantics: true,
-      borderRadius: BorderRadius.circular(SaldovoRadii.fieldSmall),
-      onTap: onTap,
-      child: Container(
-        width: SaldovoSizes.minTouchTarget,
-        height: SaldovoSizes.minTouchTarget,
-        decoration: BoxDecoration(
-          color: selected ? colors.primarySoft : colors.surface,
-          borderRadius: BorderRadius.circular(SaldovoRadii.fieldSmall),
-          border: Border.all(
-            color: selected ? colors.primary : colors.line,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: AppIcon(
-          icon.iconData,
-          size: SaldovoSizes.iconSmall,
-          color: selected ? colors.primary : colors.muted,
-        ),
-      ),
-    );
-  }
-}
-
-class _SignToggle extends StatelessWidget {
-  const _SignToggle({required this.sign, required this.onChanged});
-
-  final _Sign sign;
-  final ValueChanged<_Sign> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = context.l10n;
-    final SaldovoColors colors = context.saldovoColors;
-    Widget option(_Sign value, String glyph, String semanticsLabel) {
-      final bool selected = sign == value;
-      return AppTappable(
-        key: ValueKey<String>('account-sign-${value.name}'),
-        semanticsLabel: semanticsLabel,
-        selected: selected,
-        excludeSemantics: true,
-        borderRadius: BorderRadius.circular(SaldovoRadii.fieldSmall),
-        onTap: () => onChanged(value),
-        child: Container(
-          width: SaldovoSizes.minTouchTarget,
-          height: SaldovoSizes.minTouchTarget,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? colors.primary : colors.surface,
-            borderRadius: BorderRadius.circular(SaldovoRadii.fieldSmall),
-            border: Border.all(color: selected ? colors.primary : colors.line),
-          ),
-          child: Text(
-            glyph,
-            style: SaldovoTypography.amountLarge.copyWith(
-              color: selected ? colors.onPrimary : colors.ink,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Semantics(
-      container: true,
-      label: l10n.accountBalanceLabel,
-      child: Container(
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(SaldovoRadii.field),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            option(_Sign.positive, '+', l10n.accountSignPositive),
-            const SizedBox(width: 2),
-            option(_Sign.negative, '−', l10n.accountSignNegative),
-          ],
-        ),
-      ),
-    );
   }
 }

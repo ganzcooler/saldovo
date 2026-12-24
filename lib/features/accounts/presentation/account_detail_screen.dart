@@ -156,10 +156,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     }
   }
 
-  Future<bool> _runAction(
-    Future<void> Function() operation, {
-    bool invalidateBalances = false,
-  }) async {
+  Future<bool> _runAction(Future<void> Function() operation) async {
     if (_busy) {
       return false;
     }
@@ -174,9 +171,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         return false;
       }
       ref.invalidate(allAccountsProvider);
-      if (invalidateBalances) {
-        ref.invalidate(accountBalancesProvider);
-      }
       setState(() => _busy = false);
       return true;
     } on Object catch (error) {
@@ -330,16 +324,17 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     );
     Account? currentAccount;
     int currentBalance = 0;
-    if (!accountsAsync.hasError && accountsAsync.hasValue) {
+    if (!accountsAsync.hasError &&
+        accountsAsync.hasValue &&
+        !balancesAsync.hasError &&
+        balancesAsync.hasValue) {
       for (final Account account in accountsAsync.requireValue) {
         if (account.id == widget.accountId) {
           currentAccount = account;
           break;
         }
       }
-      if (!balancesAsync.hasError && balancesAsync.hasValue) {
-        currentBalance = balancesAsync.requireValue[widget.accountId] ?? 0;
-      }
+      currentBalance = balancesAsync.requireValue[widget.accountId] ?? 0;
     }
     return AppScreenScaffold(
       title: l10n.accountDetailTitle,
@@ -848,8 +843,15 @@ class _AccountTransactionRow extends StatelessWidget {
     final String dateText = occurred == null
         ? transaction.occurredAt
         : AppFormats.date(occurred);
+    final String? typeLabel = switch (transaction.type) {
+      TransactionType.expense => l10n.transactionTypeExpense,
+      TransactionType.income => l10n.transactionTypeIncome,
+      TransactionType.transfer => l10n.transactionTypeTransfer,
+      TransactionType.adjustment => null,
+    };
     final String semanticsLabel = <String>[
       transaction.title,
+      ?typeLabel,
       dateText,
       AppFormats.semanticCurrencyCents(amountCents),
       if (isAdjustment) l10n.adjustmentBadge,

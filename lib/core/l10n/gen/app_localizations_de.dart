@@ -302,6 +302,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get adjustmentBadge => 'Saldenkorrektur';
 
   @override
+  String get transactionTypeExpense => 'Ausgabe';
+
+  @override
+  String get transactionTypeIncome => 'Einnahme';
+
+  @override
+  String get transactionTypeTransfer => 'Umbuchung';
+
+  @override
   String get reconcileTitle => 'Saldo abgleichen';
 
   @override
@@ -331,9 +340,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get reconcileCalculatedLoadError =>
       'Kontostand konnte nicht berechnet werden.';
-
-  @override
-  String get reconcileDateInvalid => 'Bitte wähle ein Datum bis heute.';
 
   @override
   String get adjustmentEditTitle => 'Saldenkorrektur bearbeiten';

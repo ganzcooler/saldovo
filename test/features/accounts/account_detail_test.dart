@@ -600,7 +600,7 @@ void main() {
       expect(row.title, 'Anfangsbestand');
       expect(row.accountId, account.id);
       expect(row.amountCents, -1234);
-      expect(row.occurredAt, '2026-12-10T08:15');
+      expect(row.occurredAt, '2026-12-10T00:00');
       expect(row.note, 'Korrigiert');
       expect(row.categoryId, isNull);
       expect(row.payee, isNull);

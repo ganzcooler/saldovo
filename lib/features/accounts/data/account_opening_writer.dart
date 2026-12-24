@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/domain/name_key.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/ids/uuid_v7.dart';
+import '../../transactions/domain/adjustment_rules.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/domain/transaction_repository.dart';
 import '../domain/account.dart';
@@ -82,7 +83,7 @@ Future<Account> writeNewAccount({
       amountCents: balanceCents!,
       occurredAt: openingOccurredAt!,
       accountId: account.id,
-      title: 'Anfangsbestand',
+      title: openingBalanceTitle,
     );
     await transactions.insert(openingTransaction);
   }

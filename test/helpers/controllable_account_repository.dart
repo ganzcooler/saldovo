@@ -13,8 +13,6 @@ class ControllableAccountRepository implements AccountRepository {
   bool failUpdateDetails = false;
   bool failArchive = false;
   bool failRestore = false;
-  bool failReorder = false;
-  bool failBalanceAtEndOfDay = false;
   bool failReconcile = false;
 
   @override
@@ -72,9 +70,6 @@ class ControllableAccountRepository implements AccountRepository {
     required AccountType type,
     required List<String> orderedIds,
   }) {
-    if (failReorder) {
-      return Future<void>.error(const StorageFailure());
-    }
     return delegate.reorderActive(type: type, orderedIds: orderedIds);
   }
 
@@ -87,9 +82,6 @@ class ControllableAccountRepository implements AccountRepository {
     required String date,
     required DateTime now,
   }) {
-    if (failBalanceAtEndOfDay) {
-      return Future<int>.error(const StorageFailure());
-    }
     return delegate.balanceAtEndOfDay(
       accountId: accountId,
       date: date,

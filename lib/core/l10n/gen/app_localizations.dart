@@ -637,6 +637,24 @@ abstract class AppLocalizations {
   /// **'Saldenkorrektur'**
   String get adjustmentBadge;
 
+  /// No description provided for @transactionTypeExpense.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgabe'**
+  String get transactionTypeExpense;
+
+  /// No description provided for @transactionTypeIncome.
+  ///
+  /// In de, this message translates to:
+  /// **'Einnahme'**
+  String get transactionTypeIncome;
+
+  /// No description provided for @transactionTypeTransfer.
+  ///
+  /// In de, this message translates to:
+  /// **'Umbuchung'**
+  String get transactionTypeTransfer;
+
   /// No description provided for @reconcileTitle.
   ///
   /// In de, this message translates to:
@@ -696,12 +714,6 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Kontostand konnte nicht berechnet werden.'**
   String get reconcileCalculatedLoadError;
-
-  /// No description provided for @reconcileDateInvalid.
-  ///
-  /// In de, this message translates to:
-  /// **'Bitte wähle ein Datum bis heute.'**
-  String get reconcileDateInvalid;
 
   /// No description provided for @adjustmentEditTitle.
   ///

@@ -356,6 +356,28 @@ void main() {
         ),
       );
       await expectLater(repo.insert(rule('r4')), completes);
+      await expectLater(
+        repo.update(rule('r4').copyWith(accountId: archived.id)),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'accountArchived',
+          ),
+        ),
+      );
+      await expectLater(
+        repo.update(
+          rule('r4', target: accountId).copyWith(targetAccountId: archived.id),
+        ),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'targetAccountArchived',
+          ),
+        ),
+      );
     });
   });
 }

@@ -314,6 +314,7 @@ class _AdjustmentEditorFormState extends State<_AdjustmentEditorForm> {
     final int signed = _sign.apply(parsed!);
     final String occurredAt = editedAdjustmentOccurredAt(
       existingOccurredAt: widget.adjustment.occurredAt,
+      title: widget.adjustment.title,
       date: date,
       now: now,
     );

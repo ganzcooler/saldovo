@@ -35,11 +35,12 @@ void main() {
     );
   }
 
-  test('editedAdjustmentOccurredAt keeps unchanged date time and maps changed '
-      'dates', () {
+  test('editedAdjustmentOccurredAt keeps opening at 00:00 and maps '
+      'reconciliation edits', () {
     expect(
       editedAdjustmentOccurredAt(
         existingOccurredAt: '2026-12-10T08:15',
+        title: 'Saldenabgleich',
         date: '2026-12-10',
         now: now,
       ),
@@ -48,6 +49,7 @@ void main() {
     expect(
       editedAdjustmentOccurredAt(
         existingOccurredAt: '2026-12-10T08:15',
+        title: 'Saldenabgleich',
         date: '2026-12-24',
         now: now,
       ),
@@ -56,14 +58,34 @@ void main() {
     expect(
       editedAdjustmentOccurredAt(
         existingOccurredAt: '2026-12-10T08:15',
+        title: 'Saldenabgleich',
         date: '2026-12-20',
         now: now,
       ),
       '2026-12-20T23:59',
     );
     expect(
+      editedAdjustmentOccurredAt(
+        existingOccurredAt: '2026-12-10T00:00',
+        title: 'Anfangsbestand',
+        date: '2026-12-24',
+        now: now,
+      ),
+      '2026-12-24T00:00',
+    );
+    expect(
+      editedAdjustmentOccurredAt(
+        existingOccurredAt: '2026-12-10T00:00',
+        title: 'Anfangsbestand',
+        date: '2026-12-20',
+        now: now,
+      ),
+      '2026-12-20T00:00',
+    );
+    expect(
       () => editedAdjustmentOccurredAt(
         existingOccurredAt: '2026-12-10T08:15',
+        title: 'Saldenabgleich',
         date: '2026-12-25',
         now: now,
       ),

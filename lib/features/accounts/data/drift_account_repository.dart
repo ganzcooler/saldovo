@@ -172,7 +172,10 @@ class DriftAccountRepository implements AccountRepository {
         final List<String> affectedRuleIds = activeRules
             .where(
               (RecurringRuleRow rule) =>
-                  rule.accountId == id || rule.targetAccountId == id,
+                  (rule.accountId == id || rule.targetAccountId == id) &&
+                  !rule.paused &&
+                  (rule.endDate == null ||
+                      rule.nextDueDate.compareTo(rule.endDate!) <= 0),
             )
             .map((RecurringRuleRow rule) => rule.id)
             .toList(growable: false);

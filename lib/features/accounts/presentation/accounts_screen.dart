@@ -344,7 +344,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         ),
       );
     }
-    void addGroup(String title, List<Account> group, AccountType type) {
+    void addGroup(String title, List<Account> group) {
       if (group.isEmpty) {
         return;
       }
@@ -396,16 +396,10 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           ),
         ),
       );
-      // Type is validated by the caller-provided group.
-      assert(group.every((Account account) => account.type == type));
     }
 
-    addGroup(l10n.accountsSectionAssets, assets, AccountType.asset);
-    addGroup(
-      l10n.accountsSectionLiabilities,
-      liabilities,
-      AccountType.liability,
-    );
+    addGroup(l10n.accountsSectionAssets, assets);
+    addGroup(l10n.accountsSectionLiabilities, liabilities);
     if (archived.isNotEmpty) {
       slivers.add(
         SliverPadding(

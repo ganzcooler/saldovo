@@ -150,4 +150,47 @@ void main() {
     expect(find.byType(AccountDetailScreen), findsOneWidget);
     expect(find.text('Girokonto'), findsOneWidget);
   });
+
+  testWidgets(
+    'editing an adjustment updates the start overview balance and net worth',
+    (WidgetTester tester) async {
+      await fx.addAccount(id: 'giro', name: 'Girokonto');
+      await fx.addTransaction(
+        id: 'opening',
+        accountId: 'giro',
+        type: TransactionType.adjustment,
+        amountCents: 10000,
+        occurredAt: '2026-01-01T00:00',
+        title: 'Anfangsbestand',
+      );
+      await pumpRouterApp(tester, db, initialLocation: '/start');
+      expect(find.text(AppFormats.currencyCents(10000)), findsNWidgets(2));
+
+      await tester.tap(find.text('Girokonto'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountDetailScreen), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('account-tx-opening')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('adjustment-amount-field')),
+        '150',
+      );
+      final Finder save = find.byKey(
+        const ValueKey<String>('adjustment-save-button'),
+      );
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text(AppFormats.currencyCents(15000)), findsWidgets);
+
+      await tester.tap(find.bySemanticsLabel('Zurück'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StartScreen), findsOneWidget);
+      expect(find.text(AppFormats.currencyCents(15000)), findsNWidgets(2));
+      expect(find.text(AppFormats.currencyCents(10000)), findsNothing);
+    },
+  );
 }

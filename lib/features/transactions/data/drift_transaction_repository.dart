@@ -64,13 +64,7 @@ class DriftTransactionRepository implements TransactionRepository {
         throw const NotFoundFailure(resource: 'transaction');
       }
       if (existing.type == TransactionType.adjustment.name) {
-        final AccountRow? account =
-            await (_db.select(_db.accounts)
-                  ..where((Accounts t) => t.id.equals(existing.accountId)))
-                .getSingleOrNull();
-        if (account == null) {
-          throw const NotFoundFailure(resource: 'account');
-        }
+        final AccountRow account = await _accountById(existing.accountId);
         validateAdjustmentUpdate(
           existing: existing.toDomain(),
           updated: transaction,
@@ -88,6 +82,19 @@ class DriftTransactionRepository implements TransactionRepository {
                 0) {
           throw const ValidationFailure(field: 'occurredAt');
         }
+        if (transaction.accountId != existing.accountId) {
+          await _requireActiveAccount(
+            transaction.accountId,
+            archivedField: 'accountArchived',
+          );
+        }
+        if (transaction.targetAccountId != existing.targetAccountId &&
+            transaction.targetAccountId != null) {
+          await _requireActiveAccount(
+            transaction.targetAccountId!,
+            archivedField: 'targetAccountArchived',
+          );
+        }
       }
       await (_db.update(_db.transactions)
             ..where((Transactions t) => t.id.equals(transaction.id)))
@@ -95,27 +102,36 @@ class DriftTransactionRepository implements TransactionRepository {
     });
   }
 
-  Future<void> _validateInsert(Transaction transaction, DateTime now) async {
-    final AccountRow? account =
-        await (_db.select(_db.accounts)
-              ..where((Accounts t) => t.id.equals(transaction.accountId)))
-            .getSingleOrNull();
+  Future<AccountRow> _accountById(String id) async {
+    final AccountRow? account = await (_db.select(
+      _db.accounts,
+    )..where((Accounts t) => t.id.equals(id))).getSingleOrNull();
     if (account == null) {
       throw const NotFoundFailure(resource: 'account');
     }
+    return account;
+  }
+
+  Future<void> _requireActiveAccount(
+    String id, {
+    required String archivedField,
+  }) async {
+    final AccountRow account = await _accountById(id);
     if (account.archivedAt != null) {
-      throw const ValidationFailure(field: 'accountArchived');
+      throw ValidationFailure(field: archivedField);
     }
+  }
+
+  Future<void> _validateInsert(Transaction transaction, DateTime now) async {
+    await _requireActiveAccount(
+      transaction.accountId,
+      archivedField: 'accountArchived',
+    );
     if (transaction.targetAccountId case final String targetId) {
-      final AccountRow? target = await (_db.select(
-        _db.accounts,
-      )..where((Accounts t) => t.id.equals(targetId))).getSingleOrNull();
-      if (target == null) {
-        throw const NotFoundFailure(resource: 'account');
-      }
-      if (target.archivedAt != null) {
-        throw const ValidationFailure(field: 'targetAccountArchived');
-      }
+      await _requireActiveAccount(
+        targetId,
+        archivedField: 'targetAccountArchived',
+      );
     }
     if (transaction.type == TransactionType.adjustment) {
       validateAdjustmentInsert(

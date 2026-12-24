@@ -54,7 +54,7 @@ extension AccountIconPresentation on AccountIcon {
   }
 }
 
-/// Small pill marking archived accounts/categories.
+/// Small pill marking archived accounts.
 class ArchivedBadge extends StatelessWidget {
   const ArchivedBadge({super.key});
 
