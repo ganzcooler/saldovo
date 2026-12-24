@@ -137,6 +137,49 @@ WHERE r.row_id IN (?, ?)
     expect(lines.join('\n'), contains('idx_budget_category_month'));
   });
 
+  test('budget month list queries use version and category indexes', () async {
+    final List<String> versions = await plan(
+      'SELECT * FROM budgets WHERE deleted_at IS NULL '
+      'AND effective_month <= ? ORDER BY category_id ASC, effective_month DESC',
+      <Variable<Object>>[const Variable<String>('2026-12')],
+    );
+    expect(versions.join('\n'), contains('idx_budget_category_month'));
+
+    final List<String> consumption = await plan(
+      "SELECT COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_cents "
+      "ELSE -amount_cents END), 0) AS consumption_cents FROM transactions "
+      'WHERE deleted_at IS NULL AND category_id = ? '
+      "AND type IN ('expense','income') "
+      'AND occurred_at >= ? AND occurred_at < ?',
+      <Variable<Object>>[
+        const Variable<String>('category'),
+        const Variable<String>('2026-12-01T00:00'),
+        const Variable<String>('2027-01-01T00:00'),
+      ],
+    );
+    final String consumptionPlan = consumption.join('\n');
+    expect(consumptionPlan, contains('idx_tx_category_occurred'));
+    expect(consumptionPlan, isNot(contains('SCAN transactions')));
+
+    final List<String> grouped = await plan(
+      "SELECT category_id, SUM(CASE WHEN type = 'expense' "
+      'THEN amount_cents ELSE -amount_cents END) AS consumption_cents '
+      'FROM transactions WHERE deleted_at IS NULL '
+      'AND category_id IN (?, ?) '
+      "AND type IN ('expense','income') "
+      'AND occurred_at >= ? AND occurred_at < ? GROUP BY category_id',
+      <Variable<Object>>[
+        const Variable<String>('category-1'),
+        const Variable<String>('category-2'),
+        const Variable<String>('2026-12-01T00:00'),
+        const Variable<String>('2027-01-01T00:00'),
+      ],
+    );
+    final String groupedPlan = grouped.join('\n');
+    expect(groupedPlan, contains('idx_tx_category_occurred'));
+    expect(groupedPlan, isNot(contains('SCAN transactions')));
+  });
+
   test('recurring due rules use idx_recurring_due', () async {
     final List<String> lines = await plan(
       'SELECT * FROM recurring_rules WHERE deleted_at IS NULL AND paused = 0 '

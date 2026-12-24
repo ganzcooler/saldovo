@@ -10,6 +10,9 @@ import 'package:saldovo/core/theme/app_theme.dart';
 import 'package:saldovo/features/accounts/data/account_repository_provider.dart';
 import 'package:saldovo/features/accounts/data/drift_account_repository.dart';
 import 'package:saldovo/features/accounts/domain/account_repository.dart';
+import 'package:saldovo/features/budgets/data/budget_repository_provider.dart';
+import 'package:saldovo/features/budgets/data/drift_budget_repository.dart';
+import 'package:saldovo/features/budgets/domain/budget_repository.dart';
 import 'package:saldovo/features/categories/data/category_repository_provider.dart';
 import 'package:saldovo/features/categories/data/drift_category_repository.dart';
 import 'package:saldovo/features/categories/domain/category_repository.dart';
@@ -24,6 +27,7 @@ Future<GoRouter> pumpRouterApp(
   String initialLocation = '/start',
   AccountRepository? accountRepository,
   CategoryRepository? categoryRepository,
+  BudgetRepository? budgetRepository,
   TransactionRepository? transactionRepository,
   List<Override> overrides = const <Override>[],
   double textScale = 1,
@@ -40,6 +44,8 @@ Future<GoRouter> pumpRouterApp(
       DriftAccountRepository(db, transactions: transactions);
   final CategoryRepository categories =
       categoryRepository ?? DriftCategoryRepository(db);
+  final BudgetRepository budgets =
+      budgetRepository ?? DriftBudgetRepository(db);
   final GoRouter router = createAppRouter(initialLocation: initialLocation);
   addTearDown(router.dispose);
   await tester.pumpWidget(
@@ -47,6 +53,7 @@ Future<GoRouter> pumpRouterApp(
       overrides: <Override>[
         accountRepositoryProvider.overrideWithValue(accounts),
         categoryRepositoryProvider.overrideWithValue(categories),
+        budgetRepositoryProvider.overrideWithValue(budgets),
         transactionRepositoryProvider.overrideWithValue(transactions),
         ...overrides,
       ],

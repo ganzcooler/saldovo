@@ -287,6 +287,65 @@ class AppLocalizationsDe extends AppLocalizations {
   String get categoriesArchivedBadge => 'Archiviert';
 
   @override
+  String get budgetsTitle => 'Budgets';
+
+  @override
+  String get budgetsAdd => 'Budget hinzufügen';
+
+  @override
+  String get budgetsEmptyTitle => 'Noch keine Budgets';
+
+  @override
+  String get budgetsEmptyDescription =>
+      'Lege einen Betrag pro Kategorie fest – der Verbrauch wird monatlich neu berechnet.';
+
+  @override
+  String get budgetsLoadError => 'Budgets konnten nicht geladen werden.';
+
+  @override
+  String get budgetsAddSheetTitle => 'Budget hinzufügen';
+
+  @override
+  String get budgetsEditSheetTitle => 'Budget bearbeiten';
+
+  @override
+  String get budgetsCategoryLabel => 'Kategorie';
+
+  @override
+  String get budgetsAmountLabel => 'Betrag';
+
+  @override
+  String get budgetsAmountInvalid => 'Bitte gib einen Betrag größer als 0 ein.';
+
+  @override
+  String get budgetsCategoryRequired => 'Bitte wähle eine Kategorie.';
+
+  @override
+  String get budgetsBudgetLabel => 'Budget';
+
+  @override
+  String get budgetsActualLabel => 'Ist';
+
+  @override
+  String get budgetsRemainingLabel => 'Verbleibend';
+
+  @override
+  String get budgetsPercentLabel => 'Prozent';
+
+  @override
+  String get budgetsDeletedMessage => 'Budget gelöscht';
+
+  @override
+  String get budgetsNoFreeCategories =>
+      'Alle aktiven Kategorien haben bereits ein Budget';
+
+  @override
+  String get budgetsNoActiveCategories => 'Keine aktiven Kategorien';
+
+  @override
+  String get budgetsManageCategories => 'Kategorien verwalten';
+
+  @override
   String get categoryFormTitle => 'Kategorie anlegen';
 
   @override

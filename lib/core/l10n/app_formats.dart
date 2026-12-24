@@ -90,6 +90,14 @@ abstract final class AppFormats {
     ).format(value);
   }
 
+  /// Formats an integer percentage with German grouping and decimal comma.
+  ///
+  /// Used for budget percentages, which are whole numbers and may be negative.
+  static String percentInt(int percent) {
+    final NumberFormat format = NumberFormat.decimalPattern(locale);
+    return '${format.format(percent)}\u00A0%';
+  }
+
   /// Formats a fraction (0.125 -> 12,5 %) using de_DE.
   ///
   /// Percent values use one decimal place by default per the calculation

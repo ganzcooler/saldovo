@@ -619,6 +619,120 @@ abstract class AppLocalizations {
   /// **'Archiviert'**
   String get categoriesArchivedBadge;
 
+  /// No description provided for @budgetsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Budgets'**
+  String get budgetsTitle;
+
+  /// No description provided for @budgetsAdd.
+  ///
+  /// In de, this message translates to:
+  /// **'Budget hinzufügen'**
+  String get budgetsAdd;
+
+  /// No description provided for @budgetsEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Budgets'**
+  String get budgetsEmptyTitle;
+
+  /// No description provided for @budgetsEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Lege einen Betrag pro Kategorie fest – der Verbrauch wird monatlich neu berechnet.'**
+  String get budgetsEmptyDescription;
+
+  /// No description provided for @budgetsLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Budgets konnten nicht geladen werden.'**
+  String get budgetsLoadError;
+
+  /// No description provided for @budgetsAddSheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Budget hinzufügen'**
+  String get budgetsAddSheetTitle;
+
+  /// No description provided for @budgetsEditSheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Budget bearbeiten'**
+  String get budgetsEditSheetTitle;
+
+  /// No description provided for @budgetsCategoryLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get budgetsCategoryLabel;
+
+  /// No description provided for @budgetsAmountLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Betrag'**
+  String get budgetsAmountLabel;
+
+  /// No description provided for @budgetsAmountInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib einen Betrag größer als 0 ein.'**
+  String get budgetsAmountInvalid;
+
+  /// No description provided for @budgetsCategoryRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte wähle eine Kategorie.'**
+  String get budgetsCategoryRequired;
+
+  /// No description provided for @budgetsBudgetLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Budget'**
+  String get budgetsBudgetLabel;
+
+  /// No description provided for @budgetsActualLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Ist'**
+  String get budgetsActualLabel;
+
+  /// No description provided for @budgetsRemainingLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbleibend'**
+  String get budgetsRemainingLabel;
+
+  /// No description provided for @budgetsPercentLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Prozent'**
+  String get budgetsPercentLabel;
+
+  /// No description provided for @budgetsDeletedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Budget gelöscht'**
+  String get budgetsDeletedMessage;
+
+  /// No description provided for @budgetsNoFreeCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle aktiven Kategorien haben bereits ein Budget'**
+  String get budgetsNoFreeCategories;
+
+  /// No description provided for @budgetsNoActiveCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine aktiven Kategorien'**
+  String get budgetsNoActiveCategories;
+
+  /// No description provided for @budgetsManageCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien verwalten'**
+  String get budgetsManageCategories;
+
   /// No description provided for @categoryFormTitle.
   ///
   /// In de, this message translates to:

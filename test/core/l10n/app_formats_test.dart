@@ -40,6 +40,9 @@ void main() {
       _normalizeSpaces(AppFormats.percent(0.3, fractionDigits: 0)),
       '30 %',
     );
+    expect(_normalizeSpaces(AppFormats.percentInt(90)), '90 %');
+    expect(_normalizeSpaces(AppFormats.percentInt(-5)), '-5 %');
+    expect(_normalizeSpaces(AppFormats.percentInt(1234)), '1.234 %');
   });
 
   test('German ARB strings are loaded as template locale', () async {

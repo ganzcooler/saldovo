@@ -10,6 +10,7 @@ import 'package:saldovo/core/router/router.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_text_scaler.dart';
 import 'package:saldovo/features/accounts/presentation/accounts_screen.dart';
+import 'package:saldovo/features/budgets/presentation/budgets_screen.dart';
 import 'package:saldovo/features/categories/presentation/categories_screen.dart';
 import 'package:saldovo/features/settings/data/drift_user_preferences_repository.dart';
 import 'package:saldovo/features/settings/domain/user_preferences.dart';
@@ -206,6 +207,9 @@ void main() {
       } else if (entry == MoreEntry.categories) {
         expect(find.byType(CategoriesScreen), findsOneWidget);
         expect(find.text(l10n.categoriesTitle), findsWidgets);
+      } else if (entry == MoreEntry.budgets) {
+        expect(find.byType(BudgetsScreen), findsOneWidget);
+        expect(find.text(l10n.budgetsTitle), findsWidgets);
       } else if (entry == MoreEntry.appearance) {
         expect(find.byType(AppearanceScreen), findsOneWidget);
         expect(find.text(l10n.appearanceTitle), findsOneWidget);
