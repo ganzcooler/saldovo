@@ -627,6 +627,105 @@
     }
   },
 
+  "recurringTitle": "Wiederkehrende Buchungen",
+  "recurringCreate": "Regel anlegen",
+  "recurringCreateTitle": "Regel anlegen",
+  "recurringEditTitle": "Regel bearbeiten",
+  "recurringEmptyTitle": "Noch keine wiederkehrenden Buchungen",
+  "recurringEmptyDescription": "Lege eine Regel an, um wiederkehrende Ausgaben, Einnahmen oder Umbuchungen automatisch zu erfassen.",
+  "recurringLoadError": "Wiederkehrende Buchungen konnten nicht geladen werden.",
+  "recurringFormLoadError": "Regel konnte nicht geladen werden.",
+  "recurringNotFoundDescription": "Die wiederkehrende Buchung wurde nicht gefunden.",
+  "recurringSectionActive": "Aktiv",
+  "recurringSectionPaused": "Pausiert",
+  "recurringSectionEnded": "Beendet",
+  "recurringBadgeActive": "Aktiv",
+  "recurringBadgePaused": "Pausiert",
+  "recurringBadgeEnded": "Beendet",
+  "recurringPauseReasonAccount": "Pausiert – Konto archiviert",
+  "recurringPauseReasonCategory": "Pausiert – Kategorie archiviert",
+  "recurringNextDue": "Nächste: {date}",
+  "@recurringNextDue": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "recurringPlanMonthly": "Monatlich · Tag {day}",
+  "@recurringPlanMonthly": {
+    "placeholders": {
+      "day": { "type": "int" }
+    }
+  },
+  "recurringPlanYearly": "Jährlich · {month} · Tag {day}",
+  "@recurringPlanYearly": {
+    "placeholders": {
+      "month": { "type": "String" },
+      "day": { "type": "int" }
+    }
+  },
+  "recurringPlanEveryMonths": "Alle {count} Monate · {month} · Tag {day}",
+  "@recurringPlanEveryMonths": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "month": { "type": "String" },
+      "day": { "type": "int" }
+    }
+  },
+  "recurringPlanUntil": "{plan} · bis {date}",
+  "@recurringPlanUntil": {
+    "placeholders": {
+      "plan": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "recurringActionPause": "Pausieren",
+  "recurringActionResume": "Fortsetzen",
+  "recurringActionSkip": "Nächstes Vorkommen überspringen",
+  "recurringSkipDialogTitle": "Nächstes Vorkommen überspringen?",
+  "recurringSkipDialogBody": "Der Termin am {date} wird übersprungen und nicht als Buchung erzeugt. Das lässt sich nicht rückgängig machen.",
+  "@recurringSkipDialogBody": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "recurringSkipConfirm": "Überspringen",
+  "recurringDeleteDialogTitle": "Regel löschen?",
+  "recurringDeleteDialogBody": "Bereits erstellte Buchungen bleiben erhalten. Künftige Vorkommen werden nicht mehr erzeugt.",
+  "recurringSavedMessage": "Wiederkehrende Buchung gespeichert",
+  "recurringSavedWithOccurrences": "Wiederkehrende Buchung gespeichert · {count, plural, =1{1 Buchung erstellt} other{{count} Buchungen erstellt}}",
+  "@recurringSavedWithOccurrences": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "recurringScheduleHeading": "Zeitplan",
+  "recurringTypeLabel": "Buchungstyp",
+  "recurringIntervalLabel": "Turnus",
+  "recurringIntervalMonthly": "Monatlich",
+  "recurringIntervalYearly": "Jährlich",
+  "recurringIntervalCustomOption": "Alle N Monate",
+  "recurringIntervalEveryMonths": "Alle {count} Monate",
+  "@recurringIntervalEveryMonths": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "recurringCustomIntervalLabel": "Anzahl Monate",
+  "recurringIntervalInvalid": "Bitte einen Turnus von 1 bis 12 Monaten wählen.",
+  "recurringDueDayLabel": "Fälligkeitstag",
+  "recurringDueDayHint": "31 = Monatsletzter",
+  "recurringDueDayInvalid": "Bitte einen Fälligkeitstag von 1 bis 31 eingeben.",
+  "recurringAnchorMonthLabel": "Ankermonat",
+  "recurringAnchorMonthInvalid": "Bitte einen Ankermonat von 1 bis 12 wählen.",
+  "recurringStartDateLabel": "Startdatum",
+  "recurringStartDateFixedHint": "Startdatum bleibt nach dem Anlegen unveränderlich.",
+  "recurringStartDateInvalid": "Bitte wähle ein Startdatum ab heute.",
+  "recurringEndDateLabel": "Enddatum (optional)",
+  "recurringNoEndDate": "Kein Enddatum",
+  "recurringClearEndDate": "Enddatum entfernen",
+  "recurringEndDateInvalid": "Das Enddatum muss am oder nach dem Startdatum liegen.",
+  "recurringCategoryInvalid": "Die Kategorie ist nicht verfügbar. Bitte wähle eine aktive Kategorie.",
+
   "captureTitle": "Erfassen",
   "capturePlaceholderTitle": "Erfassung",
   "capturePlaceholderDescription": "Der Betrag-first-Erfassungsflow wird in einem späteren Schritt ergänzt.",

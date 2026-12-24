@@ -9,6 +9,8 @@ import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/categories/presentation/categories_screen.dart';
 import '../../features/categories/presentation/category_create_screen.dart';
 import '../../features/categories/presentation/category_edit_screen.dart';
+import '../../features/recurring/presentation/recurring_form_routes.dart';
+import '../../features/recurring/presentation/recurring_rules_screen.dart';
 import '../../features/reports/presentation/monthly_report_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/settings/presentation/appearance_screen.dart';
@@ -203,6 +205,26 @@ class CategoryEditRoute extends GoRouteData with $CategoryEditRoute {
       CategoryEditScreen(categoryId: categoryId);
 }
 
+@TypedGoRoute<RecurringCreateRoute>(path: '/recurring/new')
+class RecurringCreateRoute extends GoRouteData with $RecurringCreateRoute {
+  const RecurringCreateRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const RecurringCreateScreen();
+}
+
+@TypedGoRoute<RecurringEditRoute>(path: '/recurring/:ruleId/edit')
+class RecurringEditRoute extends GoRouteData with $RecurringEditRoute {
+  const RecurringEditRoute({required this.ruleId});
+
+  final String ruleId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      RecurringEditScreen(ruleId: ruleId);
+}
+
 @TypedGoRoute<CaptureRoute>(path: '/capture')
 class CaptureRoute extends GoRouteData with $CaptureRoute {
   const CaptureRoute({this.accountId});
@@ -251,6 +273,9 @@ class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
     }
     if (entry == MoreEntry.budgets) {
       return const BudgetsScreen();
+    }
+    if (entry == MoreEntry.recurring) {
+      return const RecurringRulesScreen();
     }
     if (entry == MoreEntry.appearance) {
       return const AppearanceScreen();

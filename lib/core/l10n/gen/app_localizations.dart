@@ -2234,6 +2234,330 @@ abstract class AppLocalizations {
   /// **'Anker: {anchor}.'**
   String reportForecastAnchorOnly(String anchor);
 
+  /// No description provided for @recurringTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederkehrende Buchungen'**
+  String get recurringTitle;
+
+  /// No description provided for @recurringCreate.
+  ///
+  /// In de, this message translates to:
+  /// **'Regel anlegen'**
+  String get recurringCreate;
+
+  /// No description provided for @recurringCreateTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Regel anlegen'**
+  String get recurringCreateTitle;
+
+  /// No description provided for @recurringEditTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Regel bearbeiten'**
+  String get recurringEditTitle;
+
+  /// No description provided for @recurringEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine wiederkehrenden Buchungen'**
+  String get recurringEmptyTitle;
+
+  /// No description provided for @recurringEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Lege eine Regel an, um wiederkehrende Ausgaben, Einnahmen oder Umbuchungen automatisch zu erfassen.'**
+  String get recurringEmptyDescription;
+
+  /// No description provided for @recurringLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederkehrende Buchungen konnten nicht geladen werden.'**
+  String get recurringLoadError;
+
+  /// No description provided for @recurringFormLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Regel konnte nicht geladen werden.'**
+  String get recurringFormLoadError;
+
+  /// No description provided for @recurringNotFoundDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Die wiederkehrende Buchung wurde nicht gefunden.'**
+  String get recurringNotFoundDescription;
+
+  /// No description provided for @recurringSectionActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktiv'**
+  String get recurringSectionActive;
+
+  /// No description provided for @recurringSectionPaused.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausiert'**
+  String get recurringSectionPaused;
+
+  /// No description provided for @recurringSectionEnded.
+  ///
+  /// In de, this message translates to:
+  /// **'Beendet'**
+  String get recurringSectionEnded;
+
+  /// No description provided for @recurringBadgeActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktiv'**
+  String get recurringBadgeActive;
+
+  /// No description provided for @recurringBadgePaused.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausiert'**
+  String get recurringBadgePaused;
+
+  /// No description provided for @recurringBadgeEnded.
+  ///
+  /// In de, this message translates to:
+  /// **'Beendet'**
+  String get recurringBadgeEnded;
+
+  /// No description provided for @recurringPauseReasonAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausiert – Konto archiviert'**
+  String get recurringPauseReasonAccount;
+
+  /// No description provided for @recurringPauseReasonCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausiert – Kategorie archiviert'**
+  String get recurringPauseReasonCategory;
+
+  /// No description provided for @recurringNextDue.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächste: {date}'**
+  String recurringNextDue(String date);
+
+  /// No description provided for @recurringPlanMonthly.
+  ///
+  /// In de, this message translates to:
+  /// **'Monatlich · Tag {day}'**
+  String recurringPlanMonthly(int day);
+
+  /// No description provided for @recurringPlanYearly.
+  ///
+  /// In de, this message translates to:
+  /// **'Jährlich · {month} · Tag {day}'**
+  String recurringPlanYearly(String month, int day);
+
+  /// No description provided for @recurringPlanEveryMonths.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} Monate · {month} · Tag {day}'**
+  String recurringPlanEveryMonths(int count, String month, int day);
+
+  /// No description provided for @recurringPlanUntil.
+  ///
+  /// In de, this message translates to:
+  /// **'{plan} · bis {date}'**
+  String recurringPlanUntil(String plan, String date);
+
+  /// No description provided for @recurringActionPause.
+  ///
+  /// In de, this message translates to:
+  /// **'Pausieren'**
+  String get recurringActionPause;
+
+  /// No description provided for @recurringActionResume.
+  ///
+  /// In de, this message translates to:
+  /// **'Fortsetzen'**
+  String get recurringActionResume;
+
+  /// No description provided for @recurringActionSkip.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Vorkommen überspringen'**
+  String get recurringActionSkip;
+
+  /// No description provided for @recurringSkipDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Vorkommen überspringen?'**
+  String get recurringSkipDialogTitle;
+
+  /// No description provided for @recurringSkipDialogBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Termin am {date} wird übersprungen und nicht als Buchung erzeugt. Das lässt sich nicht rückgängig machen.'**
+  String recurringSkipDialogBody(String date);
+
+  /// No description provided for @recurringSkipConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Überspringen'**
+  String get recurringSkipConfirm;
+
+  /// No description provided for @recurringDeleteDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Regel löschen?'**
+  String get recurringDeleteDialogTitle;
+
+  /// No description provided for @recurringDeleteDialogBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Bereits erstellte Buchungen bleiben erhalten. Künftige Vorkommen werden nicht mehr erzeugt.'**
+  String get recurringDeleteDialogBody;
+
+  /// No description provided for @recurringSavedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederkehrende Buchung gespeichert'**
+  String get recurringSavedMessage;
+
+  /// No description provided for @recurringSavedWithOccurrences.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederkehrende Buchung gespeichert · {count, plural, =1{1 Buchung erstellt} other{{count} Buchungen erstellt}}'**
+  String recurringSavedWithOccurrences(int count);
+
+  /// No description provided for @recurringScheduleHeading.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeitplan'**
+  String get recurringScheduleHeading;
+
+  /// No description provided for @recurringTypeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungstyp'**
+  String get recurringTypeLabel;
+
+  /// No description provided for @recurringIntervalLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Turnus'**
+  String get recurringIntervalLabel;
+
+  /// No description provided for @recurringIntervalMonthly.
+  ///
+  /// In de, this message translates to:
+  /// **'Monatlich'**
+  String get recurringIntervalMonthly;
+
+  /// No description provided for @recurringIntervalYearly.
+  ///
+  /// In de, this message translates to:
+  /// **'Jährlich'**
+  String get recurringIntervalYearly;
+
+  /// No description provided for @recurringIntervalCustomOption.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle N Monate'**
+  String get recurringIntervalCustomOption;
+
+  /// No description provided for @recurringIntervalEveryMonths.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} Monate'**
+  String recurringIntervalEveryMonths(int count);
+
+  /// No description provided for @recurringCustomIntervalLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Anzahl Monate'**
+  String get recurringCustomIntervalLabel;
+
+  /// No description provided for @recurringIntervalInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Turnus von 1 bis 12 Monaten wählen.'**
+  String get recurringIntervalInvalid;
+
+  /// No description provided for @recurringDueDayLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Fälligkeitstag'**
+  String get recurringDueDayLabel;
+
+  /// No description provided for @recurringDueDayHint.
+  ///
+  /// In de, this message translates to:
+  /// **'31 = Monatsletzter'**
+  String get recurringDueDayHint;
+
+  /// No description provided for @recurringDueDayInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Fälligkeitstag von 1 bis 31 eingeben.'**
+  String get recurringDueDayInvalid;
+
+  /// No description provided for @recurringAnchorMonthLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Ankermonat'**
+  String get recurringAnchorMonthLabel;
+
+  /// No description provided for @recurringAnchorMonthInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Ankermonat von 1 bis 12 wählen.'**
+  String get recurringAnchorMonthInvalid;
+
+  /// No description provided for @recurringStartDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Startdatum'**
+  String get recurringStartDateLabel;
+
+  /// No description provided for @recurringStartDateFixedHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Startdatum bleibt nach dem Anlegen unveränderlich.'**
+  String get recurringStartDateFixedHint;
+
+  /// No description provided for @recurringStartDateInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte wähle ein Startdatum ab heute.'**
+  String get recurringStartDateInvalid;
+
+  /// No description provided for @recurringEndDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Enddatum (optional)'**
+  String get recurringEndDateLabel;
+
+  /// No description provided for @recurringNoEndDate.
+  ///
+  /// In de, this message translates to:
+  /// **'Kein Enddatum'**
+  String get recurringNoEndDate;
+
+  /// No description provided for @recurringClearEndDate.
+  ///
+  /// In de, this message translates to:
+  /// **'Enddatum entfernen'**
+  String get recurringClearEndDate;
+
+  /// No description provided for @recurringEndDateInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Enddatum muss am oder nach dem Startdatum liegen.'**
+  String get recurringEndDateInvalid;
+
+  /// No description provided for @recurringCategoryInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Kategorie ist nicht verfügbar. Bitte wähle eine aktive Kategorie.'**
+  String get recurringCategoryInvalid;
+
   /// No description provided for @captureTitle.
   ///
   /// In de, this message translates to:

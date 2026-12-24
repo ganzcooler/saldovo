@@ -355,9 +355,15 @@ void main() {
           ),
         ),
       );
-      await expectLater(repo.insert(rule('r4')), completes);
       await expectLater(
-        repo.update(rule('r4').copyWith(accountId: archived.id)),
+        repo.insert(rule('r4'), now: DateTime(2026, 1, 1)),
+        completes,
+      );
+      await expectLater(
+        repo.update(
+          rule('r4').copyWith(accountId: archived.id),
+          now: DateTime(2026, 1, 1),
+        ),
         throwsA(
           isA<ValidationFailure>().having(
             (ValidationFailure f) => f.field,
@@ -369,6 +375,7 @@ void main() {
       await expectLater(
         repo.update(
           rule('r4', target: accountId).copyWith(targetAccountId: archived.id),
+          now: DateTime(2026, 1, 1),
         ),
         throwsA(
           isA<ValidationFailure>().having(

@@ -14,6 +14,8 @@ List<RouteBase> get $appRoutes => [
   $accountDetailRoute,
   $categoryCreateRoute,
   $categoryEditRoute,
+  $recurringCreateRoute,
+  $recurringEditRoute,
   $captureRoute,
   $moreRoute,
 ];
@@ -287,6 +289,64 @@ mixin $CategoryEditRoute on GoRouteData {
   @override
   String get location => GoRouteData.$location(
     '/categories/${Uri.encodeComponent(_self.categoryId)}/edit',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $recurringCreateRoute => GoRouteData.$route(
+  path: '/recurring/new',
+  hasOverriddenOnExit: false,
+  factory: $RecurringCreateRoute._fromState,
+);
+
+mixin $RecurringCreateRoute on GoRouteData {
+  static RecurringCreateRoute _fromState(GoRouterState state) =>
+      const RecurringCreateRoute();
+
+  @override
+  String get location => GoRouteData.$location('/recurring/new');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $recurringEditRoute => GoRouteData.$route(
+  path: '/recurring/:ruleId/edit',
+  hasOverriddenOnExit: false,
+  factory: $RecurringEditRoute._fromState,
+);
+
+mixin $RecurringEditRoute on GoRouteData {
+  static RecurringEditRoute _fromState(GoRouterState state) =>
+      RecurringEditRoute(ruleId: state.pathParameters['ruleId']!);
+
+  RecurringEditRoute get _self => this as RecurringEditRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/recurring/${Uri.encodeComponent(_self.ruleId)}/edit',
   );
 
   @override

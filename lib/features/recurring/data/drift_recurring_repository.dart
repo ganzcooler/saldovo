@@ -5,11 +5,14 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/ids/uuid_v7.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../core/time/wall_clock.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/domain/transaction_repository.dart';
 import '../domain/recurring_rule.dart';
 import '../domain/recurring_repository.dart';
+import '../domain/recurring_rule_validation.dart';
 import '../domain/recurring_schedule.dart';
+import '../domain/recurring_status.dart';
 import 'mappers/recurring_rule_mapper.dart';
 
 class DriftRecurringRepository implements RecurringRepository {
@@ -18,6 +21,21 @@ class DriftRecurringRepository implements RecurringRepository {
   final AppDatabase _db;
   final TransactionRepository _transactions;
   final AppLogger _logger = AppLogger('recurring');
+
+  @override
+  Future<List<RecurringRule>> getAll() {
+    return guardStorage(() async {
+      final List<RecurringRuleRow> rows =
+          await (_db.select(_db.recurringRules)
+                ..where((RecurringRules r) => r.deletedAt.isNull())
+                ..orderBy(<OrderClauseGenerator<$RecurringRulesTable>>[
+                  (RecurringRules r) => OrderingTerm.asc(r.nextDueDate),
+                  (RecurringRules r) => OrderingTerm.asc(r.id),
+                ]))
+              .get();
+      return rows.map((RecurringRuleRow row) => row.toDomain()).toList();
+    });
+  }
 
   @override
   Future<RecurringRule?> getById(String id) {
@@ -29,42 +47,245 @@ class DriftRecurringRepository implements RecurringRepository {
     });
   }
 
+  Future<RecurringRuleRow?> _rowById(String id) {
+    return (_db.select(
+      _db.recurringRules,
+    )..where((RecurringRules r) => r.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<({bool exists, bool archived})> _accountInfo(String id) async {
+    final AccountRow? row = await (_db.select(
+      _db.accounts,
+    )..where((Accounts tbl) => tbl.id.equals(id))).getSingleOrNull();
+    return (exists: row != null, archived: row?.archivedAt != null);
+  }
+
+  Future<({bool exists, bool archived})> _categoryInfo(String id) async {
+    final CategoryRow? row = await (_db.select(
+      _db.categories,
+    )..where((Categories tbl) => tbl.id.equals(id))).getSingleOrNull();
+    return (exists: row != null, archived: row?.archivedAt != null);
+  }
+
+  Future<void> _validateRule(
+    RecurringRule rule, {
+    required DateTime now,
+    required bool creating,
+  }) async {
+    final ({bool exists, bool archived}) account = await _accountInfo(
+      rule.accountId,
+    );
+    final String? targetId = rule.targetAccountId;
+    final ({bool exists, bool archived}) target = targetId == null
+        ? (exists: true, archived: false)
+        : await _accountInfo(targetId);
+    final String? categoryId = rule.categoryId;
+    final ({bool exists, bool archived}) category = categoryId == null
+        ? (exists: true, archived: false)
+        : await _categoryInfo(categoryId);
+    final Map<RecurringField, RecurringError> errors = validateRecurringRule(
+      rule: rule,
+      now: now,
+      creating: creating,
+      accountExists: account.exists,
+      targetAccountExists: target.exists,
+      categoryExists: category.exists,
+      accountArchived: account.archived,
+      targetAccountArchived: target.archived,
+      categoryArchived: category.archived,
+    );
+    if (errors.isNotEmpty) {
+      final MapEntry<RecurringField, RecurringError> first =
+          errors.entries.first;
+      throw ValidationFailure(
+        field: recurringFailureField(first.key, first.value),
+      );
+    }
+  }
+
+  String? _trimmedOrNull(String? value) {
+    if (value == null) {
+      return null;
+    }
+    final String trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  RecurringRule _normalizeText(RecurringRule rule) {
+    return rule.copyWith(
+      title: rule.title.trim(),
+      payee: _trimmedOrNull(rule.payee),
+      note: _trimmedOrNull(rule.note),
+    );
+  }
+
   @override
-  Future<void> insert(RecurringRule rule) {
+  Future<void> insert(RecurringRule rule, {DateTime? now}) {
     return guardStorage(() async {
-      await _requireActiveAccount(rule.accountId, field: 'accountArchived');
-      if (rule.targetAccountId case final String targetId) {
-        await _requireActiveAccount(targetId, field: 'targetAccountArchived');
-      }
-      await _db.into(_db.recurringRules).insert(rule.toCompanion());
+      final DateTime timestamp = now ?? DateTime.now();
+      await _db.transaction(() async {
+        await _validateRule(rule, now: timestamp, creating: true);
+        final RecurringRule normalized = _normalizeText(rule).copyWith(
+          nextDueDate: firstRecurringDateOnOrAfter(
+            rule.startDate,
+            startDate: rule.startDate,
+            anchorMonth: rule.anchorMonth,
+            anchorDay: rule.anchorDay,
+            intervalMonths: rule.intervalMonths,
+          ),
+          lastHandledDate: null,
+          paused: false,
+          deletedAt: null,
+        );
+        await _db.into(_db.recurringRules).insert(normalized.toCompanion());
+      });
     });
   }
 
-  Future<void> _requireActiveAccount(
-    String accountId, {
-    required String field,
-  }) async {
-    final AccountRow? account = await (_db.select(
-      _db.accounts,
-    )..where((Accounts tbl) => tbl.id.equals(accountId))).getSingleOrNull();
-    if (account == null) {
-      throw const NotFoundFailure(resource: 'account');
-    }
-    if (account.archivedAt != null) {
-      throw ValidationFailure(field: field);
-    }
+  @override
+  Future<void> update(RecurringRule rule, {DateTime? now}) {
+    return guardStorage(() async {
+      final DateTime timestamp = now ?? DateTime.now();
+      await _db.transaction(() async {
+        final RecurringRuleRow? existingRow = await _rowById(rule.id);
+        if (existingRow == null) {
+          throw const NotFoundFailure(resource: 'recurringRule');
+        }
+        if (existingRow.deletedAt != null) {
+          throw const ValidationFailure(field: 'deletedAt');
+        }
+        final RecurringRule existing = existingRow.toDomain();
+        if (rule.startDate != existing.startDate) {
+          throw const ValidationFailure(field: 'startDate');
+        }
+        await _validateRule(rule, now: timestamp, creating: false);
+        final RecurringRule applied = applyRecurringRuleEdit(
+          existing: existing,
+          edited: rule,
+          now: timestamp,
+        );
+        final RecurringRule normalized = _normalizeText(applied);
+        await (_db.update(_db.recurringRules)
+              ..where((RecurringRules r) => r.id.equals(rule.id)))
+            .write(normalized.toCompanion());
+      });
+    });
   }
 
   @override
-  Future<void> update(RecurringRule rule) {
+  Future<void> pause({required String id}) {
     return guardStorage(() async {
-      await _requireActiveAccount(rule.accountId, field: 'accountArchived');
-      if (rule.targetAccountId case final String targetId) {
-        await _requireActiveAccount(targetId, field: 'targetAccountArchived');
-      }
-      await (_db.update(_db.recurringRules)
-            ..where((RecurringRules r) => r.id.equals(rule.id)))
-          .write(rule.toCompanion());
+      await _db.transaction(() async {
+        final RecurringRuleRow? row = await _rowById(id);
+        if (row == null) {
+          throw const NotFoundFailure(resource: 'recurringRule');
+        }
+        final RecurringRule rule = row.toDomain();
+        if (rule.deletedAt != null) {
+          throw const NotFoundFailure(resource: 'recurringRule');
+        }
+        if (rule.paused) {
+          return;
+        }
+        if (recurringRuleStatus(rule) == RecurringRuleStatus.ended) {
+          throw const ValidationFailure(field: 'state');
+        }
+        await (_db.update(_db.recurringRules)
+              ..where((RecurringRules r) => r.id.equals(id)))
+            .write(const RecurringRulesCompanion(paused: Value(true)));
+      });
+    });
+  }
+
+  @override
+  Future<void> resume({required String id, required DateTime now}) {
+    return guardStorage(() async {
+      await _db.transaction(() async {
+        final RecurringRuleRow? row = await _rowById(id);
+        if (row == null) {
+          throw const NotFoundFailure(resource: 'recurringRule');
+        }
+        final RecurringRule rule = row.toDomain();
+        if (rule.deletedAt != null) {
+          throw const NotFoundFailure(resource: 'recurringRule');
+        }
+        if (!rule.paused) {
+          return;
+        }
+        final String nextDue = nextDueDateAfterPlanChange(
+          today: WallClock.formatDate(now),
+          startDate: rule.startDate,
+          anchorMonth: rule.anchorMonth,
+          anchorDay: rule.anchorDay,
+          intervalMonths: rule.intervalMonths,
+          lastHandledDate: rule.lastHandledDate,
+        );
+        await (_db.update(
+          _db.recurringRules,
+        )..where((RecurringRules r) => r.id.equals(id))).write(
+          RecurringRulesCompanion(
+            paused: const Value(false),
+            nextDueDate: Value(nextDue),
+          ),
+        );
+      });
+    });
+  }
+
+  @override
+  Future<void> skipNextOccurrence({required String id}) {
+    return guardStorage(() async {
+      await _db.transaction(() async {
+        final RecurringRuleRow? row = await _rowById(id);
+        if (row == null) {
+          throw const NotFoundFailure(resource: 'recurringRule');
+        }
+        final RecurringRule rule = row.toDomain();
+        if (rule.deletedAt != null) {
+          throw const NotFoundFailure(resource: 'recurringRule');
+        }
+        if (recurringRuleStatus(rule) != RecurringRuleStatus.active) {
+          throw const ValidationFailure(field: 'state');
+        }
+        final String skipped = rule.nextDueDate;
+        final String nextDue = nextRecurringDate(
+          skipped,
+          startDate: rule.startDate,
+          anchorMonth: rule.anchorMonth,
+          anchorDay: rule.anchorDay,
+          intervalMonths: rule.intervalMonths,
+        );
+        await (_db.update(
+          _db.recurringRules,
+        )..where((RecurringRules r) => r.id.equals(id))).write(
+          RecurringRulesCompanion(
+            lastHandledDate: Value(skipped),
+            nextDueDate: Value(nextDue),
+          ),
+        );
+      });
+    });
+  }
+
+  @override
+  Future<void> softDelete({required String id, required DateTime deletedAt}) {
+    return guardStorage(() async {
+      await _db.transaction(() async {
+        final RecurringRuleRow? row = await _rowById(id);
+        if (row == null) {
+          throw const NotFoundFailure(resource: 'recurringRule');
+        }
+        if (row.deletedAt != null) {
+          return;
+        }
+        await (_db.update(
+          _db.recurringRules,
+        )..where((RecurringRules r) => r.id.equals(id))).write(
+          RecurringRulesCompanion(
+            deletedAt: Value(WallClock.formatUtc(deletedAt)),
+          ),
+        );
+      });
     });
   }
 

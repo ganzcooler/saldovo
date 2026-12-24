@@ -1230,6 +1230,201 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get recurringTitle => 'Wiederkehrende Buchungen';
+
+  @override
+  String get recurringCreate => 'Regel anlegen';
+
+  @override
+  String get recurringCreateTitle => 'Regel anlegen';
+
+  @override
+  String get recurringEditTitle => 'Regel bearbeiten';
+
+  @override
+  String get recurringEmptyTitle => 'Noch keine wiederkehrenden Buchungen';
+
+  @override
+  String get recurringEmptyDescription =>
+      'Lege eine Regel an, um wiederkehrende Ausgaben, Einnahmen oder Umbuchungen automatisch zu erfassen.';
+
+  @override
+  String get recurringLoadError =>
+      'Wiederkehrende Buchungen konnten nicht geladen werden.';
+
+  @override
+  String get recurringFormLoadError => 'Regel konnte nicht geladen werden.';
+
+  @override
+  String get recurringNotFoundDescription =>
+      'Die wiederkehrende Buchung wurde nicht gefunden.';
+
+  @override
+  String get recurringSectionActive => 'Aktiv';
+
+  @override
+  String get recurringSectionPaused => 'Pausiert';
+
+  @override
+  String get recurringSectionEnded => 'Beendet';
+
+  @override
+  String get recurringBadgeActive => 'Aktiv';
+
+  @override
+  String get recurringBadgePaused => 'Pausiert';
+
+  @override
+  String get recurringBadgeEnded => 'Beendet';
+
+  @override
+  String get recurringPauseReasonAccount => 'Pausiert – Konto archiviert';
+
+  @override
+  String get recurringPauseReasonCategory => 'Pausiert – Kategorie archiviert';
+
+  @override
+  String recurringNextDue(String date) {
+    return 'Nächste: $date';
+  }
+
+  @override
+  String recurringPlanMonthly(int day) {
+    return 'Monatlich · Tag $day';
+  }
+
+  @override
+  String recurringPlanYearly(String month, int day) {
+    return 'Jährlich · $month · Tag $day';
+  }
+
+  @override
+  String recurringPlanEveryMonths(int count, String month, int day) {
+    return 'Alle $count Monate · $month · Tag $day';
+  }
+
+  @override
+  String recurringPlanUntil(String plan, String date) {
+    return '$plan · bis $date';
+  }
+
+  @override
+  String get recurringActionPause => 'Pausieren';
+
+  @override
+  String get recurringActionResume => 'Fortsetzen';
+
+  @override
+  String get recurringActionSkip => 'Nächstes Vorkommen überspringen';
+
+  @override
+  String get recurringSkipDialogTitle => 'Nächstes Vorkommen überspringen?';
+
+  @override
+  String recurringSkipDialogBody(String date) {
+    return 'Der Termin am $date wird übersprungen und nicht als Buchung erzeugt. Das lässt sich nicht rückgängig machen.';
+  }
+
+  @override
+  String get recurringSkipConfirm => 'Überspringen';
+
+  @override
+  String get recurringDeleteDialogTitle => 'Regel löschen?';
+
+  @override
+  String get recurringDeleteDialogBody =>
+      'Bereits erstellte Buchungen bleiben erhalten. Künftige Vorkommen werden nicht mehr erzeugt.';
+
+  @override
+  String get recurringSavedMessage => 'Wiederkehrende Buchung gespeichert';
+
+  @override
+  String recurringSavedWithOccurrences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Buchungen erstellt',
+      one: '1 Buchung erstellt',
+    );
+    return 'Wiederkehrende Buchung gespeichert · $_temp0';
+  }
+
+  @override
+  String get recurringScheduleHeading => 'Zeitplan';
+
+  @override
+  String get recurringTypeLabel => 'Buchungstyp';
+
+  @override
+  String get recurringIntervalLabel => 'Turnus';
+
+  @override
+  String get recurringIntervalMonthly => 'Monatlich';
+
+  @override
+  String get recurringIntervalYearly => 'Jährlich';
+
+  @override
+  String get recurringIntervalCustomOption => 'Alle N Monate';
+
+  @override
+  String recurringIntervalEveryMonths(int count) {
+    return 'Alle $count Monate';
+  }
+
+  @override
+  String get recurringCustomIntervalLabel => 'Anzahl Monate';
+
+  @override
+  String get recurringIntervalInvalid =>
+      'Bitte einen Turnus von 1 bis 12 Monaten wählen.';
+
+  @override
+  String get recurringDueDayLabel => 'Fälligkeitstag';
+
+  @override
+  String get recurringDueDayHint => '31 = Monatsletzter';
+
+  @override
+  String get recurringDueDayInvalid =>
+      'Bitte einen Fälligkeitstag von 1 bis 31 eingeben.';
+
+  @override
+  String get recurringAnchorMonthLabel => 'Ankermonat';
+
+  @override
+  String get recurringAnchorMonthInvalid =>
+      'Bitte einen Ankermonat von 1 bis 12 wählen.';
+
+  @override
+  String get recurringStartDateLabel => 'Startdatum';
+
+  @override
+  String get recurringStartDateFixedHint =>
+      'Startdatum bleibt nach dem Anlegen unveränderlich.';
+
+  @override
+  String get recurringStartDateInvalid =>
+      'Bitte wähle ein Startdatum ab heute.';
+
+  @override
+  String get recurringEndDateLabel => 'Enddatum (optional)';
+
+  @override
+  String get recurringNoEndDate => 'Kein Enddatum';
+
+  @override
+  String get recurringClearEndDate => 'Enddatum entfernen';
+
+  @override
+  String get recurringEndDateInvalid =>
+      'Das Enddatum muss am oder nach dem Startdatum liegen.';
+
+  @override
+  String get recurringCategoryInvalid =>
+      'Die Kategorie ist nicht verfügbar. Bitte wähle eine aktive Kategorie.';
+
+  @override
   String get captureTitle => 'Erfassen';
 
   @override
