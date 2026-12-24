@@ -252,6 +252,136 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountsDragHandle => 'Sortieren';
 
   @override
+  String get categoriesTitle => 'Kategorien';
+
+  @override
+  String get categoriesCreate => 'Kategorie anlegen';
+
+  @override
+  String get categoriesSectionActive => 'Aktiv';
+
+  @override
+  String get categoriesSectionArchived => 'Archiviert';
+
+  @override
+  String get categoriesEmptyTitle => 'Noch keine Kategorien';
+
+  @override
+  String get categoriesEmptyDescription =>
+      'Kategorien ordnen Ausgaben und Einnahmen.';
+
+  @override
+  String get categoriesOnlyArchivedTitle => 'Keine aktiven Kategorien';
+
+  @override
+  String get categoriesOnlyArchivedDescription =>
+      'Archivierte Kategorien bleiben in Buchungen und Berichten sichtbar.';
+
+  @override
+  String get categoriesLoadError => 'Kategorien konnten nicht geladen werden.';
+
+  @override
+  String get categoriesArchivedBadge => 'Archiviert';
+
+  @override
+  String get categoryFormTitle => 'Kategorie anlegen';
+
+  @override
+  String get categoryEditTitle => 'Kategorie bearbeiten';
+
+  @override
+  String get categoryNotFoundDescription =>
+      'Die Kategorie wurde nicht gefunden.';
+
+  @override
+  String get categoryNameLabel => 'Name';
+
+  @override
+  String get categoryNameRequired => 'Bitte gib einen Namen ein.';
+
+  @override
+  String get categoryNameDuplicate =>
+      'Eine Kategorie mit diesem Namen existiert bereits.';
+
+  @override
+  String get categoryIconLabel => 'Icon';
+
+  @override
+  String get categoryColorLabel => 'Farbe';
+
+  @override
+  String get categoryColorGreen => 'Grün';
+
+  @override
+  String get categoryColorOrange => 'Orange';
+
+  @override
+  String get categoryColorBlue => 'Blau';
+
+  @override
+  String get categoryColorPurple => 'Violett';
+
+  @override
+  String get categoryColorRed => 'Rot';
+
+  @override
+  String get categoryColorSage => 'Salbeigrün';
+
+  @override
+  String get categoryColorOchre => 'Ocker';
+
+  @override
+  String get categoryColorGray => 'Grau';
+
+  @override
+  String get categoryIconShoppingCart => 'Lebensmittel';
+
+  @override
+  String get categoryIconHome => 'Wohnen';
+
+  @override
+  String get categoryIconDirectionsCar => 'Mobilität';
+
+  @override
+  String get categoryIconCleaningServices => 'Haushalt';
+
+  @override
+  String get categoryIconMedicalServices => 'Gesundheit';
+
+  @override
+  String get categoryIconCheckroom => 'Kleidung';
+
+  @override
+  String get categoryIconSportsEsports => 'Freizeit & Hobby';
+
+  @override
+  String get categoryIconRestaurant => 'Restaurants & Cafés';
+
+  @override
+  String get categoryIconFlight => 'Reisen';
+
+  @override
+  String get categoryIconSchool => 'Bildung';
+
+  @override
+  String get categoryIconShield => 'Versicherungen';
+
+  @override
+  String get categoryIconSubscriptions => 'Abos & Verträge';
+
+  @override
+  String get categoryIconCardGiftcard => 'Geschenke';
+
+  @override
+  String get categoryIconPayments => 'Gehalt';
+
+  @override
+  String get categoryIconCurrencyExchange => 'Erstattungen';
+
+  @override
+  String get categoryIconCategory => 'Sonstiges';
+
+  @override
   String get accountDetailTitle => 'Kontodetail';
 
   @override

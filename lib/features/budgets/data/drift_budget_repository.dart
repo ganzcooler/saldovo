@@ -55,22 +55,44 @@ class DriftBudgetRepository implements BudgetRepository {
 
   @override
   Future<void> insert(Budget budget) {
-    return guardStorage(() async {
-      final BudgetRow? laterVersion =
-          await (_db.select(_db.budgets)
-                ..where(
-                  (Budgets b) =>
-                      b.categoryId.equals(budget.categoryId) &
-                      b.deletedAt.isNull() &
-                      b.effectiveMonth.isBiggerThanValue(budget.effectiveMonth),
-                )
-                ..limit(1))
-              .getSingleOrNull();
-      if (laterVersion != null) {
-        throw const ValidationFailure(field: 'effectiveMonth');
-      }
-      await _db.into(_db.budgets).insert(budget.toCompanion());
-    });
+    return guardStorage(
+      () => _db.transaction(() async {
+        final CategoryRow? category =
+            await (_db.select(_db.categories)
+                  ..where((Categories c) => c.id.equals(budget.categoryId)))
+                .getSingleOrNull();
+        if (category != null && category.archivedAt != null) {
+          final BudgetRow? activeBudget =
+              await (_db.select(_db.budgets)
+                    ..where(
+                      (Budgets b) =>
+                          b.categoryId.equals(budget.categoryId) &
+                          b.deletedAt.isNull(),
+                    )
+                    ..limit(1))
+                  .getSingleOrNull();
+          if (activeBudget == null) {
+            throw const ValidationFailure(field: 'categoryArchived');
+          }
+        }
+        final BudgetRow? laterVersion =
+            await (_db.select(_db.budgets)
+                  ..where(
+                    (Budgets b) =>
+                        b.categoryId.equals(budget.categoryId) &
+                        b.deletedAt.isNull() &
+                        b.effectiveMonth.isBiggerThanValue(
+                          budget.effectiveMonth,
+                        ),
+                  )
+                  ..limit(1))
+                .getSingleOrNull();
+        if (laterVersion != null) {
+          throw const ValidationFailure(field: 'effectiveMonth');
+        }
+        await _db.into(_db.budgets).insert(budget.toCompanion());
+      }),
+    );
   }
 
   @override

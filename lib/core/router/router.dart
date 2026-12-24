@@ -5,6 +5,9 @@ import '../../features/accounts/presentation/account_create_screen.dart';
 import '../../features/accounts/presentation/account_detail_screen.dart';
 import '../../features/accounts/presentation/account_edit_screen.dart';
 import '../../features/accounts/presentation/accounts_screen.dart';
+import '../../features/categories/presentation/categories_screen.dart';
+import '../../features/categories/presentation/category_create_screen.dart';
+import '../../features/categories/presentation/category_edit_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/settings/presentation/appearance_screen.dart';
 import '../../features/settings/presentation/more_entry.dart';
@@ -126,6 +129,26 @@ class AccountDetailRoute extends GoRouteData with $AccountDetailRoute {
       AccountDetailScreen(accountId: accountId);
 }
 
+@TypedGoRoute<CategoryCreateRoute>(path: '/categories/new')
+class CategoryCreateRoute extends GoRouteData with $CategoryCreateRoute {
+  const CategoryCreateRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const CategoryCreateScreen();
+}
+
+@TypedGoRoute<CategoryEditRoute>(path: '/categories/:categoryId/edit')
+class CategoryEditRoute extends GoRouteData with $CategoryEditRoute {
+  const CategoryEditRoute({required this.categoryId});
+
+  final String categoryId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      CategoryEditScreen(categoryId: categoryId);
+}
+
 @TypedGoRoute<CaptureRoute>(path: '/capture')
 class CaptureRoute extends GoRouteData with $CaptureRoute {
   const CaptureRoute({this.accountId});
@@ -168,6 +191,9 @@ class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
     }
     if (entry == MoreEntry.accounts) {
       return const AccountsScreen();
+    }
+    if (entry == MoreEntry.categories) {
+      return const CategoriesScreen();
     }
     if (entry == MoreEntry.appearance) {
       return const AppearanceScreen();

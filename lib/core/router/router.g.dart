@@ -11,6 +11,8 @@ List<RouteBase> get $appRoutes => [
   $accountCreateRoute,
   $accountEditRoute,
   $accountDetailRoute,
+  $categoryCreateRoute,
+  $categoryEditRoute,
   $captureRoute,
   $moreRoute,
 ];
@@ -187,6 +189,64 @@ mixin $AccountDetailRoute on GoRouteData {
   @override
   String get location => GoRouteData.$location(
     '/accounts/${Uri.encodeComponent(_self.accountId)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $categoryCreateRoute => GoRouteData.$route(
+  path: '/categories/new',
+  hasOverriddenOnExit: false,
+  factory: $CategoryCreateRoute._fromState,
+);
+
+mixin $CategoryCreateRoute on GoRouteData {
+  static CategoryCreateRoute _fromState(GoRouterState state) =>
+      const CategoryCreateRoute();
+
+  @override
+  String get location => GoRouteData.$location('/categories/new');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $categoryEditRoute => GoRouteData.$route(
+  path: '/categories/:categoryId/edit',
+  hasOverriddenOnExit: false,
+  factory: $CategoryEditRoute._fromState,
+);
+
+mixin $CategoryEditRoute on GoRouteData {
+  static CategoryEditRoute _fromState(GoRouterState state) =>
+      CategoryEditRoute(categoryId: state.pathParameters['categoryId']!);
+
+  CategoryEditRoute get _self => this as CategoryEditRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/categories/${Uri.encodeComponent(_self.categoryId)}/edit',
   );
 
   @override

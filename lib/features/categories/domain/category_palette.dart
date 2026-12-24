@@ -17,4 +17,8 @@ abstract final class CategoryPalette {
   ];
 
   static String colorAt(int index) => colors[index % colors.length];
+
+  static bool contains(String? color) {
+    return color != null && colors.contains(color.toUpperCase());
+  }
 }

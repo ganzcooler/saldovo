@@ -4,6 +4,7 @@ import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/budgets/data/drift_budget_repository.dart';
 import 'package:saldovo/features/budgets/domain/budget.dart';
+import 'package:saldovo/features/categories/data/drift_category_repository.dart';
 
 import '../../helpers/database_fixture.dart';
 
@@ -157,6 +158,80 @@ void main() {
         ),
       ),
       throwsA(isA<ValidationFailure>()),
+    );
+  });
+
+  test('archived categories keep existing budgets editable and deletable but '
+      'cannot receive new budgets', () async {
+    await fx.addBudget(
+      id: 'existing',
+      categoryId: categoryId,
+      amountCents: 30000,
+      effectiveMonth: '2026-11',
+    );
+    final DriftCategoryRepository categories = DriftCategoryRepository(db);
+    await categories.archive(
+      id: categoryId,
+      archivedAt: DateTime.utc(2026, 12, 1),
+    );
+
+    // Editing the standing amount adds a version to the existing history.
+    await repo.insert(
+      Budget(
+        id: 'edited',
+        categoryId: categoryId,
+        amountCents: 45000,
+        effectiveMonth: '2026-12',
+      ),
+    );
+    expect(
+      (await repo.effectiveForMonth(
+        categoryId: categoryId,
+        month: '2026-12',
+      ))?.id,
+      'edited',
+    );
+
+    // Deleting the existing budget stays possible.
+    await repo.softDeleteVersions(
+      categoryId: categoryId,
+      deletedAt: DateTime.utc(2026, 12, 10),
+    );
+    expect(await repo.activeVersionsForCategory(categoryId), isEmpty);
+
+    // Creating a fresh budget for the archived category is rejected.
+    await expectLater(
+      repo.insert(
+        Budget(
+          id: 'new',
+          categoryId: categoryId,
+          amountCents: 20000,
+          effectiveMonth: '2026-12',
+        ),
+      ),
+      throwsA(
+        isA<ValidationFailure>().having(
+          (ValidationFailure f) => f.field,
+          'field',
+          'categoryArchived',
+        ),
+      ),
+    );
+    expect(await repo.activeVersionsForCategory(categoryId), isEmpty);
+
+    // Restoring the category allows creating budgets again.
+    await categories.restore(id: categoryId);
+    await repo.insert(
+      Budget(
+        id: 'new-after-restore',
+        categoryId: categoryId,
+        amountCents: 20000,
+        effectiveMonth: '2026-12',
+      ),
+    );
+    expect(
+      (await repo.activeVersionsForCategory(categoryId)).single.id,
+      'new-after-restore',
     );
   });
 

@@ -553,6 +553,258 @@ abstract class AppLocalizations {
   /// **'Sortieren'**
   String get accountsDragHandle;
 
+  /// No description provided for @categoriesTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien'**
+  String get categoriesTitle;
+
+  /// No description provided for @categoriesCreate.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie anlegen'**
+  String get categoriesCreate;
+
+  /// No description provided for @categoriesSectionActive.
+  ///
+  /// In de, this message translates to:
+  /// **'Aktiv'**
+  String get categoriesSectionActive;
+
+  /// No description provided for @categoriesSectionArchived.
+  ///
+  /// In de, this message translates to:
+  /// **'Archiviert'**
+  String get categoriesSectionArchived;
+
+  /// No description provided for @categoriesEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Kategorien'**
+  String get categoriesEmptyTitle;
+
+  /// No description provided for @categoriesEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien ordnen Ausgaben und Einnahmen.'**
+  String get categoriesEmptyDescription;
+
+  /// No description provided for @categoriesOnlyArchivedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine aktiven Kategorien'**
+  String get categoriesOnlyArchivedTitle;
+
+  /// No description provided for @categoriesOnlyArchivedDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Archivierte Kategorien bleiben in Buchungen und Berichten sichtbar.'**
+  String get categoriesOnlyArchivedDescription;
+
+  /// No description provided for @categoriesLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien konnten nicht geladen werden.'**
+  String get categoriesLoadError;
+
+  /// No description provided for @categoriesArchivedBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'Archiviert'**
+  String get categoriesArchivedBadge;
+
+  /// No description provided for @categoryFormTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie anlegen'**
+  String get categoryFormTitle;
+
+  /// No description provided for @categoryEditTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie bearbeiten'**
+  String get categoryEditTitle;
+
+  /// No description provided for @categoryNotFoundDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Kategorie wurde nicht gefunden.'**
+  String get categoryNotFoundDescription;
+
+  /// No description provided for @categoryNameLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get categoryNameLabel;
+
+  /// No description provided for @categoryNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib einen Namen ein.'**
+  String get categoryNameRequired;
+
+  /// No description provided for @categoryNameDuplicate.
+  ///
+  /// In de, this message translates to:
+  /// **'Eine Kategorie mit diesem Namen existiert bereits.'**
+  String get categoryNameDuplicate;
+
+  /// No description provided for @categoryIconLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Icon'**
+  String get categoryIconLabel;
+
+  /// No description provided for @categoryColorLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe'**
+  String get categoryColorLabel;
+
+  /// No description provided for @categoryColorGreen.
+  ///
+  /// In de, this message translates to:
+  /// **'Grün'**
+  String get categoryColorGreen;
+
+  /// No description provided for @categoryColorOrange.
+  ///
+  /// In de, this message translates to:
+  /// **'Orange'**
+  String get categoryColorOrange;
+
+  /// No description provided for @categoryColorBlue.
+  ///
+  /// In de, this message translates to:
+  /// **'Blau'**
+  String get categoryColorBlue;
+
+  /// No description provided for @categoryColorPurple.
+  ///
+  /// In de, this message translates to:
+  /// **'Violett'**
+  String get categoryColorPurple;
+
+  /// No description provided for @categoryColorRed.
+  ///
+  /// In de, this message translates to:
+  /// **'Rot'**
+  String get categoryColorRed;
+
+  /// No description provided for @categoryColorSage.
+  ///
+  /// In de, this message translates to:
+  /// **'Salbeigrün'**
+  String get categoryColorSage;
+
+  /// No description provided for @categoryColorOchre.
+  ///
+  /// In de, this message translates to:
+  /// **'Ocker'**
+  String get categoryColorOchre;
+
+  /// No description provided for @categoryColorGray.
+  ///
+  /// In de, this message translates to:
+  /// **'Grau'**
+  String get categoryColorGray;
+
+  /// No description provided for @categoryIconShoppingCart.
+  ///
+  /// In de, this message translates to:
+  /// **'Lebensmittel'**
+  String get categoryIconShoppingCart;
+
+  /// No description provided for @categoryIconHome.
+  ///
+  /// In de, this message translates to:
+  /// **'Wohnen'**
+  String get categoryIconHome;
+
+  /// No description provided for @categoryIconDirectionsCar.
+  ///
+  /// In de, this message translates to:
+  /// **'Mobilität'**
+  String get categoryIconDirectionsCar;
+
+  /// No description provided for @categoryIconCleaningServices.
+  ///
+  /// In de, this message translates to:
+  /// **'Haushalt'**
+  String get categoryIconCleaningServices;
+
+  /// No description provided for @categoryIconMedicalServices.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesundheit'**
+  String get categoryIconMedicalServices;
+
+  /// No description provided for @categoryIconCheckroom.
+  ///
+  /// In de, this message translates to:
+  /// **'Kleidung'**
+  String get categoryIconCheckroom;
+
+  /// No description provided for @categoryIconSportsEsports.
+  ///
+  /// In de, this message translates to:
+  /// **'Freizeit & Hobby'**
+  String get categoryIconSportsEsports;
+
+  /// No description provided for @categoryIconRestaurant.
+  ///
+  /// In de, this message translates to:
+  /// **'Restaurants & Cafés'**
+  String get categoryIconRestaurant;
+
+  /// No description provided for @categoryIconFlight.
+  ///
+  /// In de, this message translates to:
+  /// **'Reisen'**
+  String get categoryIconFlight;
+
+  /// No description provided for @categoryIconSchool.
+  ///
+  /// In de, this message translates to:
+  /// **'Bildung'**
+  String get categoryIconSchool;
+
+  /// No description provided for @categoryIconShield.
+  ///
+  /// In de, this message translates to:
+  /// **'Versicherungen'**
+  String get categoryIconShield;
+
+  /// No description provided for @categoryIconSubscriptions.
+  ///
+  /// In de, this message translates to:
+  /// **'Abos & Verträge'**
+  String get categoryIconSubscriptions;
+
+  /// No description provided for @categoryIconCardGiftcard.
+  ///
+  /// In de, this message translates to:
+  /// **'Geschenke'**
+  String get categoryIconCardGiftcard;
+
+  /// No description provided for @categoryIconPayments.
+  ///
+  /// In de, this message translates to:
+  /// **'Gehalt'**
+  String get categoryIconPayments;
+
+  /// No description provided for @categoryIconCurrencyExchange.
+  ///
+  /// In de, this message translates to:
+  /// **'Erstattungen'**
+  String get categoryIconCurrencyExchange;
+
+  /// No description provided for @categoryIconCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Sonstiges'**
+  String get categoryIconCategory;
+
   /// No description provided for @accountDetailTitle.
   ///
   /// In de, this message translates to:
