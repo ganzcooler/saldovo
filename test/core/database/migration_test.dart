@@ -46,9 +46,7 @@ void main() {
       await expectLater(
         reopened.ensureReady(),
         throwsA(
-          predicate(
-            (Object error) => error.toString().contains('No migration path'),
-          ),
+          predicate((Object error) => error.toString().contains('downgrade')),
         ),
       );
       await reopened.close();

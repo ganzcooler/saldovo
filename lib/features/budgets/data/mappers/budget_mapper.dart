@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 
-import '../../../core/database/app_database.dart';
-import '../../../core/time/wall_clock.dart';
-import '../domain/budget.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/time/wall_clock.dart';
+import '../../domain/budget.dart';
 
 extension BudgetRowMapper on BudgetRow {
   Budget toDomain() {

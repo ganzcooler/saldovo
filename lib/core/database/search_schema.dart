@@ -4,7 +4,6 @@
 /// synchronised by triggers. Soft-deleted rows stay in the index; queries must
 /// exclude them with `t.deleted_at IS NULL`.
 abstract final class SearchSchema {
-  static const String viewName = 'transactions_search_view';
   static const String ftsTableName = 'transactions_fts';
 
   static const String createView = '''

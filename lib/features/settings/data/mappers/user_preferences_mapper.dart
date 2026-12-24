@@ -1,6 +1,6 @@
-import '../../../core/database/app_database.dart';
-import '../../../core/errors/app_failure.dart';
-import '../domain/user_preferences.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../domain/user_preferences.dart';
 
 extension UserPreferencesRowMapper on UserPreferencesRow {
   UserPreferences toDomain() {

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 
+import 'migrations/schema_migrations.dart';
 import 'search_schema.dart';
 import 'tables.dart';
 
@@ -22,11 +23,11 @@ abstract final class DatabasePragmas {
 
   static const List<String> statements = <String>[
     'PRAGMA foreign_keys = ON',
-    'PRAGMA busy_timeout = 5000',
-    'PRAGMA cache_size = -8000',
+    'PRAGMA busy_timeout = $busyTimeoutMs',
+    'PRAGMA cache_size = $cacheSize',
     'PRAGMA temp_store = MEMORY',
-    'PRAGMA journal_mode = WAL',
-    'PRAGMA synchronous = FULL',
+    'PRAGMA journal_mode = $journalMode',
+    'PRAGMA synchronous = $synchronous',
   ];
 }
 
@@ -71,8 +72,11 @@ class AppDatabase extends _$AppDatabase {
     return AppDatabase(NativeDatabase.createInBackground(file, readPool: 0));
   }
 
+  /// Current drift schema version; released migrations start at 1.
+  static const int currentSchemaVersion = 1;
+
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => currentSchemaVersion;
 
   @override
   MigrationStrategy get migration {
@@ -83,10 +87,10 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(statement);
         }
       },
-      onUpgrade: (Migrator m, int from, int to) async {
+      onUpgrade: (Migrator m, int from, int to) {
         // Released migrations are never edited and there is no destructive
-        // fallback. Add step-by-step upgrades here when schemaVersion grows.
-        throw StateError('No migration path from schema version $from to $to');
+        // fallback. Steps come from the checked-in schema history.
+        return stepByStep()(m, from, to);
       },
       beforeOpen: (OpeningDetails details) async {
         for (final String statement in DatabasePragmas.statements) {
@@ -106,13 +110,13 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> rebuildFts() async {
     await customStatement(
-      "INSERT INTO transactions_fts(transactions_fts) VALUES('rebuild')",
+      "INSERT INTO ${SearchSchema.ftsTableName}(transactions_fts) VALUES('rebuild')",
     );
   }
 
   Future<void> checkFtsIntegrity() async {
     await customStatement(
-      "INSERT INTO transactions_fts(transactions_fts) VALUES('integrity-check')",
+      "INSERT INTO ${SearchSchema.ftsTableName}(transactions_fts) VALUES('integrity-check')",
     );
   }
 

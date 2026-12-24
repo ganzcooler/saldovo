@@ -463,6 +463,36 @@ abstract class AppLocalizations {
   /// **'Diagnose wurde exportiert.'**
   String get bootstrapDiagnosticsExported;
 
+  /// No description provided for @diagnosticsExportTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldovo Diagnose'**
+  String get diagnosticsExportTitle;
+
+  /// No description provided for @diagnosticsExportTime.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeit'**
+  String get diagnosticsExportTime;
+
+  /// No description provided for @diagnosticsExportSchema.
+  ///
+  /// In de, this message translates to:
+  /// **'Schema'**
+  String get diagnosticsExportSchema;
+
+  /// No description provided for @diagnosticsExportErrorType.
+  ///
+  /// In de, this message translates to:
+  /// **'Fehlertyp'**
+  String get diagnosticsExportErrorType;
+
+  /// No description provided for @diagnosticsExportNoLogs.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Logdateien vorhanden.'**
+  String get diagnosticsExportNoLogs;
+
   /// No description provided for @appearanceTitle.
   ///
   /// In de, this message translates to:

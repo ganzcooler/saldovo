@@ -4,25 +4,28 @@ import '../../../core/database/app_database.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/ids/uuid_v7.dart';
 import '../../../core/logging/app_logger.dart';
-import '../../transactions/data/transaction_mapper.dart';
 import '../../transactions/domain/transaction.dart';
+import '../../transactions/domain/transaction_repository.dart';
 import '../domain/recurring_rule.dart';
 import '../domain/recurring_repository.dart';
 import '../domain/recurring_schedule.dart';
-import 'recurring_rule_mapper.dart';
+import 'mappers/recurring_rule_mapper.dart';
 
 class DriftRecurringRepository implements RecurringRepository {
-  DriftRecurringRepository(this._db);
+  DriftRecurringRepository(this._db, this._transactions);
 
   final AppDatabase _db;
+  final TransactionRepository _transactions;
   final AppLogger _logger = AppLogger('recurring');
 
   @override
-  Future<RecurringRule?> getById(String id) async {
-    final RecurringRuleRow? row = await (_db.select(
-      _db.recurringRules,
-    )..where((RecurringRules r) => r.id.equals(id))).getSingleOrNull();
-    return row?.toDomain();
+  Future<RecurringRule?> getById(String id) {
+    return guardStorage(() async {
+      final RecurringRuleRow? row = await (_db.select(
+        _db.recurringRules,
+      )..where((RecurringRules r) => r.id.equals(id))).getSingleOrNull();
+      return row?.toDomain();
+    });
   }
 
   @override
@@ -49,7 +52,11 @@ class DriftRecurringRepository implements RecurringRepository {
                 (RecurringRules r) =>
                     r.deletedAt.isNull() &
                     r.paused.equals(false) &
-                    r.nextDueDate.isSmallerOrEqualValue(today),
+                    r.nextDueDate.isSmallerOrEqualValue(today) &
+                    (r.endDate.isNull() |
+                        const CustomExpression<bool>(
+                          'next_due_date <= end_date',
+                        )),
               )
               ..orderBy(<OrderClauseGenerator<$RecurringRulesTable>>[
                 (RecurringRules r) => OrderingTerm.asc(r.nextDueDate),
@@ -71,14 +78,11 @@ class DriftRecurringRepository implements RecurringRepository {
           while (nextDue.compareTo(today) <= 0 &&
               (current.endDate == null ||
                   nextDue.compareTo(current.endDate!) <= 0)) {
-            final TransactionRow? existing =
-                await (_db.select(_db.transactions)..where(
-                      (Transactions t) =>
-                          t.recurringRuleId.equals(current.id) &
-                          t.occurrenceDate.equals(nextDue),
-                    ))
-                    .getSingleOrNull();
-            if (existing == null) {
+            final bool exists = await _transactions.hasRecurringOccurrence(
+              recurringRuleId: current.id,
+              occurrenceDate: nextDue,
+            );
+            if (!exists) {
               final Transaction occurrence = Transaction(
                 id: generateUuidV7(),
                 type: current.type,
@@ -93,14 +97,14 @@ class DriftRecurringRepository implements RecurringRepository {
                 recurringRuleId: current.id,
                 occurrenceDate: nextDue,
               );
-              await _db
-                  .into(_db.transactions)
-                  .insert(occurrence.toInsertCompanion());
+              await _transactions.insert(occurrence);
               ruleInserted++;
             }
             lastHandled = nextDue;
             nextDue = nextRecurringDate(
               nextDue,
+              startDate: current.startDate,
+              anchorMonth: current.anchorMonth,
               anchorDay: current.anchorDay,
               intervalMonths: current.intervalMonths,
             );

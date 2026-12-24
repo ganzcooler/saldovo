@@ -5,7 +5,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../domain/user_preferences.dart';
 import '../domain/user_preferences_repository.dart';
-import 'user_preferences_mapper.dart';
+import 'mappers/user_preferences_mapper.dart';
 
 class DriftUserPreferencesRepository implements UserPreferencesRepository {
   DriftUserPreferencesRepository(this._db);
@@ -22,12 +22,14 @@ class DriftUserPreferencesRepository implements UserPreferencesRepository {
   }
 
   @override
-  Future<UserPreferences> get() async {
-    await _ensureRow();
-    final UserPreferencesRow row = await (_db.select(
-      _db.userPreferencesTable,
-    )..where((UserPreferencesTable p) => p.id.equals(1))).getSingle();
-    return row.toDomain();
+  Future<UserPreferences> get() {
+    return guardStorage(() async {
+      await _ensureRow();
+      final UserPreferencesRow row = await (_db.select(
+        _db.userPreferencesTable,
+      )..where((UserPreferencesTable p) => p.id.equals(1))).getSingle();
+      return row.toDomain();
+    });
   }
 
   @override

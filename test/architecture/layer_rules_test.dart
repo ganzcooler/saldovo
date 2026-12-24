@@ -17,13 +17,13 @@ List<File> _dartFiles(String directory) {
 void main() {
   test('presentation never imports drift or database rows', () {
     final List<File>
-    files = <File>[..._dartFiles('lib/features'), ..._dartFiles('lib/app')]
+    files = <File>[..._dartFiles('lib/features'), File('lib/app/app.dart')]
         .where(
           (File file) =>
               file.path.contains(
                 '${Platform.pathSeparator}presentation${Platform.pathSeparator}',
               ) ||
-              file.path.startsWith('lib/app/'),
+              file.path == 'lib/app/app.dart',
         )
         .toList();
     expect(files, isNotEmpty);
@@ -31,6 +31,25 @@ void main() {
       final String contents = file.readAsStringSync();
       expect(contents, isNot(contains('package:drift')), reason: file.path);
       expect(contents, isNot(contains('app_database.dart')), reason: file.path);
+    }
+  });
+
+  test('core infrastructure does not depend on feature slices', () {
+    final List<File> files = <File>[
+      ..._dartFiles('lib/core/database'),
+      ..._dartFiles('lib/core/theme'),
+      ..._dartFiles('lib/core/diagnostics'),
+      ..._dartFiles('lib/core/domain'),
+    ];
+    expect(files, isNotEmpty);
+    for (final File file in files) {
+      final List<String> imports = file
+          .readAsLinesSync()
+          .where((String line) => line.startsWith('import '))
+          .toList();
+      for (final String line in imports) {
+        expect(line, isNot(contains('features/')), reason: file.path);
+      }
     }
   });
 

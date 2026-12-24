@@ -69,6 +69,12 @@
   "bootstrapExportDiagnostics": "Diagnose/Logs exportieren",
   "bootstrapDiagnosticsExported": "Diagnose wurde exportiert.",
 
+  "diagnosticsExportTitle": "Saldovo Diagnose",
+  "diagnosticsExportTime": "Zeit",
+  "diagnosticsExportSchema": "Schema",
+  "diagnosticsExportErrorType": "Fehlertyp",
+  "diagnosticsExportNoLogs": "Keine Logdateien vorhanden.",
+
   "appearanceTitle": "Darstellung",
   "appearanceThemeSection": "Design",
   "appearanceThemeSystem": "System",

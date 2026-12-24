@@ -22,7 +22,6 @@ abstract class Account with _$Account {
   const factory Account({
     required String id,
     required String name,
-    required String nameKey,
     required AccountType type,
     required AccountIcon icon,
     required int sortOrder,

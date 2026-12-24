@@ -111,7 +111,7 @@ void main() {
           categoryId: categoryId,
           effectiveMonth: '2026-12',
         ),
-        throwsA(anything),
+        throwsA(isA<SqliteException>()),
       );
       await repo.softDeleteVersions(
         categoryId: categoryId,
@@ -137,6 +137,28 @@ void main() {
       );
     },
   );
+
+  test('rejects retroactive versions older than an active version', () async {
+    await repo.insert(
+      Budget(
+        id: 'newer',
+        categoryId: categoryId,
+        amountCents: 50000,
+        effectiveMonth: '2026-12',
+      ),
+    );
+    await expectLater(
+      repo.insert(
+        Budget(
+          id: 'older',
+          categoryId: categoryId,
+          amountCents: 40000,
+          effectiveMonth: '2026-11',
+        ),
+      ),
+      throwsA(isA<ValidationFailure>()),
+    );
+  });
 
   test('repository maps constraint violations to StorageFailure', () async {
     await expectLater(

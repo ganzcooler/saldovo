@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/app/app.dart';
-import 'package:saldovo/core/bootstrap/bootstrap_controller.dart';
-import 'package:saldovo/core/bootstrap/bootstrap_state.dart';
+import 'package:saldovo/app/bootstrap/bootstrap_controller.dart';
+import 'package:saldovo/app/bootstrap/bootstrap_state.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/database/database_providers.dart';
 import 'package:saldovo/core/diagnostics/diagnostics_exporter.dart';
@@ -15,10 +15,13 @@ import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/core/errors/error_messages.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/features/settings/data/user_preferences_repository_provider.dart';
+import 'package:saldovo/features/settings/data/drift_user_preferences_repository.dart';
 import 'package:saldovo/features/settings/domain/user_preferences.dart';
 import 'package:saldovo/features/settings/domain/user_preferences_repository.dart';
 import 'package:saldovo/features/settings/presentation/appearance_controller.dart';
 import 'package:saldovo/features/start/presentation/start_screen.dart';
+
+import '../../helpers/database_fixture.dart';
 
 class ControlledPreferencesRepository implements UserPreferencesRepository {
   ControlledPreferencesRepository(this.completer);
@@ -125,6 +128,43 @@ void main() {
     );
     expect(appearance.themeMode, AppThemeMode.dark);
     expect(appearance.textScale, mediumTextScale);
+  });
+
+  test('bootstrap triggers recurring catch-up after becoming ready', () async {
+    final AppDatabase db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final DbFixture fx = DbFixture(db);
+    final String accountId = (await fx.addAccount(name: 'Girokonto')).id;
+    final String categoryId = (await fx.addCategory(name: 'Wohnen')).id;
+    await fx.addRecurringRule(
+      accountId: accountId,
+      categoryId: categoryId,
+      startDate: '2020-01-31',
+      anchorMonth: 1,
+      anchorDay: 31,
+      nextDueDate: '2020-01-31',
+      endDate: '2020-01-31',
+    );
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        appDatabaseOpenerProvider.overrideWithValue(() async => db),
+        userPreferencesRepositoryProvider.overrideWithValue(
+          DriftUserPreferencesRepository(db),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(bootstrapControllerProvider, (_, _) {});
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(
+      container.read(bootstrapControllerProvider).stage,
+      BootstrapStage.ready,
+    );
+    final rows = await db
+        .customSelect('SELECT COUNT(*) AS c FROM transactions')
+        .getSingle();
+    expect(rows.read<int>('c'), 1);
   });
 
   testWidgets('bootstrap failure screen has retry and diagnostics export but '

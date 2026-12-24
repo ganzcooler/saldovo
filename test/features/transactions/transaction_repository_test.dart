@@ -339,6 +339,22 @@ void main() {
         throwsA(isA<ValidationFailure>()),
       );
       expect(await repo.getById(adjustment.id), adjustment);
+      await repo.update(
+        adjustment.copyWith(amountCents: 700, note: 'Korrigiert'),
+      );
+      expect((await repo.getById(adjustment.id))?.amountCents, 700);
+      await expectLater(
+        repo.update(adjustment.copyWith(title: 'Anderer Titel')),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await expectLater(
+        repo.update(adjustment.copyWith(accountId: accountB)),
+        throwsA(isA<ValidationFailure>()),
+      );
+      await expectLater(
+        repo.update(adjustment.copyWith(type: TransactionType.expense)),
+        throwsA(isA<ValidationFailure>()),
+      );
     });
   });
 }

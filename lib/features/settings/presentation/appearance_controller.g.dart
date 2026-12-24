@@ -42,7 +42,7 @@ final class AppearanceControllerProvider
 }
 
 String _$appearanceControllerHash() =>
-    r'66af79ad3090674d30bb60021e73f7e05ba49f89';
+    r'277656f6a2547867ecaaef2263de898849ba65ee';
 
 abstract class _$AppearanceController extends $Notifier<AppearanceState> {
   AppearanceState build();

@@ -1,21 +1,18 @@
 import 'package:drift/drift.dart';
 
-import '../../../core/database/app_database.dart';
-import '../../../core/errors/app_failure.dart';
-import '../../../core/time/wall_clock.dart';
-import '../../transactions/domain/transaction.dart';
-import '../domain/recurring_rule.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../../../core/time/wall_clock.dart';
+import '../../../transactions/domain/transaction.dart';
+import '../../domain/recurring_rule.dart';
 
 extension RecurringRuleRowMapper on RecurringRuleRow {
   RecurringRule toDomain() {
     return RecurringRule(
       id: id,
-      type: switch (type) {
-        'expense' => TransactionType.expense,
-        'income' => TransactionType.income,
-        'transfer' => TransactionType.transfer,
-        _ => throw const StorageFailure(kind: StorageFailureKind.corrupt),
-      },
+      type:
+          TransactionType.values.asNameMap()[type] ??
+          (throw const StorageFailure(kind: StorageFailureKind.corrupt)),
       amountCents: amountCents,
       accountId: accountId,
       targetAccountId: targetAccountId,

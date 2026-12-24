@@ -50,10 +50,28 @@ abstract interface class TransactionRepository {
 
   Future<void> insert(Transaction transaction);
 
+  Future<void> insertAll(Iterable<Transaction> transactions);
+
   Future<void> update(Transaction transaction);
 
   /// Soft-deletes a normal booking. Adjustments are never soft-deleted.
   Future<void> softDelete(String id, DateTime deletedAt);
+
+  /// Soft-deletes all active bookings belonging to an import batch.
+  Future<void> softDeleteImportBatch(String importBatchId, DateTime deletedAt);
+
+  /// Whether an active booking already uses this CSV dedupe key.
+  Future<bool> hasActiveImportDuplicate({
+    required String accountId,
+    required String importHash,
+    required int occurrence,
+  });
+
+  /// Whether an occurrence exists, including soft-deleted tombstones.
+  Future<bool> hasRecurringOccurrence({
+    required String recurringRuleId,
+    required String occurrenceDate,
+  });
 
   /// Keyset-paginated list ordered by `occurred_at DESC, id DESC`.
   Future<TransactionPage> listPage({

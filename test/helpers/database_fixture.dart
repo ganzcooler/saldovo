@@ -1,17 +1,17 @@
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/domain/name_key.dart';
 import 'package:saldovo/core/ids/uuid_v7.dart';
-import 'package:saldovo/features/accounts/data/account_mapper.dart';
+import 'package:saldovo/features/accounts/data/mappers/account_mapper.dart';
 import 'package:saldovo/features/accounts/domain/account.dart';
-import 'package:saldovo/features/budgets/data/budget_mapper.dart';
+import 'package:saldovo/features/budgets/data/mappers/budget_mapper.dart';
 import 'package:saldovo/features/budgets/domain/budget.dart';
-import 'package:saldovo/features/categories/data/category_mapper.dart';
+import 'package:saldovo/features/categories/data/mappers/category_mapper.dart';
 import 'package:saldovo/features/categories/domain/category.dart';
-import 'package:saldovo/features/import/data/import_mappers.dart';
+import 'package:saldovo/features/import/data/mappers/import_mappers.dart';
 import 'package:saldovo/features/import/domain/import_models.dart';
-import 'package:saldovo/features/recurring/data/recurring_rule_mapper.dart';
+import 'package:saldovo/features/recurring/data/mappers/recurring_rule_mapper.dart';
 import 'package:saldovo/features/recurring/domain/recurring_rule.dart';
-import 'package:saldovo/features/transactions/data/transaction_mapper.dart';
+import 'package:saldovo/features/transactions/data/mappers/transaction_mapper.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 
 class DbFixture {
@@ -31,14 +31,15 @@ class DbFixture {
     final Account account = Account(
       id: id ?? generateUuidV7(),
       name: name,
-      nameKey: normalizeNameKey(name),
       type: type,
       icon: icon,
       sortOrder: sortOrder,
       iban: iban,
       archivedAt: archivedAt,
     );
-    await db.into(db.accounts).insert(account.toCompanion());
+    await db
+        .into(db.accounts)
+        .insert(account.toCompanion(nameKey: normalizeNameKey(name)));
     return account;
   }
 
@@ -52,12 +53,13 @@ class DbFixture {
     final Category category = Category(
       id: id ?? generateUuidV7(),
       name: name,
-      nameKey: normalizeNameKey(name),
       icon: icon,
       color: color,
       archivedAt: archivedAt,
     );
-    await db.into(db.categories).insert(category.toCompanion());
+    await db
+        .into(db.categories)
+        .insert(category.toCompanion(nameKey: normalizeNameKey(name)));
     return category;
   }
 

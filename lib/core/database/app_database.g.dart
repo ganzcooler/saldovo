@@ -3897,12 +3897,9 @@ class $TransactionsTable extends Transactions
     'row_id',
     aliasedName,
     false,
-    hasAutoIncrement: true,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
+    $customConstraints: 'NOT NULL',
   );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override

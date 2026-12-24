@@ -1,16 +1,15 @@
 import 'package:drift/drift.dart';
 
-import '../../../core/database/app_database.dart';
-import '../../../core/errors/app_failure.dart';
-import '../../../core/time/wall_clock.dart';
-import '../domain/account.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/errors/app_failure.dart';
+import '../../../../core/time/wall_clock.dart';
+import '../../domain/account.dart';
 
 extension AccountRowMapper on AccountRow {
   Account toDomain() {
     return Account(
       id: id,
       name: name,
-      nameKey: nameKey,
       type: switch (type) {
         'asset' => AccountType.asset,
         'liability' => AccountType.liability,
@@ -27,7 +26,7 @@ extension AccountRowMapper on AccountRow {
 }
 
 extension AccountDomainMapper on Account {
-  AccountsCompanion toCompanion() {
+  AccountsCompanion toCompanion({required String nameKey}) {
     return AccountsCompanion(
       id: Value(id),
       name: Value(name),

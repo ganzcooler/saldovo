@@ -364,7 +364,10 @@ class Transactions extends Table {
   @override
   String get tableName => 'transactions';
 
-  IntColumn get rowId => integer().autoIncrement()();
+  IntColumn get rowId => integer().customConstraint('NOT NULL')();
+
+  @override
+  Set<Column> get primaryKey => <Column>{rowId};
 
   TextColumn get id => text().customConstraint('NOT NULL UNIQUE')();
 

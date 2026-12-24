@@ -9,7 +9,8 @@ import 'package:saldovo/core/database/database_providers.dart';
 import 'package:saldovo/core/router/router.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_text_scaler.dart';
-import 'package:saldovo/core/theme/text_scale_provider.dart';
+import 'package:saldovo/features/settings/domain/user_preferences.dart';
+import 'package:saldovo/features/settings/presentation/appearance_controller.dart';
 import 'package:saldovo/features/reports/presentation/reports_screen.dart';
 import 'package:saldovo/features/settings/presentation/appearance_screen.dart';
 import 'package:saldovo/features/settings/presentation/more_entry.dart';
@@ -247,13 +248,13 @@ void main() {
       tester.element(find.byType(SaldovoApp)),
       listen: false,
     );
-    container
-        .read(appTextScalePresetProvider.notifier)
-        .select(appTextScaleXLarge);
+    await container
+        .read(appearanceControllerProvider.notifier)
+        .setTextScale(largeTextScale);
     await tester.pumpAndSettle();
     expect(
       MediaQuery.textScalerOf(startElement).scale(10),
-      closeTo(10 * appTextScaleXLarge, 0.001),
+      closeTo(10 * largeTextScale, 0.001),
     );
     expect(MediaQuery.textScalerOf(startElement), isA<AppTextScaler>());
   });

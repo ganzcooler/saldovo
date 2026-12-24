@@ -123,7 +123,8 @@ WHERE r.row_id IN (?, ?)
   test('recurring due rules use idx_recurring_due', () async {
     final List<String> lines = await plan(
       'SELECT * FROM recurring_rules WHERE deleted_at IS NULL AND paused = 0 '
-      'AND next_due_date <= ? ORDER BY next_due_date, id',
+      'AND next_due_date <= ? AND (end_date IS NULL OR next_due_date <= end_date) '
+      'ORDER BY next_due_date, id',
       <Variable<Object>>[const Variable<String>('2026-12-31')],
     );
     expect(lines.join('\n'), contains('idx_recurring_due'));

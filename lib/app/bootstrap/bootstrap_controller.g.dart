@@ -48,7 +48,7 @@ final class BootstrapControllerProvider
 }
 
 String _$bootstrapControllerHash() =>
-    r'c11e1e067bdacb2a0e05d0c1dd5c5264bc5e8b64';
+    r'75d64c06bae91b24d5bae2bd0096e5fa1e6b2890';
 
 /// Opens and migrates the database in the background and hydrates persisted
 /// preferences before the shell becomes ready.

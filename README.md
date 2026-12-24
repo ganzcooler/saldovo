@@ -50,15 +50,15 @@ snapshots are checked in under `lib/core/database/schemas/`.
 
 ## Structure
 
-- `lib/app/` – root app widget.
-- `lib/core/` – cross-cutting: bootstrap state machine, drift database/schema
-  v1 (FTS5, indexes, pragmas, logical tables), router/shell/NotFound, theme
-  (fixed D tokens, no dynamic colour), l10n/formatting, typed `AppFailure`
-  errors, diagnostics export, logging, shared widgets.
+- `lib/app/` – root app widget and bootstrap state machine (`app/bootstrap/`).
+- `lib/core/` – cross-cutting: drift database/schema v1 (FTS5, indexes,
+  pragmas, logical tables), router/shell/NotFound, theme (fixed D tokens, no
+  dynamic colour), l10n/formatting, typed `AppFailure` errors, diagnostics
+  export, logging, shared widgets.
 - `lib/features/<feature>/{data,domain,presentation}` – feature-first slices.
-  Domain models are freezed classes; drift rows/repositories/mappers stay in
-  `data/`. Presentation never imports drift; cross-feature access goes through
-  repository interfaces.
+  Domain models are freezed classes; drift rows/repositories and
+  `data/mappers/` stay in `data/`. Presentation never imports drift;
+  cross-feature access goes through repository interfaces.
 - `android/` – platform config (no release `INTERNET` permission, `FLAG_SECURE`,
   Auto Backup/Device Transfer disabled, adaptive icon).
 

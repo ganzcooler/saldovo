@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../core/database/database_providers.dart';
+import '../../core/logging/app_logger.dart';
+import '../../core/time/wall_clock.dart';
+import '../../features/recurring/data/recurring_repository_provider.dart';
 import '../../features/settings/data/user_preferences_repository_provider.dart';
 import '../../features/settings/presentation/appearance_controller.dart';
-import '../database/app_database.dart';
-import '../database/database_providers.dart';
-import '../logging/app_logger.dart';
+import '../../core/database/app_database.dart';
 import 'bootstrap_state.dart';
 
 part 'bootstrap_controller.g.dart';
@@ -24,6 +26,23 @@ class BootstrapController extends _$BootstrapController {
   }
 
   Future<void> retry() => _start();
+
+  Future<void> _catchUpRecurring() async {
+    if (!ref.mounted) {
+      return;
+    }
+    try {
+      await ref
+          .read(recurringRepositoryProvider)
+          .catchUpDue(today: WallClock.formatDate(DateTime.now()));
+    } on Object catch (error, stackTrace) {
+      _logger.warning(
+        'bootstrap.recurring_catchup_failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
 
   Future<void> _start() async {
     state = const BootstrapState.starting();
@@ -45,6 +64,7 @@ class BootstrapController extends _$BootstrapController {
       }
       ref.read(appearanceControllerProvider.notifier).hydrateFrom(preferences);
       state = const BootstrapState.ready();
+      unawaited(_catchUpRecurring());
     } on Object catch (error, stackTrace) {
       _logger.error('bootstrap.failed', error: error, stackTrace: stackTrace);
       if (database != null) {

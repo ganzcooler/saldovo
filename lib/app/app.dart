@@ -2,14 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/bootstrap/bootstrap_controller.dart';
-import '../core/bootstrap/bootstrap_screen.dart';
-import '../core/bootstrap/bootstrap_state.dart';
+import 'bootstrap/bootstrap_controller.dart';
+import 'bootstrap/bootstrap_screen.dart';
+import 'bootstrap/bootstrap_state.dart';
 import '../core/l10n/l10n.dart';
 import '../core/router/router.dart';
 import '../core/theme/app_text_scaler.dart';
 import '../core/theme/app_theme.dart';
-import '../core/theme/text_scale_provider.dart';
 import '../features/settings/domain/user_preferences.dart';
 import '../features/settings/presentation/appearance_controller.dart';
 
@@ -72,7 +71,6 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp> {
   @override
   Widget build(BuildContext context) {
     final AppearanceState appearance = ref.watch(appearanceControllerProvider);
-    final double textScalePreset = ref.watch(appTextScalePresetProvider);
     final BootstrapState bootstrap = ref.watch(bootstrapControllerProvider);
     final ThemeMode themeMode = _flutterThemeMode(appearance.themeMode);
 
@@ -88,7 +86,7 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp> {
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         builder: (BuildContext context, Widget? child) =>
-            _withTextScaler(context, child, textScalePreset),
+            _withTextScaler(context, child, appearance.textScale),
         home: BootstrapGate(state: bootstrap),
       );
     }
@@ -105,7 +103,7 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp> {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: _router,
       builder: (BuildContext context, Widget? child) =>
-          _withTextScaler(context, child, textScalePreset),
+          _withTextScaler(context, child, appearance.textScale),
     );
   }
 }

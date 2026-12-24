@@ -24,8 +24,8 @@ void main() {
     db = AppDatabase(NativeDatabase.memory());
     await db.ensureReady();
     fx = DbFixture(db);
-    repo = DriftImportRepository(db);
     transactionRepo = DriftTransactionRepository(db);
+    repo = DriftImportRepository(db, transactionRepo);
     accountId = (await fx.addAccount(name: 'Girokonto')).id;
     otherAccountId = (await fx.addAccount(name: 'Zweitkonto')).id;
   });

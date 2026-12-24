@@ -203,6 +203,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bootstrapDiagnosticsExported => 'Diagnose wurde exportiert.';
 
   @override
+  String get diagnosticsExportTitle => 'Saldovo Diagnose';
+
+  @override
+  String get diagnosticsExportTime => 'Zeit';
+
+  @override
+  String get diagnosticsExportSchema => 'Schema';
+
+  @override
+  String get diagnosticsExportErrorType => 'Fehlertyp';
+
+  @override
+  String get diagnosticsExportNoLogs => 'Keine Logdateien vorhanden.';
+
+  @override
   String get appearanceTitle => 'Darstellung';
 
   @override

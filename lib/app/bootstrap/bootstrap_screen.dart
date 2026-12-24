@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../diagnostics/diagnostics_exporter.dart';
-import '../errors/error_messages.dart';
-import '../l10n/l10n.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_tokens.dart';
-import '../theme/app_typography.dart';
-import '../widgets/app_focus_title.dart';
-import '../widgets/app_progress.dart';
-import '../widgets/error_banner.dart';
+import '../../core/diagnostics/diagnostics_exporter.dart';
+import '../../core/errors/error_messages.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_tokens.dart';
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/app_focus_title.dart';
+import '../../core/widgets/app_progress.dart';
+import '../../core/widgets/error_banner.dart';
 import 'bootstrap_controller.dart';
 import 'bootstrap_state.dart';
 

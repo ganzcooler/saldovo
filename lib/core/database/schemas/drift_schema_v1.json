@@ -868,16 +868,10 @@
             "getter_name": "rowId",
             "moor_type": "int",
             "nullable": false,
-            "customConstraints": null,
-            "defaultConstraints": "PRIMARY KEY AUTOINCREMENT",
-            "dialectAwareDefaultConstraints": {
-              "sqlite": "PRIMARY KEY AUTOINCREMENT"
-            },
+            "customConstraints": "NOT NULL",
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": [
-              "auto-increment"
-            ]
+            "dsl_features": []
           },
           {
             "name": "id",
@@ -1131,6 +1125,9 @@
           "CHECK (type <> 'adjustment' OR deleted_at IS NULL)",
           "CHECK ((import_batch_id IS NULL AND import_hash IS NULL AND import_occurrence IS NULL) OR (import_batch_id IS NOT NULL AND import_hash IS NOT NULL AND length(import_hash) = 64 AND import_occurrence IS NOT NULL AND import_occurrence >= 0 AND type IN ('expense','income')))",
           "CHECK ((recurring_rule_id IS NULL AND occurrence_date IS NULL) OR (recurring_rule_id IS NOT NULL AND occurrence_date IS NOT NULL AND type IN ('expense','income','transfer')))"
+        ],
+        "explicit_pk": [
+          "row_id"
         ]
       }
     },
@@ -1518,7 +1515,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"transactions\" (\"row_id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"id\" TEXT NOT NULL UNIQUE, \"type\" TEXT NOT NULL CHECK (type IN ('expense','income','transfer','adjustment')), \"amount_cents\" INTEGER NOT NULL CHECK ((type = 'adjustment' AND amount_cents <> 0) OR (type <> 'adjustment' AND amount_cents > 0)), \"occurred_at\" TEXT NOT NULL CHECK (length(occurred_at) = 16 AND occurred_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]'), \"account_id\" TEXT NOT NULL REFERENCES accounts (id) ON DELETE RESTRICT, \"target_account_id\" TEXT NULL REFERENCES accounts (id) ON DELETE RESTRICT, \"category_id\" TEXT NULL REFERENCES categories (id) ON DELETE RESTRICT, \"title\" TEXT NOT NULL CHECK (length(trim(title)) > 0), \"payee\" TEXT NULL, \"note\" TEXT NULL, \"import_batch_id\" TEXT NULL REFERENCES import_batches (id) ON DELETE RESTRICT, \"import_hash\" TEXT NULL, \"import_occurrence\" INTEGER NULL, \"recurring_rule_id\" TEXT NULL REFERENCES recurring_rules (id) ON DELETE RESTRICT, \"occurrence_date\" TEXT NULL CHECK (occurrence_date IS NULL OR (length(occurrence_date) = 10 AND occurrence_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')), \"deleted_at\" TEXT NULL CHECK (deleted_at IS NULL OR (length(deleted_at) = 24 AND deleted_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')), CHECK (type <> 'transfer' OR (target_account_id IS NOT NULL AND target_account_id <> account_id)), CHECK (type = 'transfer' OR target_account_id IS NULL), CHECK (type IN ('expense','income') OR (category_id IS NULL AND payee IS NULL)), CHECK (type <> 'adjustment' OR deleted_at IS NULL), CHECK ((import_batch_id IS NULL AND import_hash IS NULL AND import_occurrence IS NULL) OR (import_batch_id IS NOT NULL AND import_hash IS NOT NULL AND length(import_hash) = 64 AND import_occurrence IS NOT NULL AND import_occurrence >= 0 AND type IN ('expense','income'))), CHECK ((recurring_rule_id IS NULL AND occurrence_date IS NULL) OR (recurring_rule_id IS NOT NULL AND occurrence_date IS NOT NULL AND type IN ('expense','income','transfer'))));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"transactions\" (\"row_id\" INTEGER NOT NULL, \"id\" TEXT NOT NULL UNIQUE, \"type\" TEXT NOT NULL CHECK (type IN ('expense','income','transfer','adjustment')), \"amount_cents\" INTEGER NOT NULL CHECK ((type = 'adjustment' AND amount_cents <> 0) OR (type <> 'adjustment' AND amount_cents > 0)), \"occurred_at\" TEXT NOT NULL CHECK (length(occurred_at) = 16 AND occurred_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]'), \"account_id\" TEXT NOT NULL REFERENCES accounts (id) ON DELETE RESTRICT, \"target_account_id\" TEXT NULL REFERENCES accounts (id) ON DELETE RESTRICT, \"category_id\" TEXT NULL REFERENCES categories (id) ON DELETE RESTRICT, \"title\" TEXT NOT NULL CHECK (length(trim(title)) > 0), \"payee\" TEXT NULL, \"note\" TEXT NULL, \"import_batch_id\" TEXT NULL REFERENCES import_batches (id) ON DELETE RESTRICT, \"import_hash\" TEXT NULL, \"import_occurrence\" INTEGER NULL, \"recurring_rule_id\" TEXT NULL REFERENCES recurring_rules (id) ON DELETE RESTRICT, \"occurrence_date\" TEXT NULL CHECK (occurrence_date IS NULL OR (length(occurrence_date) = 10 AND occurrence_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')), \"deleted_at\" TEXT NULL CHECK (deleted_at IS NULL OR (length(deleted_at) = 24 AND deleted_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z')), PRIMARY KEY (\"row_id\"), CHECK (type <> 'transfer' OR (target_account_id IS NOT NULL AND target_account_id <> account_id)), CHECK (type = 'transfer' OR target_account_id IS NULL), CHECK (type IN ('expense','income') OR (category_id IS NULL AND payee IS NULL)), CHECK (type <> 'adjustment' OR deleted_at IS NULL), CHECK ((import_batch_id IS NULL AND import_hash IS NULL AND import_occurrence IS NULL) OR (import_batch_id IS NOT NULL AND import_hash IS NOT NULL AND length(import_hash) = 64 AND import_occurrence IS NOT NULL AND import_occurrence >= 0 AND type IN ('expense','income'))), CHECK ((recurring_rule_id IS NULL AND occurrence_date IS NULL) OR (recurring_rule_id IS NOT NULL AND occurrence_date IS NOT NULL AND type IN ('expense','income','transfer'))));"
         }
       ]
     },

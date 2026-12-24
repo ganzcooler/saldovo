@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/features/recurring/data/drift_recurring_repository.dart';
+import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/recurring/domain/recurring_rule.dart';
 import 'package:saldovo/features/recurring/domain/recurring_schedule.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
@@ -12,24 +13,87 @@ void main() {
   group('nextRecurringDate', () {
     test('clamps anchor day to month length without drifting', () {
       expect(
-        nextRecurringDate('2026-01-31', anchorDay: 31, intervalMonths: 1),
+        nextRecurringDate(
+          '2026-01-31',
+          startDate: '2026-01-31',
+          anchorMonth: 1,
+          anchorDay: 31,
+          intervalMonths: 1,
+        ),
         '2026-02-28',
       );
       expect(
-        nextRecurringDate('2026-02-28', anchorDay: 31, intervalMonths: 1),
+        nextRecurringDate(
+          '2026-02-28',
+          startDate: '2026-01-31',
+          anchorMonth: 1,
+          anchorDay: 31,
+          intervalMonths: 1,
+        ),
         '2026-03-31',
       );
       expect(
-        nextRecurringDate('2028-01-31', anchorDay: 31, intervalMonths: 1),
+        nextRecurringDate(
+          '2028-01-31',
+          startDate: '2026-01-31',
+          anchorMonth: 1,
+          anchorDay: 31,
+          intervalMonths: 1,
+        ),
         '2028-02-29',
       );
       expect(
-        nextRecurringDate('2027-02-28', anchorDay: 29, intervalMonths: 12),
+        nextRecurringDate(
+          '2027-02-28',
+          startDate: '2024-02-29',
+          anchorMonth: 2,
+          anchorDay: 29,
+          intervalMonths: 12,
+        ),
         '2028-02-29',
       );
       expect(
-        nextRecurringDate('2026-11-30', anchorDay: 30, intervalMonths: 3),
+        nextRecurringDate(
+          '2026-11-30',
+          startDate: '2026-11-30',
+          anchorMonth: 11,
+          anchorDay: 30,
+          intervalMonths: 3,
+        ),
         '2027-02-28',
+      );
+    });
+
+    test('keeps candidates aligned to anchor month with intervals', () {
+      expect(
+        nextRecurringDate(
+          '2026-02-15',
+          startDate: '2026-02-15',
+          anchorMonth: 2,
+          anchorDay: 15,
+          intervalMonths: 3,
+        ),
+        '2026-05-15',
+      );
+      expect(
+        nextRecurringDate(
+          '2026-05-15',
+          startDate: '2026-02-15',
+          anchorMonth: 2,
+          anchorDay: 15,
+          intervalMonths: 3,
+        ),
+        '2026-08-15',
+      );
+      expect(
+        nextRecurringDate(
+          '2026-11-15',
+          startDate: '2026-02-15',
+          anchorMonth: 2,
+          anchorDay: 15,
+          intervalMonths: 3,
+        ),
+        '2027-02-15',
       );
     });
   });
@@ -45,7 +109,7 @@ void main() {
       db = AppDatabase(NativeDatabase.memory());
       await db.ensureReady();
       fx = DbFixture(db);
-      repo = DriftRecurringRepository(db);
+      repo = DriftRecurringRepository(db, DriftTransactionRepository(db));
       accountId = (await fx.addAccount(name: 'Girokonto')).id;
       categoryId = (await fx.addCategory(name: 'Wohnen')).id;
     });
