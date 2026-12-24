@@ -9,6 +9,7 @@ import '../core/l10n/l10n.dart';
 import '../core/router/router.dart';
 import '../core/theme/app_text_scaler.dart';
 import '../core/theme/app_theme.dart';
+import '../features/onboarding/presentation/onboarding_welcome_screen.dart';
 import '../features/settings/domain/user_preferences.dart';
 import '../features/settings/presentation/appearance_controller.dart';
 
@@ -88,6 +89,23 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp> {
         builder: (BuildContext context, Widget? child) =>
             _withTextScaler(context, child, appearance.textScale),
         home: BootstrapGate(state: bootstrap),
+      );
+    }
+
+    if (!bootstrap.onboardingCompleted) {
+      return MaterialApp(
+        onGenerateTitle: (BuildContext context) => context.l10n.appTitle,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: themeMode,
+        themeAnimationDuration: Duration.zero,
+        locale: const Locale('de', 'DE'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        builder: (BuildContext context, Widget? child) =>
+            _withTextScaler(context, child, appearance.textScale),
+        home: const OnboardingWelcomeScreen(),
       );
     }
 

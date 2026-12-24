@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/accounts/presentation/account_create_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/settings/presentation/appearance_screen.dart';
 import '../../features/settings/presentation/more_entry.dart';
@@ -89,6 +90,15 @@ class ReportsRoute extends GoRouteData with $ReportsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const ReportsScreen();
+}
+
+@TypedGoRoute<AccountCreateRoute>(path: '/accounts/new')
+class AccountCreateRoute extends GoRouteData with $AccountCreateRoute {
+  const AccountCreateRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const AccountCreateScreen();
 }
 
 @TypedGoRoute<CaptureRoute>(path: '/capture')

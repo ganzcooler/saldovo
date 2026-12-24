@@ -22,6 +22,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get actionRetry => 'Erneut versuchen';
 
   @override
+  String get actionSave => 'Speichern';
+
+  @override
   String get actionToHome => 'Zur Startseite';
 
   @override
@@ -46,11 +49,149 @@ class AppLocalizationsDe extends AppLocalizations {
   String get captureSemanticsLabel => 'Buchung erfassen';
 
   @override
-  String get startEmptyTitle => 'Noch keine Daten';
+  String get onboardingLocality =>
+      'Alle Daten bleiben auf diesem Gerät. Keine Cloud, kein Konto, kein Login.';
 
   @override
-  String get startEmptyDescription =>
-      'Deine Übersicht für den laufenden Monat erscheint hier, sobald du ein Konto angelegt hast.';
+  String get onboardingTermsHeading => 'Die wichtigsten Begriffe';
+
+  @override
+  String get onboardingTermAsset => 'Vermögenskonto';
+
+  @override
+  String get onboardingTermAssetDescription =>
+      'Normalerweise positiv – auch ein Dispo ist möglich.';
+
+  @override
+  String get onboardingTermLiability => 'Verbindlichkeit';
+
+  @override
+  String get onboardingTermLiabilityDescription =>
+      'Normalerweise negativ – ein Guthaben ist möglich.';
+
+  @override
+  String get onboardingTermTransfer => 'Umbuchung';
+
+  @override
+  String get onboardingTermTransferDescription =>
+      'Bewegt Geld zwischen eigenen Konten und ist neutral.';
+
+  @override
+  String get onboardingTermCategories => 'Kategorien';
+
+  @override
+  String get onboardingTermCategoriesDescription =>
+      'Ausgaben und Einnahmen nutzen dieselben Kategorien.';
+
+  @override
+  String get onboardingCreateAccount => 'Konto anlegen';
+
+  @override
+  String get onboardingSkip => 'Überspringen';
+
+  @override
+  String get accountFormTitle => 'Konto anlegen';
+
+  @override
+  String get accountNameLabel => 'Name';
+
+  @override
+  String get accountNameRequired => 'Bitte gib einen Namen ein.';
+
+  @override
+  String get accountNameDuplicate =>
+      'Ein Konto mit diesem Namen existiert bereits.';
+
+  @override
+  String get accountTypeLabel => 'Typ';
+
+  @override
+  String get accountTypeAsset => 'Vermögenskonto';
+
+  @override
+  String get accountTypeLiability => 'Verbindlichkeit';
+
+  @override
+  String get accountIconLabel => 'Icon';
+
+  @override
+  String get accountIconBank => 'Bank';
+
+  @override
+  String get accountIconSavings => 'Sparkonto';
+
+  @override
+  String get accountIconCash => 'Bargeld';
+
+  @override
+  String get accountIconCard => 'Karte';
+
+  @override
+  String get accountIconLoan => 'Kredit';
+
+  @override
+  String get accountIconWallet => 'Geldbeutel';
+
+  @override
+  String get accountIconPiggy => 'Sparschwein';
+
+  @override
+  String get accountIconSafe => 'Tresor';
+
+  @override
+  String get accountIconHome => 'Zuhause';
+
+  @override
+  String get accountIconOther => 'Sonstiges';
+
+  @override
+  String get accountBalanceLabel => 'Kontostand (optional)';
+
+  @override
+  String get accountBalanceHint => 'Leer oder 0 = kein Anfangsbestand.';
+
+  @override
+  String get accountBalanceInvalid => 'Bitte gib einen gültigen Betrag ein.';
+
+  @override
+  String get accountSignPositive => 'Positiv';
+
+  @override
+  String get accountSignNegative => 'Negativ';
+
+  @override
+  String get accountOpeningDateLabel => 'Gültig ab';
+
+  @override
+  String get accountOpeningDateInvalid => 'Bitte wähle ein Datum bis heute.';
+
+  @override
+  String get accountIbanLabel => 'IBAN (optional)';
+
+  @override
+  String get accountIbanInvalid => 'Bitte gib eine gültige IBAN ein.';
+
+  @override
+  String get accountIbanDuplicate => 'Diese IBAN wird bereits verwendet.';
+
+  @override
+  String get startNoAccountsTitle => 'Noch keine Konten';
+
+  @override
+  String get startNoAccountsDescription =>
+      'Lege dein erstes Konto an, um Buchungen zu erfassen.';
+
+  @override
+  String get startAccountsSection => 'Konten';
+
+  @override
+  String get startNetWorthTitle => 'Nettovermögen';
+
+  @override
+  String get startActiveAccountsEmpty => 'Keine aktiven Konten';
+
+  @override
+  String get startLoadError => 'Daten konnten nicht geladen werden.';
 
   @override
   String get transactionsEmptyTitle => 'Noch keine Buchungen';
@@ -75,6 +216,24 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get capturePlaceholderDescription =>
       'Der Betrag-first-Erfassungsflow wird in einem späteren Schritt ergänzt.';
+
+  @override
+  String get captureNeedsAccountTitle => 'Lege zuerst ein Konto an';
+
+  @override
+  String get captureNeedsAccountDescription =>
+      'Buchungen brauchen ein Konto. Lege zuerst ein Konto an, um zu erfassen.';
+
+  @override
+  String get captureCreateAccount => 'Konto anlegen';
+
+  @override
+  String captureSelectedAccount(Object name) {
+    return 'Vorausgewähltes Konto: $name';
+  }
+
+  @override
+  String get captureAccountsLoadError => 'Konten konnten nicht geladen werden.';
 
   @override
   String get moreTitle => 'Mehr';

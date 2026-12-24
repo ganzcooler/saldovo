@@ -8,6 +8,7 @@ part of 'router.dart';
 
 List<RouteBase> get $appRoutes => [
   $appShellRouteData,
+  $accountCreateRoute,
   $captureRoute,
   $moreRoute,
 ];
@@ -96,6 +97,33 @@ mixin $ReportsRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/reports');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $accountCreateRoute => GoRouteData.$route(
+  path: '/accounts/new',
+  hasOverriddenOnExit: false,
+  factory: $AccountCreateRoute._fromState,
+);
+
+mixin $AccountCreateRoute on GoRouteData {
+  static AccountCreateRoute _fromState(GoRouterState state) =>
+      const AccountCreateRoute();
+
+  @override
+  String get location => GoRouteData.$location('/accounts/new');
 
   @override
   void go(BuildContext context) => context.go(location);

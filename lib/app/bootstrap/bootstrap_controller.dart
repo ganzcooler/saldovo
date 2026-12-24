@@ -27,6 +27,13 @@ class BootstrapController extends _$BootstrapController {
 
   Future<void> retry() => _start();
 
+  /// Switches the ready app from onboarding to the shell after completion.
+  void markOnboardingCompleted() {
+    if (state.isReady && !state.onboardingCompleted) {
+      state = const BootstrapState.ready(onboardingCompleted: true);
+    }
+  }
+
   Future<void> _catchUpRecurring() async {
     if (!ref.mounted) {
       return;
@@ -63,7 +70,9 @@ class BootstrapController extends _$BootstrapController {
         return;
       }
       ref.read(appearanceControllerProvider.notifier).hydrateFrom(preferences);
-      state = const BootstrapState.ready();
+      state = BootstrapState.ready(
+        onboardingCompleted: preferences.onboardingCompleted,
+      );
       unawaited(_catchUpRecurring());
     } on Object catch (error, stackTrace) {
       _logger.error('bootstrap.failed', error: error, stackTrace: stackTrace);

@@ -136,6 +136,7 @@ class _DockTab extends StatelessWidget {
           borderRadius: BorderRadius.circular(SaldovoRadii.card),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             AppIcon(icon, size: SaldovoSizes.icon, color: foreground),

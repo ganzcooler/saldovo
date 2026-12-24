@@ -174,7 +174,7 @@ void main() {
     final FakeDiagnosticsExporter exporter = FakeDiagnosticsExporter();
     int attempts = 0;
     final Completer<UserPreferences> prefs = Completer<UserPreferences>()
-      ..complete(const UserPreferences());
+      ..complete(const UserPreferences(onboardingCompleted: true));
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[

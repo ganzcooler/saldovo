@@ -1,0 +1,31 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/account_repository_provider.dart';
+import '../domain/account.dart';
+import '../domain/account_opening.dart';
+import 'account_form_screen.dart';
+import 'account_queries.dart';
+
+/// Route wrapper for creating a regular account after onboarding.
+class AccountCreateScreen extends ConsumerWidget {
+  const AccountCreateScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AccountFormScreen(
+      onSubmit: (AccountOpening opening) async {
+        final Account created = await ref
+            .read(accountRepositoryProvider)
+            .createWithOpeningBalance(opening);
+        ref.invalidate(allAccountsProvider);
+        ref.invalidate(accountBalancesProvider);
+        if (!context.mounted) {
+          return;
+        }
+        context.pop(created);
+      },
+    );
+  }
+}

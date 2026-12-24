@@ -115,6 +115,12 @@ abstract class AppLocalizations {
   /// **'Erneut versuchen'**
   String get actionRetry;
 
+  /// No description provided for @actionSave.
+  ///
+  /// In de, this message translates to:
+  /// **'Speichern'**
+  String get actionSave;
+
   /// No description provided for @actionToHome.
   ///
   /// In de, this message translates to:
@@ -163,17 +169,281 @@ abstract class AppLocalizations {
   /// **'Buchung erfassen'**
   String get captureSemanticsLabel;
 
-  /// No description provided for @startEmptyTitle.
+  /// No description provided for @onboardingLocality.
   ///
   /// In de, this message translates to:
-  /// **'Noch keine Daten'**
-  String get startEmptyTitle;
+  /// **'Alle Daten bleiben auf diesem Gerät. Keine Cloud, kein Konto, kein Login.'**
+  String get onboardingLocality;
 
-  /// No description provided for @startEmptyDescription.
+  /// No description provided for @onboardingTermsHeading.
   ///
   /// In de, this message translates to:
-  /// **'Deine Übersicht für den laufenden Monat erscheint hier, sobald du ein Konto angelegt hast.'**
-  String get startEmptyDescription;
+  /// **'Die wichtigsten Begriffe'**
+  String get onboardingTermsHeading;
+
+  /// No description provided for @onboardingTermAsset.
+  ///
+  /// In de, this message translates to:
+  /// **'Vermögenskonto'**
+  String get onboardingTermAsset;
+
+  /// No description provided for @onboardingTermAssetDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Normalerweise positiv – auch ein Dispo ist möglich.'**
+  String get onboardingTermAssetDescription;
+
+  /// No description provided for @onboardingTermLiability.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbindlichkeit'**
+  String get onboardingTermLiability;
+
+  /// No description provided for @onboardingTermLiabilityDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Normalerweise negativ – ein Guthaben ist möglich.'**
+  String get onboardingTermLiabilityDescription;
+
+  /// No description provided for @onboardingTermTransfer.
+  ///
+  /// In de, this message translates to:
+  /// **'Umbuchung'**
+  String get onboardingTermTransfer;
+
+  /// No description provided for @onboardingTermTransferDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Bewegt Geld zwischen eigenen Konten und ist neutral.'**
+  String get onboardingTermTransferDescription;
+
+  /// No description provided for @onboardingTermCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien'**
+  String get onboardingTermCategories;
+
+  /// No description provided for @onboardingTermCategoriesDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgaben und Einnahmen nutzen dieselben Kategorien.'**
+  String get onboardingTermCategoriesDescription;
+
+  /// No description provided for @onboardingCreateAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto anlegen'**
+  String get onboardingCreateAccount;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In de, this message translates to:
+  /// **'Überspringen'**
+  String get onboardingSkip;
+
+  /// No description provided for @accountFormTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto anlegen'**
+  String get accountFormTitle;
+
+  /// No description provided for @accountNameLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Name'**
+  String get accountNameLabel;
+
+  /// No description provided for @accountNameRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib einen Namen ein.'**
+  String get accountNameRequired;
+
+  /// No description provided for @accountNameDuplicate.
+  ///
+  /// In de, this message translates to:
+  /// **'Ein Konto mit diesem Namen existiert bereits.'**
+  String get accountNameDuplicate;
+
+  /// No description provided for @accountTypeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Typ'**
+  String get accountTypeLabel;
+
+  /// No description provided for @accountTypeAsset.
+  ///
+  /// In de, this message translates to:
+  /// **'Vermögenskonto'**
+  String get accountTypeAsset;
+
+  /// No description provided for @accountTypeLiability.
+  ///
+  /// In de, this message translates to:
+  /// **'Verbindlichkeit'**
+  String get accountTypeLiability;
+
+  /// No description provided for @accountIconLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Icon'**
+  String get accountIconLabel;
+
+  /// No description provided for @accountIconBank.
+  ///
+  /// In de, this message translates to:
+  /// **'Bank'**
+  String get accountIconBank;
+
+  /// No description provided for @accountIconSavings.
+  ///
+  /// In de, this message translates to:
+  /// **'Sparkonto'**
+  String get accountIconSavings;
+
+  /// No description provided for @accountIconCash.
+  ///
+  /// In de, this message translates to:
+  /// **'Bargeld'**
+  String get accountIconCash;
+
+  /// No description provided for @accountIconCard.
+  ///
+  /// In de, this message translates to:
+  /// **'Karte'**
+  String get accountIconCard;
+
+  /// No description provided for @accountIconLoan.
+  ///
+  /// In de, this message translates to:
+  /// **'Kredit'**
+  String get accountIconLoan;
+
+  /// No description provided for @accountIconWallet.
+  ///
+  /// In de, this message translates to:
+  /// **'Geldbeutel'**
+  String get accountIconWallet;
+
+  /// No description provided for @accountIconPiggy.
+  ///
+  /// In de, this message translates to:
+  /// **'Sparschwein'**
+  String get accountIconPiggy;
+
+  /// No description provided for @accountIconSafe.
+  ///
+  /// In de, this message translates to:
+  /// **'Tresor'**
+  String get accountIconSafe;
+
+  /// No description provided for @accountIconHome.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuhause'**
+  String get accountIconHome;
+
+  /// No description provided for @accountIconOther.
+  ///
+  /// In de, this message translates to:
+  /// **'Sonstiges'**
+  String get accountIconOther;
+
+  /// No description provided for @accountBalanceLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontostand (optional)'**
+  String get accountBalanceLabel;
+
+  /// No description provided for @accountBalanceHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Leer oder 0 = kein Anfangsbestand.'**
+  String get accountBalanceHint;
+
+  /// No description provided for @accountBalanceInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib einen gültigen Betrag ein.'**
+  String get accountBalanceInvalid;
+
+  /// No description provided for @accountSignPositive.
+  ///
+  /// In de, this message translates to:
+  /// **'Positiv'**
+  String get accountSignPositive;
+
+  /// No description provided for @accountSignNegative.
+  ///
+  /// In de, this message translates to:
+  /// **'Negativ'**
+  String get accountSignNegative;
+
+  /// No description provided for @accountOpeningDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Gültig ab'**
+  String get accountOpeningDateLabel;
+
+  /// No description provided for @accountOpeningDateInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte wähle ein Datum bis heute.'**
+  String get accountOpeningDateInvalid;
+
+  /// No description provided for @accountIbanLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'IBAN (optional)'**
+  String get accountIbanLabel;
+
+  /// No description provided for @accountIbanInvalid.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib eine gültige IBAN ein.'**
+  String get accountIbanInvalid;
+
+  /// No description provided for @accountIbanDuplicate.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese IBAN wird bereits verwendet.'**
+  String get accountIbanDuplicate;
+
+  /// No description provided for @startNoAccountsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Konten'**
+  String get startNoAccountsTitle;
+
+  /// No description provided for @startNoAccountsDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Lege dein erstes Konto an, um Buchungen zu erfassen.'**
+  String get startNoAccountsDescription;
+
+  /// No description provided for @startAccountsSection.
+  ///
+  /// In de, this message translates to:
+  /// **'Konten'**
+  String get startAccountsSection;
+
+  /// No description provided for @startNetWorthTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Nettovermögen'**
+  String get startNetWorthTitle;
+
+  /// No description provided for @startActiveAccountsEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine aktiven Konten'**
+  String get startActiveAccountsEmpty;
+
+  /// No description provided for @startLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten konnten nicht geladen werden.'**
+  String get startLoadError;
 
   /// No description provided for @transactionsEmptyTitle.
   ///
@@ -216,6 +486,36 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Der Betrag-first-Erfassungsflow wird in einem späteren Schritt ergänzt.'**
   String get capturePlaceholderDescription;
+
+  /// No description provided for @captureNeedsAccountTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Lege zuerst ein Konto an'**
+  String get captureNeedsAccountTitle;
+
+  /// No description provided for @captureNeedsAccountDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen brauchen ein Konto. Lege zuerst ein Konto an, um zu erfassen.'**
+  String get captureNeedsAccountDescription;
+
+  /// No description provided for @captureCreateAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto anlegen'**
+  String get captureCreateAccount;
+
+  /// No description provided for @captureSelectedAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorausgewähltes Konto: {name}'**
+  String captureSelectedAccount(Object name);
+
+  /// No description provided for @captureAccountsLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Konten konnten nicht geladen werden.'**
+  String get captureAccountsLoadError;
 
   /// No description provided for @moreTitle.
   ///

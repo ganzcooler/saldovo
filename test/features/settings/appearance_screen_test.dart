@@ -75,6 +75,7 @@ void main() {
           DriftUserPreferencesRepository(db);
       await repo.setThemeMode(AppThemeMode.dark);
       await repo.setTextScale(mediumTextScale);
+      await repo.setOnboardingCompleted(true);
 
       await tester.pumpWidget(
         ProviderScope(

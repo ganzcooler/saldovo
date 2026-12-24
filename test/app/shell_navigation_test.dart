@@ -9,6 +9,7 @@ import 'package:saldovo/core/database/database_providers.dart';
 import 'package:saldovo/core/router/router.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_text_scaler.dart';
+import 'package:saldovo/features/settings/data/drift_user_preferences_repository.dart';
 import 'package:saldovo/features/settings/domain/user_preferences.dart';
 import 'package:saldovo/features/settings/presentation/appearance_controller.dart';
 import 'package:saldovo/features/reports/presentation/reports_screen.dart';
@@ -24,6 +25,7 @@ import 'package:saldovo/features/transactions/presentation/transactions_screen.d
 Future<void> _pumpApp(WidgetTester tester, {GoRouter? router}) async {
   final AppDatabase db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
+  await DriftUserPreferencesRepository(db).setOnboardingCompleted(true);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [appDatabaseOpenerProvider.overrideWithValue(() async => db)],

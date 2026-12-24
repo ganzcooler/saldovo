@@ -4,8 +4,10 @@ import '../../../core/database/app_database.dart';
 import '../../../core/domain/name_key.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../domain/account.dart';
+import '../domain/account_opening.dart';
 import '../domain/account_repository.dart';
 import '../domain/account_validation.dart';
+import 'account_opening_writer.dart';
 import 'mappers/account_mapper.dart';
 
 class DriftAccountRepository implements AccountRepository {
@@ -59,6 +61,41 @@ class DriftAccountRepository implements AccountRepository {
       )..where((Accounts tbl) => tbl.id.equals(normalized.id))).write(
         normalized.toCompanion(nameKey: normalizeNameKey(normalized.name)),
       );
+    });
+  }
+
+  @override
+  Future<Account> createWithOpeningBalance(AccountOpening opening) {
+    return guardStorage(
+      () => _db.transaction(
+        () => writeNewAccount(db: _db, opening: opening, now: DateTime.now()),
+      ),
+    );
+  }
+
+  @override
+  Future<Map<String, int>> currentBalances() {
+    return guardStorage(() async {
+      final List<QueryRow> rows = await _db
+          .customSelect(
+            'WITH deltas AS ('
+            '  SELECT account_id AS account_id, '
+            "    CASE WHEN type IN ('expense','transfer') THEN -amount_cents "
+            '         ELSE amount_cents END AS delta_cents '
+            '  FROM transactions WHERE deleted_at IS NULL '
+            '  UNION ALL '
+            '  SELECT target_account_id AS account_id, amount_cents AS delta_cents '
+            '  FROM transactions WHERE deleted_at IS NULL '
+            "    AND type = 'transfer' AND target_account_id IS NOT NULL"
+            ') '
+            'SELECT account_id, SUM(delta_cents) AS balance_cents '
+            'FROM deltas GROUP BY account_id',
+          )
+          .get();
+      return <String, int>{
+        for (final QueryRow row in rows)
+          row.read<String>('account_id'): row.read<int>('balance_cents'),
+      };
     });
   }
 }
