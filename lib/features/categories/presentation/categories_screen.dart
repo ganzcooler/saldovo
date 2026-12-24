@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/domain/name_key.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/router.dart';
@@ -22,20 +23,6 @@ import '../data/category_repository_provider.dart';
 import '../domain/category.dart';
 import 'category_presentation.dart';
 import 'category_queries.dart';
-
-String _germanSortKey(String value) {
-  return value
-      .toLowerCase()
-      .replaceAll('ä', 'a')
-      .replaceAll('ö', 'o')
-      .replaceAll('ü', 'u')
-      .replaceAll('ß', 'ss');
-}
-
-int _compareCategories(Category a, Category b) {
-  final int byKey = _germanSortKey(a.name).compareTo(_germanSortKey(b.name));
-  return byKey != 0 ? byKey : a.name.compareTo(b.name);
-}
 
 DateTime _systemNow() => DateTime.now();
 
@@ -169,12 +156,16 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         categories
             .where((Category category) => category.archivedAt == null)
             .toList(growable: false)
-          ..sort(_compareCategories);
+          ..sort(
+            (Category a, Category b) => compareGermanNames(a.name, b.name),
+          );
     final List<Category> archived =
         categories
             .where((Category category) => category.archivedAt != null)
             .toList(growable: false)
-          ..sort(_compareCategories);
+          ..sort(
+            (Category a, Category b) => compareGermanNames(a.name, b.name),
+          );
 
     if (categories.isEmpty) {
       return EmptyState.full(

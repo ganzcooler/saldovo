@@ -151,9 +151,13 @@ void main() {
   });
 
   group('transfer title', () {
-    test('builds automatic title from account names', () {
+    test('builds automatic title from localized prefix and account names', () {
       expect(
-        captureTransferTitle(sourceName: 'Girokonto', targetName: 'Tagesgeld'),
+        captureTransferTitle(
+          prefix: 'Umbuchung',
+          source: 'Girokonto',
+          target: 'Tagesgeld',
+        ),
         'Umbuchung Girokonto → Tagesgeld',
       );
     });

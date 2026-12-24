@@ -233,11 +233,13 @@
   "captureWithoutCategory": "Ohne Kategorie",
   "captureWithoutCategorySubtitle": "Buchung erscheint als „Ohne Kategorie“ in Reports",
   "captureCategorySubtitle": "für Ausgaben und Einnahmen",
-  "capturePayeeLabel": "Empfänger/Zahlungspartner",
+  "capturePayeeLabel": "Empfänger / Zahlungspartner",
   "captureNoteLabel": "Notiz",
   "captureTargetPlaceholder": "Zielkonto wählen",
   "captureAccountRequired": "Bitte ein Konto wählen.",
+  "captureAccountArchived": "Das Konto ist archiviert. Bitte wähle ein aktives Konto.",
   "captureTargetRequired": "Bitte ein Zielkonto wählen.",
+  "captureTargetArchived": "Das Zielkonto ist archiviert. Bitte wähle ein aktives Konto.",
   "captureTargetSameAsSource": "Zielkonto muss sich vom Quellkonto unterscheiden.",
   "captureDateFuture": "Das Datum darf nicht in der Zukunft liegen.",
   "captureCategorySheetTitle": "Kategorie",
@@ -246,14 +248,18 @@
   "captureTargetSheetTitle": "Zielkonto",
   "captureCreateAnotherAccount": "Weiteres Konto anlegen",
   "captureOnlyOneAccountHint": "Für eine Umbuchung brauchst du ein zweites aktives Konto.",
-  "captureTargetSheetNote": "Bei einer Umbuchung wird das Zielkonto erhöht; die Kategorie bleibt leer.",
-  "captureAccountSheetNote": "Archivierte Konten erscheinen hier nicht. Verbindlichkeiten können als Ziel einer Umbuchung gewählt werden.",
   "captureDateSheetTitle": "Datum",
   "captureDateToday": "Heute",
   "captureDateYesterday": "Gestern",
   "capturePreviousMonth": "Vorheriger Monat",
   "captureNextMonth": "Nächster Monat",
-  "captureDateSheetNote": "Nur Datum in der UI; gespeichert wird der lokale Wanduhrzeitpunkt.",
+  "weekdayMondayShort": "Mo",
+  "weekdayTuesdayShort": "Di",
+  "weekdayWednesdayShort": "Mi",
+  "weekdayThursdayShort": "Do",
+  "weekdayFridayShort": "Fr",
+  "weekdaySaturdayShort": "Sa",
+  "weekdaySundayShort": "So",
   "captureDuplicateTitle": "Mögliche Doppelbuchung",
   "captureDuplicateDescription": "Es gibt bereits eine Buchung mit gleicher Bezeichnung, Betrag und Datum. Trotzdem speichern?",
   "captureSaveAndNew": "Speichern & Neu",
@@ -264,6 +270,12 @@
     "placeholders": {
       "type": { "type": "String" },
       "amount": { "type": "String" }
+    }
+  },
+  "captureSecondsRemaining": "{seconds} s",
+  "@captureSecondsRemaining": {
+    "placeholders": {
+      "seconds": { "type": "int" }
     }
   },
   "actionUndo": "Rückgängig",

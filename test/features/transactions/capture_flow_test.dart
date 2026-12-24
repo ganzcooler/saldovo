@@ -122,6 +122,11 @@ void main() {
       expect(_hasFocus(tester, _amountField()), isTrue);
 
       await _enterText(tester, _amountField(), '12,50');
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pump();
+      expect(_hasFocus(tester, _titleField()), isTrue);
+      tester.widget<TextField>(_amountField()).focusNode!.requestFocus();
+      await tester.pump();
       await _tap(
         tester,
         find.byKey(const ValueKey<String>('capture-next-button')),
@@ -294,6 +299,10 @@ void main() {
         tester.widget<SnackBar>(find.byType(SnackBar)).duration,
         const Duration(seconds: 5),
       );
+      expect(
+        find.byKey(const ValueKey<String>('capture-countdown')),
+        findsOneWidget,
+      );
       expect(find.text(l10n.actionUndo), findsOneWidget);
       expect(find.textContaining('Ausgabe gespeichert'), findsOneWidget);
 
@@ -428,16 +437,8 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('capture-payee-field')),
-        findsNothing,
-      );
-      expect(
         find.byKey(const ValueKey<String>('capture-suggestion-income-eins')),
         findsOneWidget,
-      );
-      await _tap(
-        tester,
-        find.byKey(const ValueKey<String>('capture-more-row')),
       );
       expect(
         tester
@@ -592,7 +593,7 @@ void main() {
       await _tap(tester, find.text(l10n.transactionTypeTransfer));
       expect(
         tester.widget<TextField>(_titleField()).controller!.text,
-        'Umbuchung Girokonto → Zielkonto',
+        'Umbuchung Girokonto → Zielkonto wählen',
       );
 
       await _tap(
@@ -1044,6 +1045,134 @@ void main() {
         tester.widget<TextField>(_titleField()).controller!.text,
         'Meine Buchung',
       );
+
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('capture-category-row')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('capture-category-none')),
+      );
+      await _tap(tester, find.text(l10n.transactionTypeExpense));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('capture-category-row')),
+          matching: find.text('Lebensmittel'),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('transfer suggestion adopts source and target accounts', (
+    WidgetTester tester,
+  ) async {
+    await fx.addAccount(id: 'a1', name: 'Girokonto', sortOrder: 0);
+    await fx.addAccount(id: 'a2', name: 'Tagesgeld', sortOrder: 1);
+    await fx.addTransaction(
+      id: 't1',
+      type: TransactionType.transfer,
+      accountId: 'a1',
+      targetAccountId: 'a2',
+      title: 'Umbuchung Tagesgeld',
+      amountCents: 30000,
+      occurredAt: _pastOccurred(2),
+    );
+    await pumpRouterApp(tester, db, initialLocation: '/start');
+    final AppLocalizations l10n = await _l10n();
+    await _openCapture(tester, l10n);
+    await _enterText(tester, _amountField(), '30');
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('capture-next-button')),
+    );
+    await _enterText(tester, _titleField(), 'umb');
+    final Finder suggestion = find.byKey(
+      const ValueKey<String>('capture-suggestion-transfer-umbuchung tagesgeld'),
+    );
+    expect(suggestion, findsOneWidget);
+    await _tap(tester, suggestion);
+    expect(
+      tester
+          .widget<SegmentedButton<TransactionType>>(
+            find.byType(SegmentedButton<TransactionType>),
+          )
+          .selected,
+      <TransactionType>{TransactionType.transfer},
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('capture-source-row')),
+        matching: find.text('Girokonto'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('capture-target-row')),
+        matching: find.text('Tagesgeld'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.widget<TextField>(_amountField()).controller!.text, '30');
+    expect(
+      find.byKey(const ValueKey<String>('capture-category-row')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('date sheet keeps 48 dp day touch targets on narrow screens', (
+    WidgetTester tester,
+  ) async {
+    await fx.addAccount(id: 'a1', name: 'Girokonto');
+    await pumpRouterApp(
+      tester,
+      db,
+      initialLocation: '/start',
+      surfaceSize: const Size(360, 640),
+    );
+    final AppLocalizations l10n = await _l10n();
+    await _openCapture(tester, l10n);
+    await _tap(tester, find.byKey(const ValueKey<String>('capture-date-row')));
+    final String today = WallClock.formatDate(DateTime.now());
+    final Size size = tester.getSize(
+      find.byKey(ValueKey<String>('capture-date-$today')),
+    );
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets(
+    'opening capture does not discard an active accessible undo snackbar',
+    (WidgetTester tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await fx.addAccount(id: 'a1', name: 'Girokonto');
+      await pumpRouterApp(tester, db, initialLocation: '/start');
+      final AppLocalizations l10n = await _l10n();
+      await _openCapture(tester, l10n);
+      await _enterText(tester, _amountField(), '5');
+      await _enterText(tester, _titleField(), 'Test');
+      await _tap(tester, find.byKey(const ValueKey<String>('capture-save')));
+      expect(find.byType(SnackBar), findsOneWidget);
+
+      await _openCapture(tester, l10n);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey<String>('capture-save')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      await _tap(tester, find.byIcon(Icons.close));
+      expect(find.byType(SnackBar), findsOneWidget);
+      await _tap(tester, find.text(l10n.actionUndo));
+      expect((await DriftTransactionRepository(db).listPage()).items, isEmpty);
     },
   );
 

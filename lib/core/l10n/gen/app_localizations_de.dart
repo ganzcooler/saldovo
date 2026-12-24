@@ -652,7 +652,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get captureCategorySubtitle => 'für Ausgaben und Einnahmen';
 
   @override
-  String get capturePayeeLabel => 'Empfänger/Zahlungspartner';
+  String get capturePayeeLabel => 'Empfänger / Zahlungspartner';
 
   @override
   String get captureNoteLabel => 'Notiz';
@@ -664,7 +664,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get captureAccountRequired => 'Bitte ein Konto wählen.';
 
   @override
+  String get captureAccountArchived =>
+      'Das Konto ist archiviert. Bitte wähle ein aktives Konto.';
+
+  @override
   String get captureTargetRequired => 'Bitte ein Zielkonto wählen.';
+
+  @override
+  String get captureTargetArchived =>
+      'Das Zielkonto ist archiviert. Bitte wähle ein aktives Konto.';
 
   @override
   String get captureTargetSameAsSource =>
@@ -693,14 +701,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Für eine Umbuchung brauchst du ein zweites aktives Konto.';
 
   @override
-  String get captureTargetSheetNote =>
-      'Bei einer Umbuchung wird das Zielkonto erhöht; die Kategorie bleibt leer.';
-
-  @override
-  String get captureAccountSheetNote =>
-      'Archivierte Konten erscheinen hier nicht. Verbindlichkeiten können als Ziel einer Umbuchung gewählt werden.';
-
-  @override
   String get captureDateSheetTitle => 'Datum';
 
   @override
@@ -716,8 +716,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get captureNextMonth => 'Nächster Monat';
 
   @override
-  String get captureDateSheetNote =>
-      'Nur Datum in der UI; gespeichert wird der lokale Wanduhrzeitpunkt.';
+  String get weekdayMondayShort => 'Mo';
+
+  @override
+  String get weekdayTuesdayShort => 'Di';
+
+  @override
+  String get weekdayWednesdayShort => 'Mi';
+
+  @override
+  String get weekdayThursdayShort => 'Do';
+
+  @override
+  String get weekdayFridayShort => 'Fr';
+
+  @override
+  String get weekdaySaturdayShort => 'Sa';
+
+  @override
+  String get weekdaySundayShort => 'So';
 
   @override
   String get captureDuplicateTitle => 'Mögliche Doppelbuchung';
@@ -738,6 +755,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String captureSavedMessage(String type, String amount) {
     return '$type gespeichert · $amount';
+  }
+
+  @override
+  String captureSecondsRemaining(int seconds) {
+    return '$seconds s';
   }
 
   @override

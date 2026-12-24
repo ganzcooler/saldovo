@@ -490,7 +490,7 @@ WHERE position = 1
     return guardStorage(() async {
       final List<QueryRow> rows = await _db
           .customSelect(
-            'SELECT id, title FROM transactions '
+            'SELECT * FROM transactions '
             'WHERE deleted_at IS NULL AND type = ? AND amount_cents = ? '
             'AND occurred_at >= ? AND occurred_at <= ? '
             '${excludeId != null ? 'AND id <> ?' : ''}',
@@ -503,14 +503,18 @@ WHERE position = 1
             ],
           )
           .get();
-      final String normalized = normalizeCaptureMatchText(title);
-      for (final QueryRow row in rows) {
-        if (normalizeCaptureMatchText(row.read<String>('title')) ==
-            normalized) {
-          return true;
-        }
-      }
-      return false;
+      final Transaction candidate = Transaction(
+        id: excludeId ?? '',
+        type: type,
+        amountCents: amountCents,
+        occurredAt: occurredAt,
+        accountId: '',
+        title: title,
+      );
+      return isPotentialDuplicate(
+        candidate: candidate,
+        existing: rows.map(transactionFromQueryRow),
+      );
     });
   }
 }

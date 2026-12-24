@@ -62,9 +62,12 @@ class CaptureScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
+    final ScaffoldMessengerState? rootMessenger = ScaffoldMessenger.maybeOf(
+      context,
+    );
     final AsyncValue<CaptureData> data = ref.watch(captureDataProvider);
     final String? selectedFromSession = ref.watch(captureSelectionProvider);
-    return AppScreenScaffold(
+    final Widget scaffold = AppScreenScaffold(
       title: l10n.captureTitle,
       showBackButton: true,
       backLabel: l10n.actionClose,
@@ -76,6 +79,7 @@ class CaptureScreen extends ConsumerWidget {
               l10n,
               data.requireValue,
               selectedFromSession,
+              rootMessenger,
             )
           : data.hasError
           ? ScreenErrorState(
@@ -91,16 +95,11 @@ class CaptureScreen extends ConsumerWidget {
                 ref.invalidate(captureDataProvider);
               },
             )
-          : const DelayedSkeleton(
-              child: Column(
-                children: <Widget>[
-                  SizedBox(height: SaldovoSpacing.md),
-                  SkeletonRow(showTrailing: false),
-                  SkeletonRow(showTrailing: false),
-                ],
-              ),
-            ),
+          : const _CaptureSkeleton(),
     );
+    // Keep the root undo snackbar on the shell while the modal is open instead
+    // of rendering it over the capture footer.
+    return ScaffoldMessenger(child: scaffold);
   }
 
   Widget _buildData(
@@ -109,6 +108,7 @@ class CaptureScreen extends ConsumerWidget {
     AppLocalizations l10n,
     CaptureData data,
     String? selectedFromSession,
+    ScaffoldMessengerState? rootMessenger,
   ) {
     if (data.accounts.isEmpty) {
       return EmptyState.full(
@@ -123,6 +123,38 @@ class CaptureScreen extends ConsumerWidget {
       data: data,
       preferredAccountId: selectedFromSession ?? initialAccountId,
       clock: clock,
+      rootMessenger: rootMessenger,
+    );
+  }
+}
+
+class _CaptureSkeleton extends StatelessWidget {
+  const _CaptureSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DelayedSkeleton(
+      child: Padding(
+        padding: EdgeInsets.all(SaldovoSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SkeletonBox(width: 280, height: 36),
+            SizedBox(height: SaldovoSpacing.lg),
+            SkeletonBox(width: 120, height: 14),
+            SizedBox(height: SaldovoSpacing.xs),
+            SkeletonBox(height: 52),
+            SizedBox(height: SaldovoSpacing.lg),
+            SkeletonBox(width: 140, height: 14),
+            SizedBox(height: SaldovoSpacing.xs),
+            SkeletonBox(height: 52),
+            SizedBox(height: SaldovoSpacing.lg),
+            SkeletonRow(showLeading: false, showTrailing: false),
+            SkeletonRow(showLeading: false, showTrailing: false),
+            SkeletonRow(showLeading: false, showTrailing: false),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -134,11 +166,13 @@ class _CaptureForm extends ConsumerStatefulWidget {
     required this.data,
     required this.clock,
     this.preferredAccountId,
+    this.rootMessenger,
   });
 
   final CaptureData data;
   final String? preferredAccountId;
   final DateTime Function() clock;
+  final ScaffoldMessengerState? rootMessenger;
 
   @override
   ConsumerState<_CaptureForm> createState() => _CaptureFormState();
@@ -171,6 +205,8 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
   String? _inlineSnackMessage;
   String? _inlineSnackTransactionId;
   Timer? _inlineSnackTimer;
+  bool _inlineSnackIsRetry = false;
+  bool _inlineSnackPersistent = false;
 
   @override
   void initState() {
@@ -191,19 +227,8 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.maybeOf(context)?.removeCurrentSnackBar();
       _amountFocus.requestFocus();
     });
-  }
-
-  @override
-  void didUpdateWidget(covariant _CaptureForm oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_type == TransactionType.transfer &&
-        _titleAuto &&
-        oldWidget.data.accounts != widget.data.accounts) {
-      _titleController.text = _transferTitleFor(_accountId, _targetAccountId);
-    }
   }
 
   @override
@@ -311,10 +336,19 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     return _transferTargetFor(sourceId);
   }
 
-  String _transferTitleFor(String? sourceId, String? targetId) {
+  String _transferTitleFor(
+    String? sourceId,
+    String? targetId, {
+    String? targetNameOverride,
+  }) {
+    final AppLocalizations l10n = context.l10n;
     return captureTransferTitle(
-      sourceName: _accountById(sourceId)?.name,
-      targetName: _accountById(targetId)?.name,
+      prefix: l10n.transactionTypeTransfer,
+      source: _accountById(sourceId)?.name ?? l10n.captureAccountLabel,
+      target:
+          targetNameOverride ??
+          _accountById(targetId)?.name ??
+          l10n.captureTargetPlaceholder,
     );
   }
 
@@ -373,7 +407,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
           if (!_isActiveAccount(_accountId)) {
             _accountId = defaults.accountId;
           }
-          if (_categoryId != null && !_isActiveCategory(_categoryId)) {
+          if (_categoryId == null || !_isActiveCategory(_categoryId)) {
             _categoryId = defaults.categoryId;
           }
         }
@@ -413,12 +447,16 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     });
   }
 
+  Map<CaptureField, CaptureError> _withoutError(CaptureField field) {
+    return Map<CaptureField, CaptureError>.of(_errors)..remove(field);
+  }
+
   void _clearError(CaptureField field) {
     if (!_errors.containsKey(field)) {
       return;
     }
     setState(() {
-      _errors = Map<CaptureField, CaptureError>.of(_errors)..remove(field);
+      _errors = _withoutError(field);
     });
   }
 
@@ -472,13 +510,11 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     setState(() {
       if (target) {
         _targetAccountId = pickedId;
-        _errors = Map<CaptureField, CaptureError>.of(_errors)
-          ..remove(CaptureField.targetAccount);
+        _errors = _withoutError(CaptureField.targetAccount);
         _updateAutoTitle();
       } else {
         _accountId = pickedId;
-        _errors = Map<CaptureField, CaptureError>.of(_errors)
-          ..remove(CaptureField.account);
+        _errors = _withoutError(CaptureField.account);
         if (_type == TransactionType.transfer) {
           if (_targetAccountId == _accountId) {
             _targetAccountId = _transferTargetFor(_accountId);
@@ -499,12 +535,12 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     ref.invalidate(captureDataProvider);
     setState(() {
       _targetAccountId = created.id;
-      _errors = Map<CaptureField, CaptureError>.of(_errors)
-        ..remove(CaptureField.targetAccount);
+      _errors = _withoutError(CaptureField.targetAccount);
       if (_titleAuto) {
-        _titleController.text = captureTransferTitle(
-          sourceName: _accountById(_accountId)?.name,
-          targetName: created.name,
+        _titleController.text = _transferTitleFor(
+          _accountId,
+          created.id,
+          targetNameOverride: created.name,
         );
       }
     });
@@ -526,8 +562,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     }
     setState(() {
       _selectedDate = DateTime(parsed.year, parsed.month, parsed.day);
-      _errors = Map<CaptureField, CaptureError>.of(_errors)
-        ..remove(CaptureField.date);
+      _errors = _withoutError(CaptureField.date);
     });
   }
 
@@ -536,10 +571,17 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
       CaptureError.amountInvalid => l10n.captureAmountRequired,
       CaptureError.titleRequired => l10n.captureTitleRequired,
       CaptureError.accountRequired => l10n.captureAccountRequired,
+      CaptureError.accountArchived => l10n.captureAccountArchived,
       CaptureError.targetRequired => l10n.captureTargetRequired,
+      CaptureError.targetArchived => l10n.captureTargetArchived,
       CaptureError.targetSameAsSource => l10n.captureTargetSameAsSource,
       CaptureError.dateFuture => l10n.captureDateFuture,
     };
+  }
+
+  String? _errorText(CaptureField field, AppLocalizations l10n) {
+    final CaptureError? error = _errors[field];
+    return error == null ? null : _errorMessage(error, l10n);
   }
 
   Widget? _errorWidget(CaptureField field, AppLocalizations l10n) {
@@ -666,32 +708,35 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     if (!mounted) {
       return;
     }
-    final CaptureField? field = switch (failure.field) {
-      'accountArchived' => CaptureField.account,
-      'targetAccountArchived' => CaptureField.targetAccount,
-      'occurredAt' => CaptureField.date,
-      'title' => CaptureField.title,
+    final ({CaptureField field, CaptureError error})? mapped = switch (failure
+        .field) {
+      'accountArchived' => (
+        field: CaptureField.account,
+        error: CaptureError.accountArchived,
+      ),
+      'targetAccountArchived' => (
+        field: CaptureField.targetAccount,
+        error: CaptureError.targetArchived,
+      ),
+      'occurredAt' => (
+        field: CaptureField.date,
+        error: CaptureError.dateFuture,
+      ),
+      'title' => (field: CaptureField.title, error: CaptureError.titleRequired),
       _ => null,
     };
-    if (field == null) {
+    if (mapped == null) {
       setState(() {
         _saving = false;
         _saveError = failure;
       });
       return;
     }
-    final CaptureError error = switch (field) {
-      CaptureField.account => CaptureError.accountRequired,
-      CaptureField.targetAccount => CaptureError.targetRequired,
-      CaptureField.date => CaptureError.dateFuture,
-      CaptureField.title => CaptureError.titleRequired,
-      CaptureField.amount => CaptureError.amountInvalid,
-    };
     setState(() {
       _saving = false;
-      _errors = <CaptureField, CaptureError>{field: error};
+      _errors = <CaptureField, CaptureError>{mapped.field: mapped.error};
     });
-    _focusFirstError(<CaptureField, CaptureError>{field: error});
+    _focusFirstError(<CaptureField, CaptureError>{mapped.field: mapped.error});
   }
 
   Future<void> _commitSave(
@@ -730,24 +775,33 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
       context,
       listen: false,
     );
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final ScaffoldMessengerState nestedMessenger = ScaffoldMessenger.of(
+      context,
+    );
+    final ScaffoldMessengerState rootMessenger =
+        widget.rootMessenger ?? nestedMessenger;
+    final bool willPop = Navigator.of(context).canPop();
+    final ScaffoldMessengerState displayMessenger =
+        mode == _SaveMode.close && willPop ? rootMessenger : nestedMessenger;
     refreshCaptureLedger(container);
     final bool accessible = MediaQuery.of(context).accessibleNavigation;
     if (mode == _SaveMode.close) {
       final SnackBar snackbar = _buildUndoSnackbar(
         accessible: accessible,
-        messenger: messenger,
+        messenger: displayMessenger,
         container: container,
         repository: repository,
         transactionId: transaction.id,
         message: message,
         l10n: l10n,
+        clock: widget.clock,
       );
-      if (Navigator.of(context).canPop()) {
+      if (willPop) {
         Navigator.of(context).pop();
       }
-      messenger.removeCurrentSnackBar();
-      messenger.showSnackBar(snackbar);
+      rootMessenger.removeCurrentSnackBar();
+      nestedMessenger.removeCurrentSnackBar();
+      displayMessenger.showSnackBar(snackbar);
       return;
     }
 
@@ -760,8 +814,9 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
       _titleAuto = false;
       _payeeController.clear();
       _noteController.clear();
-      _moreOpen = false;
     });
+    rootMessenger.removeCurrentSnackBar();
+    nestedMessenger.removeCurrentSnackBar();
     _showInlineSnack(
       message: message,
       transactionId: transaction.id,
@@ -780,6 +835,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     String? transactionId,
     required Duration duration,
     bool persist = false,
+    bool retry = false,
   }) {
     _inlineSnackTimer?.cancel();
     _inlineSnackTimer = null;
@@ -789,6 +845,8 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     setState(() {
       _inlineSnackMessage = message;
       _inlineSnackTransactionId = transactionId;
+      _inlineSnackIsRetry = retry;
+      _inlineSnackPersistent = persist;
     });
     if (!persist) {
       _inlineSnackTimer = Timer(duration, () {
@@ -798,6 +856,8 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
         setState(() {
           _inlineSnackMessage = null;
           _inlineSnackTransactionId = null;
+          _inlineSnackIsRetry = false;
+          _inlineSnackPersistent = false;
         });
       });
     }
@@ -819,7 +879,10 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     } on Object {
       _showInlineSnack(
         message: l10n.captureUndoFailed,
+        transactionId: transactionId,
         duration: const Duration(seconds: 5),
+        persist: true,
+        retry: true,
       );
     }
   }
@@ -832,9 +895,20 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     required String transactionId,
     required String message,
     required AppLocalizations l10n,
+    required DateTime Function() clock,
   }) {
     return SnackBar(
-      content: Text(message),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(message),
+          if (!accessible) ...<Widget>[
+            const SizedBox(height: SaldovoSpacing.xxs),
+            const _UndoCountdown(key: ValueKey<String>('capture-countdown')),
+          ],
+        ],
+      ),
       duration: const Duration(seconds: 5),
       persist: accessible,
       action: SnackBarAction(
@@ -848,7 +922,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
               transactionId: transactionId,
               messenger: messenger,
               l10n: l10n,
-              clock: widget.clock,
+              clock: clock,
             ),
           );
         },
@@ -874,6 +948,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
         SnackBar(
           content: Text(l10n.captureUndoFailed),
           duration: const Duration(seconds: 5),
+          persist: true,
           action: SnackBarAction(
             label: l10n.actionRetry,
             onPressed: () {
@@ -966,15 +1041,24 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
                       segments: <ButtonSegment<TransactionType>>[
                         ButtonSegment<TransactionType>(
                           value: TransactionType.expense,
-                          label: Text(l10n.transactionTypeExpense),
+                          label: _TypeTabLabel(
+                            text: l10n.transactionTypeExpense,
+                            selected: _type == TransactionType.expense,
+                          ),
                         ),
                         ButtonSegment<TransactionType>(
                           value: TransactionType.income,
-                          label: Text(l10n.transactionTypeIncome),
+                          label: _TypeTabLabel(
+                            text: l10n.transactionTypeIncome,
+                            selected: _type == TransactionType.income,
+                          ),
                         ),
                         ButtonSegment<TransactionType>(
                           value: TransactionType.transfer,
-                          label: Text(l10n.transactionTypeTransfer),
+                          label: _TypeTabLabel(
+                            text: l10n.transactionTypeTransfer,
+                            selected: _type == TransactionType.transfer,
+                          ),
                         ),
                       ],
                       selected: <TransactionType>{_type},
@@ -1002,7 +1086,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
                   ),
                   decoration: InputDecoration(
                     labelText: l10n.captureAmountLabel,
-                    prefixText: '€ ',
+                    prefixText: '${AppFormats.euroSymbol} ',
                     error: _errorWidget(CaptureField.amount, l10n),
                     helper: _errors.containsKey(CaptureField.amount)
                         ? null
@@ -1045,8 +1129,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
                     setState(() {
                       _titleAuto = false;
                       if (_errors.containsKey(CaptureField.title)) {
-                        _errors = Map<CaptureField, CaptureError>.of(_errors)
-                          ..remove(CaptureField.title);
+                        _errors = _withoutError(CaptureField.title);
                       }
                     });
                   },
@@ -1098,6 +1181,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
                             l10n.captureAccountRequired,
                         invalid: _errors.containsKey(CaptureField.account),
                         errorMessage: _errorWidget(CaptureField.account, l10n),
+                        errorText: _errorText(CaptureField.account, l10n),
                         onTap: () => unawaited(_pickAccount(target: false)),
                       ),
                       _SummaryRow(
@@ -1115,6 +1199,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
                           CaptureField.targetAccount,
                           l10n,
                         ),
+                        errorText: _errorText(CaptureField.targetAccount, l10n),
                         onTap: () => unawaited(_pickAccount(target: true)),
                       ),
                     ] else ...<Widget>[
@@ -1155,6 +1240,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
                             l10n.captureAccountRequired,
                         invalid: _errors.containsKey(CaptureField.account),
                         errorMessage: _errorWidget(CaptureField.account, l10n),
+                        errorText: _errorText(CaptureField.account, l10n),
                         onTap: () => unawaited(_pickAccount(target: false)),
                       ),
                     ],
@@ -1165,6 +1251,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
                       value: AppFormats.date(_selectedDate),
                       invalid: _errors.containsKey(CaptureField.date),
                       errorMessage: _errorWidget(CaptureField.date, l10n),
+                      errorText: _errorText(CaptureField.date, l10n),
                       onTap: () => unawaited(_pickDate()),
                     ),
                     _SummaryRow(
@@ -1219,9 +1306,13 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
             child: _InlineUndoSnackbar(
               key: const ValueKey<String>('capture-inline-snackbar'),
               message: _inlineSnackMessage!,
-              actionLabel: _inlineSnackTransactionId != null
-                  ? l10n.actionUndo
-                  : null,
+              actionLabel: _inlineSnackTransactionId == null
+                  ? null
+                  : (_inlineSnackIsRetry ? l10n.actionRetry : l10n.actionUndo),
+              showCountdown:
+                  _inlineSnackTransactionId != null &&
+                  !_inlineSnackPersistent &&
+                  !MediaQuery.of(context).accessibleNavigation,
               onAction: _inlineSnackTransactionId == null
                   ? null
                   : () {
@@ -1331,6 +1422,69 @@ class _CaptureInlineError extends StatelessWidget {
   }
 }
 
+class _TypeTabLabel extends StatelessWidget {
+  const _TypeTabLabel({required this.text, required this.selected});
+
+  final String text;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: selected
+          ? const TextStyle(decoration: TextDecoration.underline)
+          : null,
+    );
+  }
+}
+
+class _UndoCountdown extends StatefulWidget {
+  const _UndoCountdown({super.key});
+
+  @override
+  State<_UndoCountdown> createState() => _UndoCountdownState();
+}
+
+class _UndoCountdownState extends State<_UndoCountdown> {
+  int _remaining = 5;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_remaining <= 1) {
+        timer.cancel();
+        setState(() => _remaining = 0);
+        return;
+      }
+      setState(() => _remaining -= 1);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle base = DefaultTextStyle.of(context).style;
+    return ExcludeSemantics(
+      child: Text(
+        context.l10n.captureSecondsRemaining(_remaining),
+        style: base.copyWith(fontSize: 11),
+      ),
+    );
+  }
+}
+
 class _SuggestionTile extends StatelessWidget {
   const _SuggestionTile({
     super.key,
@@ -1353,8 +1507,18 @@ class _SuggestionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final SaldovoColors colors = context.saldovoColors;
     final bool switchesType = suggestion.type != currentType;
+    final String countLabel = l10n.captureSuggestionCount(suggestion.count);
+    final String? switchLabel = switchesType
+        ? l10n.captureSuggestionSwitch(typeLabel(suggestion.type, l10n))
+        : null;
+    final String semanticsLabel = <String>[
+      suggestion.title,
+      meta,
+      ?switchLabel,
+      countLabel,
+    ].join(', ');
     return AppTappable(
-      semanticsLabel: '${suggestion.title}, $meta',
+      semanticsLabel: semanticsLabel,
       excludeSemantics: true,
       borderRadius: BorderRadius.circular(SaldovoRadii.field),
       onTap: onTap,
@@ -1402,9 +1566,7 @@ class _SuggestionTile extends StatelessWidget {
                           vertical: 2,
                         ),
                         child: Text(
-                          l10n.captureSuggestionSwitch(
-                            typeLabel(suggestion.type, l10n),
-                          ),
+                          switchLabel!,
                           style: SaldovoTypography.label.copyWith(
                             color: colors.accentText,
                           ),
@@ -1417,7 +1579,7 @@ class _SuggestionTile extends StatelessWidget {
             ),
             const SizedBox(width: SaldovoSpacing.xs),
             Text(
-              l10n.captureSuggestionCount(suggestion.count),
+              countLabel,
               style: SaldovoTypography.label.copyWith(color: colors.muted),
             ),
           ],
@@ -1455,11 +1617,13 @@ class _InlineUndoSnackbar extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.showCountdown = false,
   });
 
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool showCountdown;
 
   @override
   Widget build(BuildContext context) {
@@ -1472,33 +1636,41 @@ class _InlineUndoSnackbar extends StatelessWidget {
           color: colors.snackBg,
           borderRadius: BorderRadius.circular(SaldovoRadii.field),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            SaldovoSpacing.sm,
-            SaldovoSpacing.xs,
-            SaldovoSpacing.xs,
-            SaldovoSpacing.xs,
-          ),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  message,
-                  style: SaldovoTypography.snackbar.copyWith(
-                    color: colors.snackInk,
+        child: DefaultTextStyle(
+          style: SaldovoTypography.snackbar.copyWith(color: colors.snackInk),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SaldovoSpacing.sm,
+              SaldovoSpacing.xs,
+              SaldovoSpacing.xs,
+              SaldovoSpacing.xs,
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(message),
+                      if (showCountdown) ...<Widget>[
+                        const SizedBox(height: SaldovoSpacing.xxs),
+                        const _UndoCountdown(),
+                      ],
+                    ],
                   ),
                 ),
-              ),
-              if (actionLabel != null && onAction != null)
-                TextButton(
-                  key: const ValueKey<String>('capture-inline-undo'),
-                  onPressed: onAction,
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.snackAction,
+                if (actionLabel != null && onAction != null)
+                  TextButton(
+                    key: const ValueKey<String>('capture-inline-undo'),
+                    onPressed: onAction,
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.snackAction,
+                    ),
+                    child: Text(actionLabel!),
                   ),
-                  child: Text(actionLabel!),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1518,6 +1690,7 @@ class _SummaryRow extends StatelessWidget {
     this.placeholder = false,
     this.invalid = false,
     this.errorMessage,
+    this.errorText,
   }) : rowKey = key;
 
   final Key? rowKey;
@@ -1530,6 +1703,7 @@ class _SummaryRow extends StatelessWidget {
   final bool placeholder;
   final bool invalid;
   final Widget? errorMessage;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -1586,7 +1760,9 @@ class _SummaryRow extends StatelessWidget {
           AppTappable(
             key: rowKey,
             focusNode: focusNode,
-            semanticsLabel: '$label, $value',
+            semanticsLabel: errorText == null
+                ? '$label, $value'
+                : '$label, $value, $errorText',
             excludeSemantics: true,
             borderRadius: BorderRadius.zero,
             onTap: onTap,

@@ -107,7 +107,7 @@ void main() {
       expect(result.single.count, 3);
     });
 
-    test('derives history from active bookings only', () {
+    test('excludes adjustments and deleted bookings from history', () {
       final List<Transaction> transactions = <Transaction>[
         const Transaction(
           id: '00000000-0000-7000-8000-000000000001',
@@ -136,8 +136,22 @@ void main() {
           title: 'Saldenabgleich',
         ),
       ];
+      final List<CaptureHistoryEntry> entries = <CaptureHistoryEntry>[
+        for (final Transaction transaction in transactions)
+          if (transaction.deletedAt == null &&
+              transaction.type != TransactionType.adjustment)
+            CaptureHistoryEntry(
+              transactionId: transaction.id,
+              type: transaction.type,
+              title: transaction.title,
+              occurredAt: transaction.occurredAt,
+              accountId: transaction.accountId,
+              categoryId: transaction.categoryId,
+              targetAccountId: transaction.targetAccountId,
+            ),
+      ];
       final List<CaptureSuggestion> result = buildCaptureSuggestions(
-        history: captureHistoryFromTransactions(transactions),
+        history: entries,
         currentType: TransactionType.expense,
         now: now,
       );

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 /// Locale-aware formatting for German UI (de_DE).
 abstract final class AppFormats {
   static const String locale = 'de_DE';
+  static const String euroSymbol = '€';
 
   static bool _initialized = false;
 

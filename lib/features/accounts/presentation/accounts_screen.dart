@@ -18,6 +18,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/screen_error_state.dart';
 import '../../../core/widgets/section_heading.dart';
+import '../../../core/domain/name_key.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/widgets/app_modal.dart';
 import '../../../core/router/router.dart';
@@ -25,15 +26,6 @@ import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
 import 'account_presentation.dart';
 import 'account_queries.dart';
-
-String _germanSortKey(String value) {
-  return value
-      .toLowerCase()
-      .replaceAll('ä', 'a')
-      .replaceAll('ö', 'o')
-      .replaceAll('ü', 'u')
-      .replaceAll('ß', 'ss');
-}
 
 DateTime _systemNow() => DateTime.now();
 
@@ -287,11 +279,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         accounts
             .where((Account account) => account.archivedAt != null)
             .toList(growable: false)
-          ..sort((Account a, Account b) {
-            final int byKey = _germanSortKey(a.name)
-                .compareTo(_germanSortKey(b.name));
-            return byKey != 0 ? byKey : a.name.compareTo(b.name);
-          });
+          ..sort((Account a, Account b) => compareGermanNames(a.name, b.name));
     if (accounts.isEmpty) {
       return EmptyState.full(
         icon: Icons.account_balance_outlined,

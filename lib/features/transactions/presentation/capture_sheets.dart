@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/domain/name_key.dart';
 import '../../../core/l10n/app_formats.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
@@ -30,20 +31,6 @@ class AccountSheetResult {
   final bool createNew;
 }
 
-String _germanSortKey(String value) {
-  return value
-      .toLowerCase()
-      .replaceAll('ä', 'a')
-      .replaceAll('ö', 'o')
-      .replaceAll('ü', 'u')
-      .replaceAll('ß', 'ss');
-}
-
-int _compareCategories(Category a, Category b) {
-  final int byKey = _germanSortKey(a.name).compareTo(_germanSortKey(b.name));
-  return byKey != 0 ? byKey : a.name.compareTo(b.name);
-}
-
 Future<CategorySelection?> showCaptureCategorySheet({
   required BuildContext context,
   required List<Category> categories,
@@ -51,7 +38,7 @@ Future<CategorySelection?> showCaptureCategorySheet({
   FocusNode? returnFocusTo,
 }) {
   final List<Category> sorted = List<Category>.of(categories)
-    ..sort(_compareCategories);
+    ..sort((Category a, Category b) => compareGermanNames(a.name, b.name));
   return showAppSheet<CategorySelection>(
     context: context,
     title: context.l10n.captureCategorySheetTitle,
@@ -147,13 +134,6 @@ Future<AccountSheetResult?> showCaptureAccountSheet({
                 Navigator.of(context)
                     .pop(AccountSheetResult.picked(account.id)),
           ),
-        const SizedBox(height: SaldovoSpacing.sm),
-        Text(
-          target ? l10n.captureTargetSheetNote : l10n.captureAccountSheetNote,
-          style: SaldovoTypography.rowDetail.copyWith(
-            color: context.saldovoColors.muted,
-          ),
-        ),
       ],
     ),
   );
@@ -271,16 +251,6 @@ class _CaptureDateSheet extends StatefulWidget {
 }
 
 class _CaptureDateSheetState extends State<_CaptureDateSheet> {
-  static const List<String> _weekdays = <String>[
-    'Mo',
-    'Di',
-    'Mi',
-    'Do',
-    'Fr',
-    'Sa',
-    'So',
-  ];
-
   late int _year;
   late int _month;
 
@@ -339,6 +309,15 @@ class _CaptureDateSheetState extends State<_CaptureDateSheet> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
+    final List<String> weekdays = <String>[
+      l10n.weekdayMondayShort,
+      l10n.weekdayTuesdayShort,
+      l10n.weekdayWednesdayShort,
+      l10n.weekdayThursdayShort,
+      l10n.weekdayFridayShort,
+      l10n.weekdaySaturdayShort,
+      l10n.weekdaySundayShort,
+    ];
     final int daysInMonth = DateTime(_year, _month + 1, 0).day;
     final int leading = DateTime(_year, _month, 1).weekday - 1;
     final List<String?> cells = <String?>[
@@ -433,7 +412,7 @@ class _CaptureDateSheetState extends State<_CaptureDateSheet> {
         const SizedBox(height: SaldovoSpacing.xs),
         Row(
           children: <Widget>[
-            for (final String weekday in _weekdays)
+            for (final String weekday in weekdays)
               Expanded(
                 child: Semantics(
                   header: true,
@@ -449,59 +428,72 @@ class _CaptureDateSheetState extends State<_CaptureDateSheet> {
           ],
         ),
         const SizedBox(height: SaldovoSpacing.xxs),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: cells.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 7,
-            mainAxisExtent: SaldovoSizes.minTouchTarget,
-          ),
-          itemBuilder: (BuildContext context, int index) {
-            final String? iso = cells[index];
-            if (iso == null) {
-              return const SizedBox.shrink();
-            }
-            final int day = int.parse(iso.substring(8, 10));
-            final bool future = iso.compareTo(_todayString) > 0;
-            final bool selected = iso == widget.selectedDate;
-            final bool today = iso == _todayString;
-            final Color foreground = selected
-                ? colors.onPrimary
-                : (future ? colors.faint : colors.ink);
-            return AppTappable(
-              key: ValueKey<String>('capture-date-$iso'),
-              semanticsLabel: AppFormats.date(DateTime.parse(iso)),
-              selected: selected,
-              excludeSemantics: true,
-              borderRadius: BorderRadius.circular(SaldovoRadii.pill),
-              onTap: future ? null : () => Navigator.of(context).pop(iso),
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected ? colors.primary : Colors.transparent,
-                  shape: BoxShape.circle,
-                  border: today && !selected
-                      ? Border.all(color: colors.primary)
-                      : null,
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            const double minWidth = SaldovoSizes.minTouchTarget * 7;
+            final double gridWidth = constraints.maxWidth < minWidth
+                ? minWidth
+                : constraints.maxWidth;
+            final Widget grid = SizedBox(
+              width: gridWidth,
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: cells.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisExtent: SaldovoSizes.minTouchTarget,
                 ),
-                child: Text(
-                  '$day',
-                  style: SaldovoTypography.body.copyWith(
-                    color: foreground,
-                    fontWeight: selected || today
-                        ? FontWeight.w600
-                        : FontWeight.w400,
-                  ),
-                ),
+                itemBuilder: (BuildContext context, int index) {
+                  final String? iso = cells[index];
+                  if (iso == null) {
+                    return const SizedBox.shrink();
+                  }
+                  final int day = int.parse(iso.substring(8, 10));
+                  final bool future = iso.compareTo(_todayString) > 0;
+                  final bool selected = iso == widget.selectedDate;
+                  final bool today = iso == _todayString;
+                  final Color foreground = selected
+                      ? colors.onPrimary
+                      : (future ? colors.muted : colors.ink);
+                  return AppTappable(
+                    key: ValueKey<String>('capture-date-$iso'),
+                    semanticsLabel: AppFormats.date(DateTime.parse(iso)),
+                    selected: selected,
+                    excludeSemantics: true,
+                    borderRadius: BorderRadius.circular(SaldovoRadii.pill),
+                    onTap: future ? null : () => Navigator.of(context).pop(iso),
+                    child: Container(
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selected ? colors.primary : Colors.transparent,
+                        shape: BoxShape.circle,
+                        border: today && !selected
+                            ? Border.all(color: colors.primary)
+                            : null,
+                      ),
+                      child: Text(
+                        '$day',
+                        style: SaldovoTypography.body.copyWith(
+                          color: foreground,
+                          fontWeight: selected || today
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             );
+            if (gridWidth <= constraints.maxWidth) {
+              return grid;
+            }
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: grid,
+            );
           },
-        ),
-        const SizedBox(height: SaldovoSpacing.sm),
-        Text(
-          l10n.captureDateSheetNote,
-          style: SaldovoTypography.rowDetail.copyWith(color: colors.muted),
         ),
       ],
     );

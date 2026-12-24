@@ -1300,7 +1300,7 @@ abstract class AppLocalizations {
   /// No description provided for @capturePayeeLabel.
   ///
   /// In de, this message translates to:
-  /// **'Empfänger/Zahlungspartner'**
+  /// **'Empfänger / Zahlungspartner'**
   String get capturePayeeLabel;
 
   /// No description provided for @captureNoteLabel.
@@ -1321,11 +1321,23 @@ abstract class AppLocalizations {
   /// **'Bitte ein Konto wählen.'**
   String get captureAccountRequired;
 
+  /// No description provided for @captureAccountArchived.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Konto ist archiviert. Bitte wähle ein aktives Konto.'**
+  String get captureAccountArchived;
+
   /// No description provided for @captureTargetRequired.
   ///
   /// In de, this message translates to:
   /// **'Bitte ein Zielkonto wählen.'**
   String get captureTargetRequired;
+
+  /// No description provided for @captureTargetArchived.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Zielkonto ist archiviert. Bitte wähle ein aktives Konto.'**
+  String get captureTargetArchived;
 
   /// No description provided for @captureTargetSameAsSource.
   ///
@@ -1375,18 +1387,6 @@ abstract class AppLocalizations {
   /// **'Für eine Umbuchung brauchst du ein zweites aktives Konto.'**
   String get captureOnlyOneAccountHint;
 
-  /// No description provided for @captureTargetSheetNote.
-  ///
-  /// In de, this message translates to:
-  /// **'Bei einer Umbuchung wird das Zielkonto erhöht; die Kategorie bleibt leer.'**
-  String get captureTargetSheetNote;
-
-  /// No description provided for @captureAccountSheetNote.
-  ///
-  /// In de, this message translates to:
-  /// **'Archivierte Konten erscheinen hier nicht. Verbindlichkeiten können als Ziel einer Umbuchung gewählt werden.'**
-  String get captureAccountSheetNote;
-
   /// No description provided for @captureDateSheetTitle.
   ///
   /// In de, this message translates to:
@@ -1417,11 +1417,47 @@ abstract class AppLocalizations {
   /// **'Nächster Monat'**
   String get captureNextMonth;
 
-  /// No description provided for @captureDateSheetNote.
+  /// No description provided for @weekdayMondayShort.
   ///
   /// In de, this message translates to:
-  /// **'Nur Datum in der UI; gespeichert wird der lokale Wanduhrzeitpunkt.'**
-  String get captureDateSheetNote;
+  /// **'Mo'**
+  String get weekdayMondayShort;
+
+  /// No description provided for @weekdayTuesdayShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Di'**
+  String get weekdayTuesdayShort;
+
+  /// No description provided for @weekdayWednesdayShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Mi'**
+  String get weekdayWednesdayShort;
+
+  /// No description provided for @weekdayThursdayShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Do'**
+  String get weekdayThursdayShort;
+
+  /// No description provided for @weekdayFridayShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Fr'**
+  String get weekdayFridayShort;
+
+  /// No description provided for @weekdaySaturdayShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Sa'**
+  String get weekdaySaturdayShort;
+
+  /// No description provided for @weekdaySundayShort.
+  ///
+  /// In de, this message translates to:
+  /// **'So'**
+  String get weekdaySundayShort;
 
   /// No description provided for @captureDuplicateTitle.
   ///
@@ -1458,6 +1494,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'{type} gespeichert · {amount}'**
   String captureSavedMessage(String type, String amount);
+
+  /// No description provided for @captureSecondsRemaining.
+  ///
+  /// In de, this message translates to:
+  /// **'{seconds} s'**
+  String captureSecondsRemaining(int seconds);
 
   /// No description provided for @actionUndo.
   ///

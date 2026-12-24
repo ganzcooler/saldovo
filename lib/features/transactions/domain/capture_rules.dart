@@ -12,7 +12,9 @@ enum CaptureError {
   amountInvalid,
   titleRequired,
   accountRequired,
+  accountArchived,
   targetRequired,
+  targetArchived,
   targetSameAsSource,
   dateFuture,
 }
@@ -86,15 +88,14 @@ String captureOccurredAt({
   return '${date}T00:00';
 }
 
-/// Automatic transfer title: `Umbuchung {Quelle} → {Ziel}`.
-String captureTransferTitle({String? sourceName, String? targetName}) {
-  final String source = sourceName != null && sourceName.trim().isNotEmpty
-      ? sourceName.trim()
-      : 'Konto';
-  final String target = targetName != null && targetName.trim().isNotEmpty
-      ? targetName.trim()
-      : 'Zielkonto';
-  return 'Umbuchung $source → $target';
+/// Composes the automatic transfer title from a localized [prefix] and the
+/// resolved [source] and [target] account labels.
+String captureTransferTitle({
+  required String prefix,
+  required String source,
+  required String target,
+}) {
+  return '$prefix $source → $target';
 }
 
 /// Whether [existing] contains an active booking matching the duplicate

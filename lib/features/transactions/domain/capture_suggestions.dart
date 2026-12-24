@@ -66,38 +66,17 @@ class CaptureDefaults {
   final String? targetAccountId;
 }
 
-/// Converts bookings to raw history entries, excluding deleted bookings and
-/// adjustments.
-List<CaptureHistoryEntry> captureHistoryFromTransactions(
-  Iterable<Transaction> transactions,
-) {
-  final List<CaptureHistoryEntry> entries = <CaptureHistoryEntry>[];
-  for (final Transaction transaction in transactions) {
-    if (transaction.deletedAt != null ||
-        transaction.type == TransactionType.adjustment) {
-      continue;
-    }
-    entries.add(
-      CaptureHistoryEntry(
-        transactionId: transaction.id,
-        type: transaction.type,
-        title: transaction.title,
-        occurredAt: transaction.occurredAt,
-        accountId: transaction.accountId,
-        categoryId: transaction.categoryId,
-        targetAccountId: transaction.targetAccountId,
-      ),
-    );
-  }
-  return entries;
-}
-
-bool _isNewer(CaptureHistoryEntry a, CaptureHistoryEntry b) {
-  final int byTime = a.occurredAt.compareTo(b.occurredAt);
+bool _isNewer({
+  required String occurredAtA,
+  required String idA,
+  required String occurredAtB,
+  required String idB,
+}) {
+  final int byTime = occurredAtA.compareTo(occurredAtB);
   if (byTime != 0) {
     return byTime > 0;
   }
-  return a.transactionId.compareTo(b.transactionId) > 0;
+  return idA.compareTo(idB) > 0;
 }
 
 List<CaptureSuggestion> _aggregate(Iterable<CaptureHistoryEntry> history) {
@@ -123,10 +102,12 @@ List<CaptureSuggestion> _aggregate(Iterable<CaptureHistoryEntry> history) {
       );
       continue;
     }
-    final bool newer =
-        entry.occurredAt.compareTo(existing.occurredAt) > 0 ||
-        (entry.occurredAt == existing.occurredAt &&
-            entry.transactionId.compareTo(existing.transactionId) > 0);
+    final bool newer = _isNewer(
+      occurredAtA: entry.occurredAt,
+      idA: entry.transactionId,
+      occurredAtB: existing.occurredAt,
+      idB: existing.transactionId,
+    );
     grouped[key] = CaptureSuggestion(
       transactionId: newer ? entry.transactionId : existing.transactionId,
       type: entry.type,
@@ -339,7 +320,19 @@ CaptureDefaults resolveCaptureDefaults({
           )
           .toList()
         ..sort((CaptureHistoryEntry a, CaptureHistoryEntry b) {
-          return _isNewer(a, b) ? -1 : (_isNewer(b, a) ? 1 : 0);
+          final bool aNewer = _isNewer(
+            occurredAtA: a.occurredAt,
+            idA: a.transactionId,
+            occurredAtB: b.occurredAt,
+            idB: b.transactionId,
+          );
+          final bool bNewer = _isNewer(
+            occurredAtA: b.occurredAt,
+            idA: b.transactionId,
+            occurredAtB: a.occurredAt,
+            idB: a.transactionId,
+          );
+          return aNewer ? -1 : (bNewer ? 1 : 0);
         });
 
   String? accountId;
