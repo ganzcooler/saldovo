@@ -5,6 +5,7 @@
   "actionClose": "Schließen",
   "actionCancel": "Abbrechen",
   "actionEdit": "Bearbeiten",
+  "actionDelete": "Löschen",
   "actionArchive": "Archivieren",
   "actionRestore": "Wiederherstellen",
   "actionMoreActions": "Weitere Aktionen",
@@ -187,6 +188,41 @@
   "startLoadError": "Daten konnten nicht geladen werden.",
   "transactionsEmptyTitle": "Noch keine Buchungen",
   "transactionsEmptyDescription": "Sobald du eine Buchung erfasst, erscheint sie hier.",
+  "transactionsCreateFirst": "Erste Buchung erfassen",
+  "transactionsLoadError": "Buchungen konnten nicht geladen werden.",
+  "transactionsLoadMore": "Weitere 50 laden",
+  "transactionsLoadMoreError": "Weitere Buchungen konnten nicht geladen werden.",
+  "transactionsLoadedMoreAvailable": "{count} geladen · Seite {page} · noch mehr verfügbar",
+  "@transactionsLoadedMoreAvailable": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "page": { "type": "int" }
+    }
+  },
+  "transactionsAllLoaded": "Alle {count} Buchungen geladen",
+  "@transactionsAllLoaded": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "transactionsRunningMonthBadge": "laufend",
+  "transactionsBalance": "Kontostand",
+  "transactionsBalanceSource": "Quelle",
+  "transactionsBalanceTarget": "Ziel",
+  "transactionsSavedMessage": "Buchung gespeichert",
+  "transactionsDeletedMessage": "Buchung gelöscht",
+  "transactionsRestoredMessage": "Buchung wiederhergestellt",
+  "transactionsBalanceLoadError": "Kontostand konnte nicht geladen werden.",
+  "transactionsDetailTitle": "Buchungsdetail",
+  "transactionsDetailSourceAccount": "Quellkonto",
+  "transactionsDetailTargetAccount": "Zielkonto",
+  "transactionsDetailPayee": "Empfänger",
+  "transactionsBalanceAfter": "Kontostand danach",
+  "transactionsBalanceSourceAfter": "Kontostand Quellkonto",
+  "transactionsBalanceTargetAfter": "Kontostand Zielkonto",
+  "transactionsAdjustmentNote": "Saldenkorrektur: zählt nicht zu Cashflow, Ausgaben, Budgets oder Prognose. Betrag, Datum und Notiz sind editierbar; Löschen ist nicht möglich.",
+  "transactionsAdjustmentLockedNote": "Konto ist archiviert – Saldenkorrekturen sind erst nach Wiederherstellen wieder editierbar.",
+  "transactionsArchivedNote": "Archiviert: Die Buchung bleibt in der Historie sichtbar und kann normal bearbeitet oder gelöscht werden.",
   "reportsEmptyTitle": "Auswertungen",
   "reportsEmptyDescription": "Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.",
 

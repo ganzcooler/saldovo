@@ -121,6 +121,12 @@ abstract class AppLocalizations {
   /// **'Bearbeiten'**
   String get actionEdit;
 
+  /// No description provided for @actionDelete.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen'**
+  String get actionDelete;
+
   /// No description provided for @actionArchive.
   ///
   /// In de, this message translates to:
@@ -1086,6 +1092,150 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Sobald du eine Buchung erfasst, erscheint sie hier.'**
   String get transactionsEmptyDescription;
+
+  /// No description provided for @transactionsCreateFirst.
+  ///
+  /// In de, this message translates to:
+  /// **'Erste Buchung erfassen'**
+  String get transactionsCreateFirst;
+
+  /// No description provided for @transactionsLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen konnten nicht geladen werden.'**
+  String get transactionsLoadError;
+
+  /// No description provided for @transactionsLoadMore.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere 50 laden'**
+  String get transactionsLoadMore;
+
+  /// No description provided for @transactionsLoadMoreError.
+  ///
+  /// In de, this message translates to:
+  /// **'Weitere Buchungen konnten nicht geladen werden.'**
+  String get transactionsLoadMoreError;
+
+  /// No description provided for @transactionsLoadedMoreAvailable.
+  ///
+  /// In de, this message translates to:
+  /// **'{count} geladen · Seite {page} · noch mehr verfügbar'**
+  String transactionsLoadedMoreAvailable(int count, int page);
+
+  /// No description provided for @transactionsAllLoaded.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle {count} Buchungen geladen'**
+  String transactionsAllLoaded(int count);
+
+  /// No description provided for @transactionsRunningMonthBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'laufend'**
+  String get transactionsRunningMonthBadge;
+
+  /// No description provided for @transactionsBalance.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontostand'**
+  String get transactionsBalance;
+
+  /// No description provided for @transactionsBalanceSource.
+  ///
+  /// In de, this message translates to:
+  /// **'Quelle'**
+  String get transactionsBalanceSource;
+
+  /// No description provided for @transactionsBalanceTarget.
+  ///
+  /// In de, this message translates to:
+  /// **'Ziel'**
+  String get transactionsBalanceTarget;
+
+  /// No description provided for @transactionsSavedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchung gespeichert'**
+  String get transactionsSavedMessage;
+
+  /// No description provided for @transactionsDeletedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchung gelöscht'**
+  String get transactionsDeletedMessage;
+
+  /// No description provided for @transactionsRestoredMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchung wiederhergestellt'**
+  String get transactionsRestoredMessage;
+
+  /// No description provided for @transactionsBalanceLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontostand konnte nicht geladen werden.'**
+  String get transactionsBalanceLoadError;
+
+  /// No description provided for @transactionsDetailTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungsdetail'**
+  String get transactionsDetailTitle;
+
+  /// No description provided for @transactionsDetailSourceAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Quellkonto'**
+  String get transactionsDetailSourceAccount;
+
+  /// No description provided for @transactionsDetailTargetAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Zielkonto'**
+  String get transactionsDetailTargetAccount;
+
+  /// No description provided for @transactionsDetailPayee.
+  ///
+  /// In de, this message translates to:
+  /// **'Empfänger'**
+  String get transactionsDetailPayee;
+
+  /// No description provided for @transactionsBalanceAfter.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontostand danach'**
+  String get transactionsBalanceAfter;
+
+  /// No description provided for @transactionsBalanceSourceAfter.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontostand Quellkonto'**
+  String get transactionsBalanceSourceAfter;
+
+  /// No description provided for @transactionsBalanceTargetAfter.
+  ///
+  /// In de, this message translates to:
+  /// **'Kontostand Zielkonto'**
+  String get transactionsBalanceTargetAfter;
+
+  /// No description provided for @transactionsAdjustmentNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldenkorrektur: zählt nicht zu Cashflow, Ausgaben, Budgets oder Prognose. Betrag, Datum und Notiz sind editierbar; Löschen ist nicht möglich.'**
+  String get transactionsAdjustmentNote;
+
+  /// No description provided for @transactionsAdjustmentLockedNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto ist archiviert – Saldenkorrekturen sind erst nach Wiederherstellen wieder editierbar.'**
+  String get transactionsAdjustmentLockedNote;
+
+  /// No description provided for @transactionsArchivedNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Archiviert: Die Buchung bleibt in der Historie sichtbar und kann normal bearbeitet oder gelöscht werden.'**
+  String get transactionsArchivedNote;
 
   /// No description provided for @reportsEmptyTitle.
   ///

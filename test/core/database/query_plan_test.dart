@@ -35,6 +35,23 @@ void main() {
     );
   });
 
+  test('keyset cursor uses idx_tx_occurred without scanning', () async {
+    final List<String> lines = await plan(
+      'SELECT t.* FROM transactions t WHERE t.deleted_at IS NULL '
+      'AND (t.occurred_at, t.id) < (?, ?) '
+      'ORDER BY t.occurred_at DESC, t.id DESC LIMIT 51',
+      <Variable<Object>>[
+        const Variable<String>('2026-12-01T00:00'),
+        const Variable<String>('id'),
+      ],
+    );
+    expect(lines.join('\n'), contains('idx_tx_occurred'));
+    expect(
+      lines.any((String line) => line.startsWith('SCAN transactions')),
+      isFalse,
+    );
+  });
+
   test('account filter and keyset use account and target running indexes', () async {
     final List<String> simple = await plan(
       'SELECT * FROM transactions WHERE deleted_at IS NULL AND account_id = ? '

@@ -500,6 +500,112 @@ void main() {
       },
     );
 
+    test(
+      'restores a soft-deleted booking and recomputes running balances',
+      () async {
+        final String account = accountA;
+        final String opening = (await fx.addTransaction(
+          id: '00000000-0000-7000-8000-000000000301',
+          type: TransactionType.adjustment,
+          amountCents: 10000,
+          accountId: account,
+          title: 'Anfangsbestand',
+          occurredAt: '2026-12-01T00:00',
+        )).id;
+        final String deleted = (await fx.addTransaction(
+          id: '00000000-0000-7000-8000-000000000302',
+          amountCents: 2500,
+          accountId: account,
+          title: 'Gelöscht',
+          occurredAt: '2026-12-02T10:00',
+        )).id;
+        final String later = (await fx.addTransaction(
+          id: '00000000-0000-7000-8000-000000000303',
+          amountCents: 1000,
+          accountId: account,
+          title: 'Danach',
+          occurredAt: '2026-12-03T10:00',
+        )).id;
+        await repo.softDelete(deleted, DateTime.utc(2026, 12, 4));
+        expect(await repo.getById(deleted), isNull);
+        expect(
+          (await repo.listPage()).items.map((Transaction t) => t.id),
+          <String>[later, opening],
+        );
+        expect(
+          (await repo.runningBalancesForPage(<String>[later]))
+              .single
+              .balanceCents,
+          9000,
+        );
+
+        await repo.restore(deleted);
+        expect((await repo.getById(deleted))?.id, deleted);
+        expect(
+          (await repo.listPage()).items.map((Transaction t) => t.id),
+          <String>[later, deleted, opening],
+        );
+        expect(
+          Map<String, int>.fromEntries(
+            (await repo.runningBalancesForPage(<String>[deleted, later])).map(
+              (RunningBalance b) =>
+                  MapEntry<String, int>(b.transactionId, b.balanceCents),
+            ),
+          ),
+          <String, int>{deleted: 7500, later: 6500},
+        );
+        // Restoring an already active booking is idempotent.
+        await repo.restore(deleted);
+        await expectLater(
+          repo.restore('missing'),
+          throwsA(isA<NotFoundFailure>()),
+        );
+      },
+    );
+
+    test('rejects moving a booking to an archived category but keeps an '
+        'existing archived category editable', () async {
+      final String archivedCategory = (await fx.addCategory(
+        name: 'Alt',
+        archivedAt: DateTime.utc(2026, 1, 1),
+      )).id;
+      final DateTime now = DateTime(2026, 12, 24, 15, 30);
+      final Transaction activeBooking = await fx.addTransaction(
+        id: 'category-active',
+        accountId: accountA,
+        categoryId: category1,
+        amountCents: 1000,
+        occurredAt: '2026-12-10T10:00',
+        title: 'Offen',
+      );
+      await expectLater(
+        repo.update(
+          activeBooking.copyWith(categoryId: archivedCategory),
+          now: now,
+        ),
+        throwsA(
+          isA<ValidationFailure>().having(
+            (ValidationFailure f) => f.field,
+            'field',
+            'categoryArchived',
+          ),
+        ),
+      );
+      final Transaction archivedBooking = await fx.addTransaction(
+        id: 'category-archived',
+        accountId: accountA,
+        categoryId: archivedCategory,
+        amountCents: 500,
+        occurredAt: '2026-12-09T10:00',
+        title: 'Alt',
+      );
+      await repo.update(
+        archivedBooking.copyWith(title: 'Alt geändert'),
+        now: now,
+      );
+      expect((await repo.getById(archivedBooking.id))?.title, 'Alt geändert');
+    });
+
     test('rejects moving bookings onto archived accounts but keeps existing '
         'archived bookings editable', () async {
       final DateTime now = DateTime(2026, 12, 24, 15, 30);

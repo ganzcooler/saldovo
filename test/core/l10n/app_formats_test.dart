@@ -23,6 +23,12 @@ void main() {
     final DateTime value = DateTime(2026, 12, 24, 9, 5);
     expect(AppFormats.date(value), '24.12.2026');
     expect(AppFormats.dateTime(value), '24.12.2026 09:05');
+    expect(AppFormats.dayMonth(value), '24. Dezember');
+    expect(AppFormats.weekdayDate(value), 'Donnerstag, 24. Dezember');
+    expect(
+      AppFormats.weekdayDate(value, includeYear: true),
+      'Donnerstag, 24. Dezember 2026',
+    );
   });
 
   test('formats numbers and percentages with de_DE separators', () {

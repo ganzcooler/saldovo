@@ -54,11 +54,15 @@ Future<CaptureData> captureData(Ref ref) async {
   );
 }
 
-/// Invalidates ledger-derived providers after a booking is saved, undone or
-/// removed. Works after the capture modal has been popped.
-void refreshCaptureLedger(ProviderContainer container) {
+/// Invalidates ledger-derived providers after a booking is created, edited,
+/// deleted, restored or imported. Works after a modal/sheet has been popped.
+void refreshLedgerAfterMutation(ProviderContainer container) {
   container.read(transactionsRevisionProvider.notifier).bump();
   container.invalidate(captureHistoryProvider);
   container.invalidate(accountBalancesProvider);
   container.invalidate(captureDataProvider);
 }
+
+/// Backwards-compatible alias used by the capture flow.
+void refreshCaptureLedger(ProviderContainer container) =>
+    refreshLedgerAfterMutation(container);

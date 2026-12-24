@@ -68,6 +68,7 @@ class _AdjustmentEditorFormState extends State<_AdjustmentEditorForm> {
   late final TextEditingController _amountController;
   late final TextEditingController _noteController;
   final FocusNode _amountFocus = FocusNode();
+  final FocusNode _dateFocus = FocusNode();
   late AccountSign _sign;
   late DateTime _selectedDate;
   Map<_AdjustmentField, _AdjustmentError> _errors =
@@ -96,6 +97,7 @@ class _AdjustmentEditorFormState extends State<_AdjustmentEditorForm> {
     _amountController.dispose();
     _noteController.dispose();
     _amountFocus.dispose();
+    _dateFocus.dispose();
     super.dispose();
   }
 
@@ -154,6 +156,7 @@ class _AdjustmentEditorFormState extends State<_AdjustmentEditorForm> {
         const SizedBox(height: SaldovoSpacing.xs),
         AppTappable(
           key: const ValueKey<String>('adjustment-date-field'),
+          focusNode: _dateFocus,
           semanticsLabel:
               '${l10n.adjustmentDateLabel}, ${AppFormats.date(_selectedDate)}',
           excludeSemantics: true,
@@ -308,6 +311,8 @@ class _AdjustmentEditorFormState extends State<_AdjustmentEditorForm> {
       setState(() => _errors = errors);
       if (errors.containsKey(_AdjustmentField.amount)) {
         _amountFocus.requestFocus();
+      } else if (errors.containsKey(_AdjustmentField.date)) {
+        _dateFocus.requestFocus();
       }
       return;
     }
@@ -345,6 +350,7 @@ class _AdjustmentEditorFormState extends State<_AdjustmentEditorForm> {
             _AdjustmentField.amount: _AdjustmentError.amountZero,
           };
         });
+        _amountFocus.requestFocus();
       } else if (failure.field == 'occurredAt') {
         setState(() {
           _saving = false;
@@ -352,6 +358,7 @@ class _AdjustmentEditorFormState extends State<_AdjustmentEditorForm> {
             _AdjustmentField.date: _AdjustmentError.dateInvalid,
           };
         });
+        _dateFocus.requestFocus();
       } else {
         setState(() {
           _saving = false;

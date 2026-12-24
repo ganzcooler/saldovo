@@ -62,7 +62,7 @@ class DriftTransactionRepository implements TransactionRepository {
           await (_db.select(_db.transactions)
                 ..where((Transactions t) => t.id.equals(transaction.id)))
               .getSingleOrNull();
-      if (existing == null) {
+      if (existing == null || existing.deletedAt != null) {
         throw const NotFoundFailure(resource: 'transaction');
       }
       if (existing.type == TransactionType.adjustment.name) {
@@ -76,6 +76,23 @@ class DriftTransactionRepository implements TransactionRepository {
       } else {
         if (transaction.type == TransactionType.adjustment) {
           throw const ValidationFailure(field: 'type');
+        }
+        if (transaction.title.trim().isEmpty) {
+          throw const ValidationFailure(field: 'title');
+        }
+        if (transaction.amountCents <= 0) {
+          throw const ValidationFailure(field: 'amount');
+        }
+        if (transaction.type == TransactionType.transfer) {
+          if (transaction.targetAccountId == null ||
+              transaction.targetAccountId == transaction.accountId) {
+            throw const ValidationFailure(field: 'targetAccount');
+          }
+          if (transaction.categoryId != null || transaction.payee != null) {
+            throw const ValidationFailure(field: 'transferFields');
+          }
+        } else if (transaction.targetAccountId != null) {
+          throw const ValidationFailure(field: 'targetAccount');
         }
         if (!WallClock.isValidMinute(transaction.occurredAt) ||
             transaction.occurredAt.compareTo(
@@ -96,6 +113,10 @@ class DriftTransactionRepository implements TransactionRepository {
             transaction.targetAccountId!,
             archivedField: 'targetAccountArchived',
           );
+        }
+        if (transaction.categoryId != existing.categoryId &&
+            transaction.categoryId != null) {
+          await _requireActiveCategory(transaction.categoryId!);
         }
       }
       await (_db.update(_db.transactions)
@@ -121,6 +142,18 @@ class DriftTransactionRepository implements TransactionRepository {
     final AccountRow account = await _accountById(id);
     if (account.archivedAt != null) {
       throw ValidationFailure(field: archivedField);
+    }
+  }
+
+  Future<void> _requireActiveCategory(String id) async {
+    final CategoryRow? category = await (_db.select(
+      _db.categories,
+    )..where((Categories t) => t.id.equals(id))).getSingleOrNull();
+    if (category == null) {
+      throw const NotFoundFailure(resource: 'category');
+    }
+    if (category.archivedAt != null) {
+      throw const ValidationFailure(field: 'categoryArchived');
     }
   }
 
@@ -159,6 +192,27 @@ class DriftTransactionRepository implements TransactionRepository {
       throw const ValidationFailure(field: 'type');
     }
     await _writeDeletedAt((Transactions t) => t.id.equals(id), deletedAt);
+  }
+
+  @override
+  Future<void> restore(String id) {
+    return guardStorage(() async {
+      final TransactionRow? existing = await (_db.select(
+        _db.transactions,
+      )..where((Transactions t) => t.id.equals(id))).getSingleOrNull();
+      if (existing == null) {
+        throw const NotFoundFailure(resource: 'transaction');
+      }
+      if (existing.type == TransactionType.adjustment.name) {
+        throw const ValidationFailure(field: 'type');
+      }
+      if (existing.deletedAt == null) {
+        return;
+      }
+      await (_db.update(_db.transactions)
+            ..where((Transactions t) => t.id.equals(id)))
+          .write(const TransactionsCompanion(deletedAt: Value<String?>(null)));
+    });
   }
 
   @override

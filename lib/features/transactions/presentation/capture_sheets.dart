@@ -66,6 +66,7 @@ Future<CategorySelection?> showCaptureCategorySheet({
             iconColor: categoryColorValue(category.color),
             title: category.name,
             subtitle: context.l10n.captureCategorySubtitle,
+            archived: category.archivedAt != null,
             selected: selectedId == category.id,
             semanticsLabel:
                 '${category.name}, ${context.l10n.captureCategorySubtitle}',
@@ -85,6 +86,7 @@ Future<AccountSheetResult?> showCaptureAccountSheet({
   required String? selectedId,
   required bool target,
   String? sourceAccountId,
+  bool allowCreateAccount = true,
   FocusNode? returnFocusTo,
 }) {
   final AppLocalizations l10n = context.l10n;
@@ -105,17 +107,19 @@ Future<AccountSheetResult?> showCaptureAccountSheet({
             title: l10n.captureTargetSheetTitle,
             description: l10n.captureOnlyOneAccountHint,
           ),
-          const SizedBox(height: SaldovoSpacing.xs),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const ValueKey<String>('capture-create-another-account'),
-              onPressed: () =>
-                  Navigator.of(context)
-                      .pop(const AccountSheetResult.createNew()),
-              child: Text(l10n.captureCreateAnotherAccount),
+          if (allowCreateAccount) ...<Widget>[
+            const SizedBox(height: SaldovoSpacing.xs),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const ValueKey<String>('capture-create-another-account'),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pop(const AccountSheetResult.createNew()),
+                child: Text(l10n.captureCreateAnotherAccount),
+              ),
             ),
-          ),
+          ],
         ],
         for (final Account account in available)
           _PickerRow(
@@ -126,6 +130,7 @@ Future<AccountSheetResult?> showCaptureAccountSheet({
             subtitle:
                 '${account.type.label(l10n)} · '
                 '${AppFormats.currencyCents(balances[account.id] ?? 0)}',
+            archived: account.archivedAt != null,
             selected: selectedId == account.id,
             semanticsLabel:
                 '${account.name}, ${account.type.label(l10n)}, '
@@ -149,12 +154,14 @@ class _PickerRow extends StatelessWidget {
     required this.selected,
     required this.semanticsLabel,
     required this.onTap,
+    this.archived = false,
   });
 
   final IconData icon;
   final Color iconColor;
   final String title;
   final String subtitle;
+  final bool archived;
   final bool selected;
   final String semanticsLabel;
   final VoidCallback onTap;
@@ -195,11 +202,19 @@ class _PickerRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    title,
-                    style: SaldovoTypography.rowTitle.copyWith(
-                      color: colors.ink,
-                    ),
+                  Wrap(
+                    spacing: SaldovoSpacing.xs,
+                    runSpacing: SaldovoSpacing.xxs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        style: SaldovoTypography.rowTitle.copyWith(
+                          color: colors.ink,
+                        ),
+                      ),
+                      if (archived) const ArchivedBadge(),
+                    ],
                   ),
                   const SizedBox(height: SaldovoSpacing.xxs),
                   Text(

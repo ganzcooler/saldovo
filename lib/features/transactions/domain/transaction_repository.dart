@@ -58,6 +58,9 @@ abstract interface class TransactionRepository {
   /// Soft-deletes a normal booking. Adjustments are never soft-deleted.
   Future<void> softDelete(String id, DateTime deletedAt);
 
+  /// Restores a soft-deleted booking (undo of a delete).
+  Future<void> restore(String id);
+
   /// Soft-deletes all active bookings belonging to an import batch.
   Future<void> softDeleteImportBatch(String importBatchId, DateTime deletedAt);
 

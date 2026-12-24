@@ -75,6 +75,21 @@ abstract final class AppFormats {
     return DateFormat('MMMM yyyy', locale).format(value);
   }
 
+  /// Formats a day and month such as `18. Dezember`.
+  static String dayMonth(DateTime value) {
+    _ensureInitialized();
+    return DateFormat('d. MMMM', locale).format(value);
+  }
+
+  /// Formats a weekday and date, e.g. `Montag, 15. Dezember`.
+  static String weekdayDate(DateTime value, {bool includeYear = false}) {
+    _ensureInitialized();
+    return DateFormat(
+      includeYear ? 'EEEE, d. MMMM y' : 'EEEE, d. MMMM',
+      locale,
+    ).format(value);
+  }
+
   /// Formats a fraction (0.125 -> 12,5 %) using de_DE.
   ///
   /// Percent values use one decimal place by default per the calculation

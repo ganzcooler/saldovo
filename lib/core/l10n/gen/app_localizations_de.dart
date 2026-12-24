@@ -25,6 +25,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get actionEdit => 'Bearbeiten';
 
   @override
+  String get actionDelete => 'Löschen';
+
+  @override
   String get actionArchive => 'Archivieren';
 
   @override
@@ -533,6 +536,87 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get transactionsEmptyDescription =>
       'Sobald du eine Buchung erfasst, erscheint sie hier.';
+
+  @override
+  String get transactionsCreateFirst => 'Erste Buchung erfassen';
+
+  @override
+  String get transactionsLoadError => 'Buchungen konnten nicht geladen werden.';
+
+  @override
+  String get transactionsLoadMore => 'Weitere 50 laden';
+
+  @override
+  String get transactionsLoadMoreError =>
+      'Weitere Buchungen konnten nicht geladen werden.';
+
+  @override
+  String transactionsLoadedMoreAvailable(int count, int page) {
+    return '$count geladen · Seite $page · noch mehr verfügbar';
+  }
+
+  @override
+  String transactionsAllLoaded(int count) {
+    return 'Alle $count Buchungen geladen';
+  }
+
+  @override
+  String get transactionsRunningMonthBadge => 'laufend';
+
+  @override
+  String get transactionsBalance => 'Kontostand';
+
+  @override
+  String get transactionsBalanceSource => 'Quelle';
+
+  @override
+  String get transactionsBalanceTarget => 'Ziel';
+
+  @override
+  String get transactionsSavedMessage => 'Buchung gespeichert';
+
+  @override
+  String get transactionsDeletedMessage => 'Buchung gelöscht';
+
+  @override
+  String get transactionsRestoredMessage => 'Buchung wiederhergestellt';
+
+  @override
+  String get transactionsBalanceLoadError =>
+      'Kontostand konnte nicht geladen werden.';
+
+  @override
+  String get transactionsDetailTitle => 'Buchungsdetail';
+
+  @override
+  String get transactionsDetailSourceAccount => 'Quellkonto';
+
+  @override
+  String get transactionsDetailTargetAccount => 'Zielkonto';
+
+  @override
+  String get transactionsDetailPayee => 'Empfänger';
+
+  @override
+  String get transactionsBalanceAfter => 'Kontostand danach';
+
+  @override
+  String get transactionsBalanceSourceAfter => 'Kontostand Quellkonto';
+
+  @override
+  String get transactionsBalanceTargetAfter => 'Kontostand Zielkonto';
+
+  @override
+  String get transactionsAdjustmentNote =>
+      'Saldenkorrektur: zählt nicht zu Cashflow, Ausgaben, Budgets oder Prognose. Betrag, Datum und Notiz sind editierbar; Löschen ist nicht möglich.';
+
+  @override
+  String get transactionsAdjustmentLockedNote =>
+      'Konto ist archiviert – Saldenkorrekturen sind erst nach Wiederherstellen wieder editierbar.';
+
+  @override
+  String get transactionsArchivedNote =>
+      'Archiviert: Die Buchung bleibt in der Historie sichtbar und kann normal bearbeitet oder gelöscht werden.';
 
   @override
   String get reportsEmptyTitle => 'Auswertungen';

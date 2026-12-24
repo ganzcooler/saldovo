@@ -23,6 +23,8 @@ import '../../transactions/data/transaction_repository_provider.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/domain/transaction_repository.dart';
 import '../../transactions/presentation/adjustment_editor_sheet.dart';
+import '../../transactions/presentation/capture_queries.dart';
+import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transactions_revision.dart';
 import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
@@ -265,7 +267,11 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         ..showSnackBar(SnackBar(content: Text(l10n.reconcileNoDifference)));
       return;
     }
-    ref.invalidate(accountBalancesProvider);
+    final ProviderContainer container = ProviderScope.containerOf(
+      context,
+      listen: false,
+    );
+    refreshLedgerAfterMutation(container);
     await _loadInitial(showSkeleton: false);
     if (!mounted) {
       return;
@@ -299,6 +305,23 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
       clock: widget.clock,
     );
     if (!mounted || updated == null) {
+      return;
+    }
+    refreshLedgerAfterMutation(
+      ProviderScope.containerOf(context, listen: false),
+    );
+    showTransactionSavedSnackbar(context);
+    await _loadInitial(showSkeleton: false);
+  }
+
+  Future<void> _openTransactionDetail(Transaction transaction) async {
+    await openTransactionDetailFlow(
+      context: context,
+      ref: ref,
+      transaction: transaction,
+      clock: widget.clock,
+    );
+    if (!mounted) {
       return;
     }
     ref.invalidate(accountBalancesProvider);
@@ -597,9 +620,13 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
                 key: ValueKey<String>('account-tx-${transaction.id}'),
                 transaction: transaction,
                 accountId: account.id,
-                onTap: isAdjustment && !archived
-                    ? () => unawaited(_editAdjustment(account!, transaction))
-                    : null,
+                onTap: isAdjustment
+                    ? (archived
+                          ? null
+                          : () => unawaited(
+                              _editAdjustment(account!, transaction),
+                            ))
+                    : () => unawaited(_openTransactionDetail(transaction)),
               ),
             ),
           ),
