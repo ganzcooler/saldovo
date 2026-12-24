@@ -1147,6 +1147,336 @@ abstract class AppLocalizations {
   /// **'Konten konnten nicht geladen werden.'**
   String get captureAccountsLoadError;
 
+  /// No description provided for @captureLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Erfassung konnte nicht geladen werden.'**
+  String get captureLoadError;
+
+  /// No description provided for @captureTypeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungstyp'**
+  String get captureTypeLabel;
+
+  /// No description provided for @captureAmountLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Betrag'**
+  String get captureAmountLabel;
+
+  /// No description provided for @captureAmountHint.
+  ///
+  /// In de, this message translates to:
+  /// **'System-Numpad · Komma oder Punkt'**
+  String get captureAmountHint;
+
+  /// No description provided for @captureAmountRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte einen Betrag größer als 0 eingeben.'**
+  String get captureAmountRequired;
+
+  /// No description provided for @captureNext.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter →'**
+  String get captureNext;
+
+  /// No description provided for @captureTitleLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezeichnung'**
+  String get captureTitleLabel;
+
+  /// No description provided for @captureTitleHint.
+  ///
+  /// In de, this message translates to:
+  /// **'z. B. Rewe, Miete, Gehalt'**
+  String get captureTitleHint;
+
+  /// No description provided for @captureTitleRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte eine Bezeichnung eingeben.'**
+  String get captureTitleRequired;
+
+  /// No description provided for @captureSuggestionsHeading.
+  ///
+  /// In de, this message translates to:
+  /// **'Häufig & zuletzt'**
+  String get captureSuggestionsHeading;
+
+  /// No description provided for @captureSuggestionsEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Bezeichnung. Kategorie und Konto kommen aus deinen letzten Buchungen und bleiben änderbar.'**
+  String get captureSuggestionsEmpty;
+
+  /// No description provided for @captureSuggestionCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count}×'**
+  String captureSuggestionCount(int count);
+
+  /// No description provided for @captureSuggestionSwitch.
+  ///
+  /// In de, this message translates to:
+  /// **'wechselt zu {type}'**
+  String captureSuggestionSwitch(String type);
+
+  /// No description provided for @captureCategoryLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get captureCategoryLabel;
+
+  /// No description provided for @captureAccountLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto'**
+  String get captureAccountLabel;
+
+  /// No description provided for @captureSourceLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Von'**
+  String get captureSourceLabel;
+
+  /// No description provided for @captureTargetLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach'**
+  String get captureTargetLabel;
+
+  /// No description provided for @captureDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Datum'**
+  String get captureDateLabel;
+
+  /// No description provided for @captureMore.
+  ///
+  /// In de, this message translates to:
+  /// **'Mehr'**
+  String get captureMore;
+
+  /// No description provided for @captureLess.
+  ///
+  /// In de, this message translates to:
+  /// **'Weniger'**
+  String get captureLess;
+
+  /// No description provided for @captureMoreSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Empfänger, Notiz'**
+  String get captureMoreSummary;
+
+  /// No description provided for @captureMoreHideSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Empfänger & Notiz ausblenden'**
+  String get captureMoreHideSummary;
+
+  /// No description provided for @captureWithoutCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Ohne Kategorie'**
+  String get captureWithoutCategory;
+
+  /// No description provided for @captureWithoutCategorySubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchung erscheint als „Ohne Kategorie“ in Reports'**
+  String get captureWithoutCategorySubtitle;
+
+  /// No description provided for @captureCategorySubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'für Ausgaben und Einnahmen'**
+  String get captureCategorySubtitle;
+
+  /// No description provided for @capturePayeeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Empfänger/Zahlungspartner'**
+  String get capturePayeeLabel;
+
+  /// No description provided for @captureNoteLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz'**
+  String get captureNoteLabel;
+
+  /// No description provided for @captureTargetPlaceholder.
+  ///
+  /// In de, this message translates to:
+  /// **'Zielkonto wählen'**
+  String get captureTargetPlaceholder;
+
+  /// No description provided for @captureAccountRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte ein Konto wählen.'**
+  String get captureAccountRequired;
+
+  /// No description provided for @captureTargetRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte ein Zielkonto wählen.'**
+  String get captureTargetRequired;
+
+  /// No description provided for @captureTargetSameAsSource.
+  ///
+  /// In de, this message translates to:
+  /// **'Zielkonto muss sich vom Quellkonto unterscheiden.'**
+  String get captureTargetSameAsSource;
+
+  /// No description provided for @captureDateFuture.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Datum darf nicht in der Zukunft liegen.'**
+  String get captureDateFuture;
+
+  /// No description provided for @captureCategorySheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get captureCategorySheetTitle;
+
+  /// No description provided for @captureAccountSheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto'**
+  String get captureAccountSheetTitle;
+
+  /// No description provided for @captureSourceSheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Quellkonto'**
+  String get captureSourceSheetTitle;
+
+  /// No description provided for @captureTargetSheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zielkonto'**
+  String get captureTargetSheetTitle;
+
+  /// No description provided for @captureCreateAnotherAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiteres Konto anlegen'**
+  String get captureCreateAnotherAccount;
+
+  /// No description provided for @captureOnlyOneAccountHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Für eine Umbuchung brauchst du ein zweites aktives Konto.'**
+  String get captureOnlyOneAccountHint;
+
+  /// No description provided for @captureTargetSheetNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei einer Umbuchung wird das Zielkonto erhöht; die Kategorie bleibt leer.'**
+  String get captureTargetSheetNote;
+
+  /// No description provided for @captureAccountSheetNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Archivierte Konten erscheinen hier nicht. Verbindlichkeiten können als Ziel einer Umbuchung gewählt werden.'**
+  String get captureAccountSheetNote;
+
+  /// No description provided for @captureDateSheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Datum'**
+  String get captureDateSheetTitle;
+
+  /// No description provided for @captureDateToday.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute'**
+  String get captureDateToday;
+
+  /// No description provided for @captureDateYesterday.
+  ///
+  /// In de, this message translates to:
+  /// **'Gestern'**
+  String get captureDateYesterday;
+
+  /// No description provided for @capturePreviousMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorheriger Monat'**
+  String get capturePreviousMonth;
+
+  /// No description provided for @captureNextMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächster Monat'**
+  String get captureNextMonth;
+
+  /// No description provided for @captureDateSheetNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur Datum in der UI; gespeichert wird der lokale Wanduhrzeitpunkt.'**
+  String get captureDateSheetNote;
+
+  /// No description provided for @captureDuplicateTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Mögliche Doppelbuchung'**
+  String get captureDuplicateTitle;
+
+  /// No description provided for @captureDuplicateDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Es gibt bereits eine Buchung mit gleicher Bezeichnung, Betrag und Datum. Trotzdem speichern?'**
+  String get captureDuplicateDescription;
+
+  /// No description provided for @captureSaveAndNew.
+  ///
+  /// In de, this message translates to:
+  /// **'Speichern & Neu'**
+  String get captureSaveAndNew;
+
+  /// No description provided for @captureSaveAnyway.
+  ///
+  /// In de, this message translates to:
+  /// **'Trotzdem speichern'**
+  String get captureSaveAnyway;
+
+  /// No description provided for @captureBackToBooking.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück zur Buchung'**
+  String get captureBackToBooking;
+
+  /// No description provided for @captureSavedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'{type} gespeichert · {amount}'**
+  String captureSavedMessage(String type, String amount);
+
+  /// No description provided for @actionUndo.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig'**
+  String get actionUndo;
+
+  /// No description provided for @captureDiscardedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Eingabe verworfen.'**
+  String get captureDiscardedMessage;
+
+  /// No description provided for @captureUndoFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig machen nicht möglich.'**
+  String get captureUndoFailed;
+
   /// No description provided for @moreTitle.
   ///
   /// In de, this message translates to:

@@ -23,6 +23,7 @@ import '../../transactions/data/transaction_repository_provider.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/domain/transaction_repository.dart';
 import '../../transactions/presentation/adjustment_editor_sheet.dart';
+import '../../transactions/presentation/transactions_revision.dart';
 import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
 import 'account_presentation.dart';
@@ -316,6 +317,20 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
+    ref.listen<int>(transactionsRevisionProvider, (int? previous, int next) {
+      if (previous == null || previous == next) {
+        return;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        final ModalRoute<dynamic>? route = ModalRoute.of(context);
+        if (route == null || route.isCurrent) {
+          unawaited(_loadInitial(showSkeleton: false));
+        }
+      });
+    });
     final AsyncValue<List<Account>> accountsAsync = ref.watch(
       allAccountsProvider,
     );

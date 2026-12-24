@@ -95,7 +95,10 @@ void main() {
       expect(find.byType(CaptureScreen), findsOneWidget);
       expect(find.text(l10n.captureNeedsAccountTitle), findsNothing);
       expect(
-        find.text(l10n.captureSelectedAccount('Girokonto')),
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('capture-account-row')),
+          matching: find.text('Girokonto'),
+        ),
         findsOneWidget,
       );
       expect(await _count(db, 'accounts'), 1);

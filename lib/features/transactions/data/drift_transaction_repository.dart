@@ -6,6 +6,8 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/time/wall_clock.dart';
 import '../domain/adjustment_rules.dart';
+import '../domain/capture_rules.dart';
+import '../domain/capture_suggestions.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_repository.dart';
 import 'fts_query.dart';
@@ -427,6 +429,88 @@ ORDER BY t.occurred_at, t.id, r.account_id''';
             ),
           )
           .toList(growable: false);
+    });
+  }
+
+  @override
+  Future<List<CaptureHistoryEntry>> captureHistory() {
+    return guardStorage(() async {
+      final List<QueryRow> rows = await _db.customSelect('''
+WITH ranked AS (
+  SELECT
+    id, type, title, category_id, account_id, target_account_id, occurred_at,
+    COUNT(*) OVER (PARTITION BY type, title) AS entry_count,
+    ROW_NUMBER() OVER (
+      PARTITION BY type, title ORDER BY occurred_at DESC, id DESC
+    ) AS position
+  FROM transactions
+  WHERE deleted_at IS NULL AND type IN ('expense', 'income', 'transfer')
+)
+SELECT
+  id, type, title, category_id, account_id, target_account_id, occurred_at,
+  entry_count
+FROM ranked
+WHERE position = 1
+''').get();
+      return rows
+          .map((QueryRow row) {
+            final String typeName = row.read<String>('type');
+            final TransactionType? type = TransactionType.values
+                .asNameMap()[typeName];
+            if (type == null || type == TransactionType.adjustment) {
+              throw const StorageFailure(kind: StorageFailureKind.corrupt);
+            }
+            return CaptureHistoryEntry(
+              transactionId: row.read<String>('id'),
+              type: type,
+              title: row.read<String>('title'),
+              occurredAt: row.read<String>('occurred_at'),
+              accountId: row.read<String>('account_id'),
+              categoryId: row.readNullable<String>('category_id'),
+              targetAccountId: row.readNullable<String>('target_account_id'),
+              count: row.read<int>('entry_count'),
+            );
+          })
+          .toList(growable: false);
+    });
+  }
+
+  @override
+  Future<bool> hasPotentialDuplicate({
+    required TransactionType type,
+    required String title,
+    required int amountCents,
+    required String occurredAt,
+    String? excludeId,
+  }) {
+    if (occurredAt.length < 10) {
+      return Future<bool>.value(false);
+    }
+    final String date = occurredAt.substring(0, 10);
+    return guardStorage(() async {
+      final List<QueryRow> rows = await _db
+          .customSelect(
+            'SELECT id, title FROM transactions '
+            'WHERE deleted_at IS NULL AND type = ? AND amount_cents = ? '
+            'AND occurred_at >= ? AND occurred_at <= ? '
+            '${excludeId != null ? 'AND id <> ?' : ''}',
+            variables: <Variable<Object>>[
+              Variable<String>(type.name),
+              Variable<int>(amountCents),
+              Variable<String>('${date}T00:00'),
+              Variable<String>('${date}T23:59'),
+              if (excludeId != null) Variable<String>(excludeId),
+            ],
+          )
+          .get();
+      final String normalized = normalizeCaptureMatchText(title);
+      for (final QueryRow row in rows) {
+        if (normalizeCaptureMatchText(row.read<String>('title')) ==
+            normalized) {
+          return true;
+        }
+      }
+      return false;
     });
   }
 }

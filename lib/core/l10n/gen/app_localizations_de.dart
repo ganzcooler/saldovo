@@ -570,6 +570,186 @@ class AppLocalizationsDe extends AppLocalizations {
   String get captureAccountsLoadError => 'Konten konnten nicht geladen werden.';
 
   @override
+  String get captureLoadError => 'Erfassung konnte nicht geladen werden.';
+
+  @override
+  String get captureTypeLabel => 'Buchungstyp';
+
+  @override
+  String get captureAmountLabel => 'Betrag';
+
+  @override
+  String get captureAmountHint => 'System-Numpad · Komma oder Punkt';
+
+  @override
+  String get captureAmountRequired =>
+      'Bitte einen Betrag größer als 0 eingeben.';
+
+  @override
+  String get captureNext => 'Weiter →';
+
+  @override
+  String get captureTitleLabel => 'Bezeichnung';
+
+  @override
+  String get captureTitleHint => 'z. B. Rewe, Miete, Gehalt';
+
+  @override
+  String get captureTitleRequired => 'Bitte eine Bezeichnung eingeben.';
+
+  @override
+  String get captureSuggestionsHeading => 'Häufig & zuletzt';
+
+  @override
+  String get captureSuggestionsEmpty =>
+      'Neue Bezeichnung. Kategorie und Konto kommen aus deinen letzten Buchungen und bleiben änderbar.';
+
+  @override
+  String captureSuggestionCount(int count) {
+    return '$count×';
+  }
+
+  @override
+  String captureSuggestionSwitch(String type) {
+    return 'wechselt zu $type';
+  }
+
+  @override
+  String get captureCategoryLabel => 'Kategorie';
+
+  @override
+  String get captureAccountLabel => 'Konto';
+
+  @override
+  String get captureSourceLabel => 'Von';
+
+  @override
+  String get captureTargetLabel => 'Nach';
+
+  @override
+  String get captureDateLabel => 'Datum';
+
+  @override
+  String get captureMore => 'Mehr';
+
+  @override
+  String get captureLess => 'Weniger';
+
+  @override
+  String get captureMoreSummary => 'Empfänger, Notiz';
+
+  @override
+  String get captureMoreHideSummary => 'Empfänger & Notiz ausblenden';
+
+  @override
+  String get captureWithoutCategory => 'Ohne Kategorie';
+
+  @override
+  String get captureWithoutCategorySubtitle =>
+      'Buchung erscheint als „Ohne Kategorie“ in Reports';
+
+  @override
+  String get captureCategorySubtitle => 'für Ausgaben und Einnahmen';
+
+  @override
+  String get capturePayeeLabel => 'Empfänger/Zahlungspartner';
+
+  @override
+  String get captureNoteLabel => 'Notiz';
+
+  @override
+  String get captureTargetPlaceholder => 'Zielkonto wählen';
+
+  @override
+  String get captureAccountRequired => 'Bitte ein Konto wählen.';
+
+  @override
+  String get captureTargetRequired => 'Bitte ein Zielkonto wählen.';
+
+  @override
+  String get captureTargetSameAsSource =>
+      'Zielkonto muss sich vom Quellkonto unterscheiden.';
+
+  @override
+  String get captureDateFuture => 'Das Datum darf nicht in der Zukunft liegen.';
+
+  @override
+  String get captureCategorySheetTitle => 'Kategorie';
+
+  @override
+  String get captureAccountSheetTitle => 'Konto';
+
+  @override
+  String get captureSourceSheetTitle => 'Quellkonto';
+
+  @override
+  String get captureTargetSheetTitle => 'Zielkonto';
+
+  @override
+  String get captureCreateAnotherAccount => 'Weiteres Konto anlegen';
+
+  @override
+  String get captureOnlyOneAccountHint =>
+      'Für eine Umbuchung brauchst du ein zweites aktives Konto.';
+
+  @override
+  String get captureTargetSheetNote =>
+      'Bei einer Umbuchung wird das Zielkonto erhöht; die Kategorie bleibt leer.';
+
+  @override
+  String get captureAccountSheetNote =>
+      'Archivierte Konten erscheinen hier nicht. Verbindlichkeiten können als Ziel einer Umbuchung gewählt werden.';
+
+  @override
+  String get captureDateSheetTitle => 'Datum';
+
+  @override
+  String get captureDateToday => 'Heute';
+
+  @override
+  String get captureDateYesterday => 'Gestern';
+
+  @override
+  String get capturePreviousMonth => 'Vorheriger Monat';
+
+  @override
+  String get captureNextMonth => 'Nächster Monat';
+
+  @override
+  String get captureDateSheetNote =>
+      'Nur Datum in der UI; gespeichert wird der lokale Wanduhrzeitpunkt.';
+
+  @override
+  String get captureDuplicateTitle => 'Mögliche Doppelbuchung';
+
+  @override
+  String get captureDuplicateDescription =>
+      'Es gibt bereits eine Buchung mit gleicher Bezeichnung, Betrag und Datum. Trotzdem speichern?';
+
+  @override
+  String get captureSaveAndNew => 'Speichern & Neu';
+
+  @override
+  String get captureSaveAnyway => 'Trotzdem speichern';
+
+  @override
+  String get captureBackToBooking => 'Zurück zur Buchung';
+
+  @override
+  String captureSavedMessage(String type, String amount) {
+    return '$type gespeichert · $amount';
+  }
+
+  @override
+  String get actionUndo => 'Rückgängig';
+
+  @override
+  String get captureDiscardedMessage => 'Eingabe verworfen.';
+
+  @override
+  String get captureUndoFailed => 'Rückgängig machen nicht möglich.';
+
+  @override
   String get moreTitle => 'Mehr';
 
   @override

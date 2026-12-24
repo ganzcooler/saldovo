@@ -1,3 +1,4 @@
+import 'capture_suggestions.dart';
 import 'transaction.dart';
 
 final class TransactionCursor {
@@ -86,5 +87,19 @@ abstract interface class TransactionRepository {
   Future<List<RunningBalance>> runningBalancesForPage(
     List<String> transactionIds, {
     String? accountFilter,
+  });
+
+  /// Active non-adjustment booking history aggregated per type and title for
+  /// capture suggestions and last-used defaults.
+  Future<List<CaptureHistoryEntry>> captureHistory();
+
+  /// Whether an active booking matches the duplicate heuristic: same type,
+  /// normalized title, amount and calendar day (account-independent).
+  Future<bool> hasPotentialDuplicate({
+    required TransactionType type,
+    required String title,
+    required int amountCents,
+    required String occurredAt,
+    String? excludeId,
   });
 }

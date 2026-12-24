@@ -312,7 +312,10 @@ void main() {
       );
       expect(find.byType(CaptureScreen), findsOneWidget);
       expect(
-        find.text(l10n.captureSelectedAccount('Leeres Konto')),
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('capture-account-row')),
+          matching: find.text('Leeres Konto'),
+        ),
         findsOneWidget,
       );
 
