@@ -19,9 +19,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/screen_error_state.dart';
 import '../../../core/widgets/section_heading.dart';
-import '../../../core/widgets/app_modal.dart';
-import '../../recurring/data/recurring_repository_provider.dart';
-import '../../recurring/domain/recurring_archive_impact.dart';
+import '../../recurring/presentation/recurring_archive_dialog.dart';
 import '../../recurring/presentation/recurring_queries.dart';
 import '../data/category_repository_provider.dart';
 import '../domain/category.dart';
@@ -46,6 +44,7 @@ class CategoriesScreen extends ConsumerStatefulWidget {
 class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   Object? _actionError;
   Future<void> Function()? _retryAction;
+  bool _retryWithoutBusy = false;
   bool _busy = false;
 
   Future<bool> _runAction(Future<void> Function() operation) async {
@@ -60,6 +59,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       _busy = true;
       _actionError = null;
       _retryAction = null;
+      _retryWithoutBusy = false;
     });
     try {
       await operation();
@@ -89,63 +89,39 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     if (retry == null) {
       return;
     }
-    await _runAction(retry);
-  }
-
-  Future<int> _affectedRecurringRules(String categoryId) async {
-    try {
-      final rules = await ref.read(recurringRepositoryProvider).getAll();
-      return countActiveRecurringRulesAffectedByCategoryArchive(
-        rules,
-        categoryId,
-      );
-    } on Object {
-      return 0;
+    if (_retryWithoutBusy) {
+      setState(() => _retryWithoutBusy = false);
+      await retry();
+      return;
     }
+    await _runAction(retry);
   }
 
   Future<void> _archive(Category category) async {
     final AppLocalizations l10n = context.l10n;
-    final int affectedRules = await _affectedRecurringRules(category.id);
-    if (!mounted) {
+    final bool confirmed;
+    try {
+      confirmed = await confirmArchiveIfNeeded(
+        context: context,
+        countAffected: () =>
+            affectedRecurringRulesForCategoryArchive(ref, category.id),
+        title: l10n.categoriesArchiveDialogTitle,
+        body: l10n.categoriesArchiveDialogBody,
+        cancelKey: const ValueKey<String>('category-archive-cancel'),
+        confirmKey: const ValueKey<String>('category-archive-confirm'),
+      );
+    } on Object catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _actionError = error;
+        _retryAction = () => _archive(category);
+        _retryWithoutBusy = true;
+      });
       return;
     }
-    final TextStyle textStyle = SaldovoTypography.body.copyWith(
-      color: context.saldovoColors.ink,
-    );
-    final bool? confirmed = await showAppDialog<bool>(
-      context: context,
-      title: l10n.categoriesArchiveDialogTitle,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(l10n.categoriesArchiveDialogBody, style: textStyle),
-          const SizedBox(height: SaldovoSpacing.xs),
-          Text(
-            l10n.recurringArchivePauseCount(affectedRules),
-            style: textStyle,
-          ),
-        ],
-      ),
-      actions: <Widget>[
-        Builder(
-          builder: (BuildContext dialogContext) => TextButton(
-            key: const ValueKey<String>('category-archive-cancel'),
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.actionCancel),
-          ),
-        ),
-        Builder(
-          builder: (BuildContext dialogContext) => FilledButton(
-            key: const ValueKey<String>('category-archive-confirm'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.actionArchive),
-          ),
-        ),
-      ],
-    );
-    if (confirmed != true || !mounted) {
+    if (!confirmed || !mounted) {
       return;
     }
     await _runAction(() async {

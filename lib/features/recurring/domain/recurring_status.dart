@@ -4,6 +4,16 @@ import 'recurring_schedule.dart';
 /// Derived lifecycle status of a recurring rule.
 enum RecurringRuleStatus { active, paused, ended }
 
+/// Whether a rule is active (not paused and not ended).
+bool isRecurringRuleActive({
+  required String nextDueDate,
+  String? endDate,
+  required bool paused,
+}) {
+  return !paused &&
+      !isRecurringEnded(nextDueDate: nextDueDate, endDate: endDate);
+}
+
 /// Derived reason a rule is paused, when an archived reference caused it.
 enum RecurringPauseReason { accountArchived, categoryArchived }
 

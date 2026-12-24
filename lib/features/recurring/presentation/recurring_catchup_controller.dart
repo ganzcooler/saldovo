@@ -2,9 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/logging/app_logger.dart';
 import '../../../core/time/wall_clock.dart';
-import '../../accounts/presentation/account_queries.dart';
-import '../../transactions/presentation/capture_queries.dart';
-import '../../transactions/presentation/transactions_revision.dart';
+import '../../transactions/presentation/ledger_refresh.dart';
 import '../data/recurring_repository_provider.dart';
 import '../domain/recurring_repository.dart';
 import 'recurring_queries.dart';
@@ -61,6 +59,7 @@ class RecurringCatchUpController extends _$RecurringCatchUpController {
       );
       if (ref.mounted) {
         state = const RecurringCatchUpState(failed: true);
+        ref.invalidate(recurringListDataProvider);
       }
       return 0;
     }
@@ -72,7 +71,7 @@ class RecurringCatchUpController extends _$RecurringCatchUpController {
     }
     state = RecurringCatchUpState(failed: outcome.hasFailures);
     if (outcome.createdCount > 0) {
-      _refreshLedger();
+      refreshLedgerAfterMutationRef(ref);
     }
     ref.invalidate(recurringListDataProvider);
     return outcome.createdCount;
@@ -87,12 +86,5 @@ class RecurringCatchUpController extends _$RecurringCatchUpController {
     }
     final int created = await repository.catchUpDue(today: today);
     return RecurringCatchUpOutcome(createdCount: created, failedRuleCount: 0);
-  }
-
-  void _refreshLedger() {
-    ref.read(transactionsRevisionProvider.notifier).bump();
-    ref.invalidate(captureHistoryProvider);
-    ref.invalidate(accountBalancesProvider);
-    ref.invalidate(captureDataProvider);
   }
 }

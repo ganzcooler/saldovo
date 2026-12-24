@@ -7,6 +7,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/ids/uuid_v7.dart';
 import '../../../core/time/wall_clock.dart';
+import '../../recurring/domain/recurring_status.dart';
 import '../../transactions/data/drift_transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/domain/transaction_repository.dart';
@@ -173,9 +174,11 @@ class DriftAccountRepository implements AccountRepository {
             .where(
               (RecurringRuleRow rule) =>
                   (rule.accountId == id || rule.targetAccountId == id) &&
-                  !rule.paused &&
-                  (rule.endDate == null ||
-                      rule.nextDueDate.compareTo(rule.endDate!) <= 0),
+                  isRecurringRuleActive(
+                    nextDueDate: rule.nextDueDate,
+                    endDate: rule.endDate,
+                    paused: rule.paused,
+                  ),
             )
             .map((RecurringRuleRow rule) => rule.id)
             .toList(growable: false);

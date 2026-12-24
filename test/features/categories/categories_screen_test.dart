@@ -11,8 +11,11 @@ import 'package:saldovo/features/categories/domain/category.dart';
 import 'package:saldovo/features/categories/presentation/categories_screen.dart';
 import 'package:saldovo/features/categories/presentation/category_form_screen.dart';
 import 'package:saldovo/features/categories/presentation/category_presentation.dart';
+import 'package:saldovo/features/recurring/data/drift_recurring_repository.dart';
+import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 
 import '../../helpers/controllable_category_repository.dart';
+import '../../helpers/controllable_recurring_repository.dart';
 import '../../helpers/database_fixture.dart';
 import '../../helpers/router_app.dart';
 
@@ -381,6 +384,49 @@ void main() {
             .paused,
         isTrue,
       );
+    },
+  );
+
+  testWidgets(
+    'archive rule-count read failure shows inline error and retries the flow',
+    (WidgetTester tester) async {
+      await fx.addCategory(id: 'c', name: 'Wohnen');
+      final ControllableRecurringRepository recurring =
+          ControllableRecurringRepository(
+            DriftRecurringRepository(db, DriftTransactionRepository(db)),
+          )..failGetAll = true;
+      await pumpRouterApp(
+        tester,
+        db,
+        initialLocation: '/more/entry/categories',
+        recurringRepository: recurring,
+      );
+      final AppLocalizations l10n = await _l10n();
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-overflow-c')),
+      );
+      await _tap(tester, find.text(l10n.actionArchive));
+      expect(find.text(l10n.errorStorage), findsOneWidget);
+      expect(find.text(l10n.categoriesArchiveDialogTitle), findsNothing);
+      expect(
+        (await DriftCategoryRepository(db).getById('c'))?.archivedAt,
+        isNull,
+      );
+
+      recurring.failGetAll = false;
+      await _tap(tester, find.text(l10n.actionRetry));
+      expect(find.text(l10n.categoriesArchiveDialogTitle), findsOneWidget);
+      expect(find.text(l10n.recurringArchivePauseCount(0)), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('category-archive-confirm')),
+      );
+      expect(
+        (await DriftCategoryRepository(db).getById('c'))?.archivedAt,
+        isNotNull,
+      );
+      expect(find.text(l10n.errorStorage), findsNothing);
     },
   );
 

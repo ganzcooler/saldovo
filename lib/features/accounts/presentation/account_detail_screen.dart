@@ -11,7 +11,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_icon.dart';
-import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/app_tappable.dart';
 import '../../../core/widgets/delayed_skeleton.dart';
@@ -28,8 +27,7 @@ import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_presentation.dart';
 import '../../transactions/presentation/transaction_visuals.dart';
 import '../../transactions/presentation/transactions_revision.dart';
-import '../../recurring/data/recurring_repository_provider.dart';
-import '../../recurring/domain/recurring_archive_impact.dart';
+import '../../recurring/presentation/recurring_archive_dialog.dart';
 import '../../recurring/presentation/recurring_queries.dart';
 import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
@@ -60,6 +58,7 @@ class AccountDetailScreen extends ConsumerStatefulWidget {
 class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
   Object? _actionError;
   Future<void> Function()? _retryAction;
+  bool _retryWithoutBusy = false;
   bool _busy = false;
   List<Transaction> _transactions = <Transaction>[];
   TransactionCursor? _cursor;
@@ -172,6 +171,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
       _busy = true;
       _actionError = null;
       _retryAction = null;
+      _retryWithoutBusy = false;
     });
     try {
       await operation();
@@ -200,66 +200,38 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     if (retry == null) {
       return;
     }
-    await _runAction(retry);
-  }
-
-  Future<int> _affectedRecurringRules(String accountId) async {
-    try {
-      final rules = await ref.read(recurringRepositoryProvider).getAll();
-      return countActiveRecurringRulesAffectedByAccountArchive(
-        rules,
-        accountId,
-      );
-    } on Object {
-      return 0;
+    if (_retryWithoutBusy) {
+      setState(() => _retryWithoutBusy = false);
+      await retry();
+      return;
     }
+    await _runAction(retry);
   }
 
   Future<void> _archive(Account account, int balanceCents) async {
     final AppLocalizations l10n = context.l10n;
-    final int affectedRules = await _affectedRecurringRules(account.id);
-    if (!mounted) {
-      return;
-    }
-    if (balanceCents != 0 || affectedRules > 0) {
-      final TextStyle textStyle = SaldovoTypography.body.copyWith(
-        color: context.saldovoColors.ink,
-      );
-      final bool? confirmed = await showAppDialog<bool>(
+    final bool confirmed;
+    try {
+      confirmed = await confirmArchiveIfNeeded(
         context: context,
+        countAffected: () =>
+            affectedRecurringRulesForAccountArchive(ref, account.id),
         title: l10n.accountsArchiveDialogTitle,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            if (balanceCents != 0) ...<Widget>[
-              Text(l10n.accountsArchiveDialogWarning, style: textStyle),
-              const SizedBox(height: SaldovoSpacing.xs),
-            ],
-            Text(
-              l10n.recurringArchivePauseCount(affectedRules),
-              style: textStyle,
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          Builder(
-            builder: (BuildContext dialogContext) => TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.actionCancel),
-            ),
-          ),
-          Builder(
-            builder: (BuildContext dialogContext) => FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(l10n.actionArchive),
-            ),
-          ),
-        ],
+        body: balanceCents != 0 ? l10n.accountsArchiveDialogWarning : null,
       );
-      if (confirmed != true || !mounted) {
+    } on Object catch (error) {
+      if (!mounted) {
         return;
       }
+      setState(() {
+        _actionError = error;
+        _retryAction = () => _archive(account, balanceCents);
+        _retryWithoutBusy = true;
+      });
+      return;
+    }
+    if (!confirmed || !mounted) {
+      return;
     }
     await _runAction(() async {
       await ref

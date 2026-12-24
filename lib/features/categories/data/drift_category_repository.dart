@@ -6,6 +6,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/ids/uuid_v7.dart';
 import '../../../core/time/wall_clock.dart';
+import '../../recurring/domain/recurring_status.dart';
 import '../domain/category.dart';
 import '../domain/category_repository.dart';
 import '../domain/category_validation.dart';
@@ -160,9 +161,11 @@ class DriftCategoryRepository implements CategoryRepository {
             .where(
               (RecurringRuleRow rule) =>
                   rule.categoryId == id &&
-                  !rule.paused &&
-                  (rule.endDate == null ||
-                      rule.nextDueDate.compareTo(rule.endDate!) <= 0),
+                  isRecurringRuleActive(
+                    nextDueDate: rule.nextDueDate,
+                    endDate: rule.endDate,
+                    paused: rule.paused,
+                  ),
             )
             .map((RecurringRuleRow rule) => rule.id)
             .toList(growable: false);

@@ -7,24 +7,13 @@ import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/delayed_skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/screen_error_state.dart';
-import '../../transactions/presentation/ledger_refresh.dart';
 import '../data/recurring_repository_provider.dart';
 import '../domain/recurring_rule.dart';
 import 'recurring_catchup_controller.dart';
 import 'recurring_form_screen.dart';
 import 'recurring_queries.dart';
 
-DateTime _systemNow() => DateTime.now();
-
-void _showSavedAndClose(
-  BuildContext context,
-  ProviderContainer container,
-  int created,
-) {
-  container.invalidate(recurringListDataProvider);
-  if (created > 0) {
-    refreshLedgerAfterMutation(container);
-  }
+void _showSavedAndClose(BuildContext context, int created) {
   if (!context.mounted) {
     return;
   }
@@ -51,12 +40,14 @@ void _showSavedAndClose(
 
 /// Route wrapper that loads accounts/categories and creates a recurring rule.
 class RecurringCreateScreen extends ConsumerWidget {
-  const RecurringCreateScreen({super.key, this.clock = _systemNow});
+  const RecurringCreateScreen({super.key, this.clock});
 
-  final DateTime Function() clock;
+  final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final DateTime Function() now =
+        clock ?? ref.read(recurringCatchUpClockProvider);
     return ref
         .watch(recurringCreateDataProvider)
         .when(
@@ -73,22 +64,18 @@ class RecurringCreateScreen extends ConsumerWidget {
           data: (RecurringFormData data) => RecurringFormScreen(
             accounts: data.accounts,
             categories: data.categories,
-            clock: clock,
+            clock: now,
             onSubmit: (RecurringRule rule) async {
-              final ProviderContainer container = ProviderScope.containerOf(
-                context,
-                listen: false,
-              );
               final repository = ref.read(recurringRepositoryProvider);
               final catchUp = ref.read(
                 recurringCatchUpControllerProvider.notifier,
               );
-              await repository.insert(rule, now: clock());
-              final int created = await catchUp.catchUp(now: clock());
+              await repository.insert(rule, now: now());
+              final int created = await catchUp.catchUp(now: now());
               if (!context.mounted) {
                 return;
               }
-              _showSavedAndClose(context, container, created);
+              _showSavedAndClose(context, created);
             },
           ),
         );
@@ -115,17 +102,15 @@ class _RecurringFormSkeleton extends StatelessWidget {
 
 /// Route wrapper that loads and edits an existing recurring rule.
 class RecurringEditScreen extends ConsumerWidget {
-  const RecurringEditScreen({
-    super.key,
-    required this.ruleId,
-    this.clock = _systemNow,
-  });
+  const RecurringEditScreen({super.key, required this.ruleId, this.clock});
 
   final String ruleId;
-  final DateTime Function() clock;
+  final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final DateTime Function() now =
+        clock ?? ref.read(recurringCatchUpClockProvider);
     return ref
         .watch(recurringEditDataProvider(ruleId))
         .when(
@@ -166,22 +151,18 @@ class RecurringEditScreen extends ConsumerWidget {
               initialRule: rule,
               accounts: data.accounts,
               categories: data.categories,
-              clock: clock,
+              clock: now,
               onSubmit: (RecurringRule updated) async {
-                final ProviderContainer container = ProviderScope.containerOf(
-                  context,
-                  listen: false,
-                );
                 final repository = ref.read(recurringRepositoryProvider);
                 final catchUp = ref.read(
                   recurringCatchUpControllerProvider.notifier,
                 );
-                await repository.update(updated, now: clock());
-                final int created = await catchUp.catchUp(now: clock());
+                await repository.update(updated, now: now());
+                final int created = await catchUp.catchUp(now: now());
                 if (!context.mounted) {
                   return;
                 }
-                _showSavedAndClose(context, container, created);
+                _showSavedAndClose(context, created);
               },
             );
           },

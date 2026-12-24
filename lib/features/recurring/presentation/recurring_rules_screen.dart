@@ -28,8 +28,6 @@ import 'recurring_presentation.dart';
 import 'recurring_queries.dart';
 import 'recurring_sheets.dart';
 
-DateTime _systemNow() => DateTime.now();
-
 enum _RecurringRowAction { edit, pause, resume, skip, delete }
 
 String _actionErrorMessage(Object error, AppLocalizations l10n) {
@@ -45,9 +43,9 @@ String _actionErrorMessage(Object error, AppLocalizations l10n) {
 /// Management list for recurring rules with active, paused and ended
 /// sections.
 class RecurringRulesScreen extends ConsumerStatefulWidget {
-  const RecurringRulesScreen({super.key, this.clock = _systemNow});
+  const RecurringRulesScreen({super.key, this.clock});
 
-  final DateTime Function() clock;
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<RecurringRulesScreen> createState() =>
@@ -58,6 +56,9 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
   bool _busy = false;
   Object? _actionError;
   Future<void> Function()? _retryAction;
+
+  DateTime _now() =>
+      widget.clock?.call() ?? ref.read(recurringCatchUpClockProvider)();
 
   void _openCreate() {
     unawaited(const RecurringCreateRoute().push<void>(context));
@@ -117,7 +118,7 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
 
   Future<void> _resume(RecurringRuleItem item) async {
     await _runAction(() async {
-      final DateTime now = widget.clock();
+      final DateTime now = _now();
       final repository = ref.read(recurringRepositoryProvider);
       final catchUp = ref.read(recurringCatchUpControllerProvider.notifier);
       await repository.resume(id: item.rule.id, now: now);
@@ -128,14 +129,14 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
   Future<void> _retryCatchUp() async {
     await ref
         .read(recurringCatchUpControllerProvider.notifier)
-        .catchUp(now: widget.clock());
+        .catchUp(now: _now());
   }
 
   Future<void> _skip(RecurringRuleItem item) async {
     final DateTime? due = DateTime.tryParse(item.rule.nextDueDate);
     final bool confirmed = await confirmRecurringSkip(
       context: context,
-      date: due ?? widget.clock(),
+      date: due ?? _now(),
     );
     if (!confirmed || !mounted) {
       return;
@@ -155,7 +156,7 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
     await _runAction(() async {
       await ref
           .read(recurringRepositoryProvider)
-          .softDelete(id: item.rule.id, deletedAt: widget.clock().toUtc());
+          .softDelete(id: item.rule.id, deletedAt: _now().toUtc());
     });
   }
 

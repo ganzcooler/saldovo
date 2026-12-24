@@ -12,3 +12,11 @@ void refreshLedgerAfterMutation(ProviderContainer container) {
   container.invalidate(accountBalancesProvider);
   container.invalidate(captureDataProvider);
 }
+
+/// Same invalidation from a provider [Ref] (e.g. background controllers).
+void refreshLedgerAfterMutationRef(Ref ref) {
+  ref.read(transactionsRevisionProvider.notifier).bump();
+  ref.invalidate(captureHistoryProvider);
+  ref.invalidate(accountBalancesProvider);
+  ref.invalidate(captureDataProvider);
+}

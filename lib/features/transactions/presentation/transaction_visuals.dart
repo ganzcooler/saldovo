@@ -80,24 +80,39 @@ class TransactionBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final SaldovoColors colors = context.saldovoColors;
     final AppLocalizations l10n = context.l10n;
-    final String text = switch (_kind) {
-      _TransactionBadgeKind.adjustment => l10n.adjustmentBadge,
-      _TransactionBadgeKind.archived => l10n.accountsArchivedBadge,
-      _TransactionBadgeKind.recurring => l10n.recurringTransactionBadge,
-    };
-    final Color background = switch (_kind) {
-      _TransactionBadgeKind.adjustment => colors.accentSoft,
-      _TransactionBadgeKind.archived => colors.surface2,
-      _TransactionBadgeKind.recurring => colors.primarySoft,
-    };
-    final Color foreground = switch (_kind) {
-      _TransactionBadgeKind.adjustment => colors.accentText,
-      _TransactionBadgeKind.archived => colors.muted,
-      _TransactionBadgeKind.recurring => colors.primary,
+    final ({
+      String text,
+      Color background,
+      Color foreground,
+      bool bordered,
+      bool withIcon,
+    })
+    style = switch (_kind) {
+      _TransactionBadgeKind.adjustment => (
+        text: l10n.adjustmentBadge,
+        background: colors.accentSoft,
+        foreground: colors.accentText,
+        bordered: false,
+        withIcon: false,
+      ),
+      _TransactionBadgeKind.archived => (
+        text: l10n.accountsArchivedBadge,
+        background: colors.surface2,
+        foreground: colors.muted,
+        bordered: true,
+        withIcon: false,
+      ),
+      _TransactionBadgeKind.recurring => (
+        text: l10n.recurringTransactionBadge,
+        background: colors.primarySoft,
+        foreground: colors.primary,
+        bordered: false,
+        withIcon: true,
+      ),
     };
     final Widget label = Text(
-      text,
-      style: SaldovoTypography.label.copyWith(color: foreground),
+      style.text,
+      style: SaldovoTypography.label.copyWith(color: style.foreground),
     );
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -105,17 +120,15 @@ class TransactionBadge extends StatelessWidget {
         vertical: 2,
       ),
       decoration: BoxDecoration(
-        color: background,
+        color: style.background,
         borderRadius: BorderRadius.circular(SaldovoRadii.pill),
-        border: _kind == _TransactionBadgeKind.archived
-            ? Border.all(color: colors.line)
-            : null,
+        border: style.bordered ? Border.all(color: colors.line) : null,
       ),
-      child: _kind == _TransactionBadgeKind.recurring
+      child: style.withIcon
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                AppIcon(Icons.repeat, size: 12, color: foreground),
+                AppIcon(Icons.repeat, size: 12, color: style.foreground),
                 const SizedBox(width: 2),
                 label,
               ],

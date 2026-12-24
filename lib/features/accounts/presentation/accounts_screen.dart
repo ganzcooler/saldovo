@@ -20,10 +20,8 @@ import '../../../core/widgets/screen_error_state.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../../core/domain/name_key.dart';
 import '../../../core/errors/error_messages.dart';
-import '../../../core/widgets/app_modal.dart';
 import '../../../core/router/router.dart';
-import '../../recurring/data/recurring_repository_provider.dart';
-import '../../recurring/domain/recurring_archive_impact.dart';
+import '../../recurring/presentation/recurring_archive_dialog.dart';
 import '../../recurring/presentation/recurring_queries.dart';
 import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
@@ -47,6 +45,7 @@ class AccountsScreen extends ConsumerStatefulWidget {
 class _AccountsScreenState extends ConsumerState<AccountsScreen> {
   Object? _actionError;
   Future<void> Function()? _retryAction;
+  bool _retryWithoutBusy = false;
   bool _busy = false;
 
   Future<bool> _runAction(Future<void> Function() operation) async {
@@ -57,6 +56,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       _busy = true;
       _actionError = null;
       _retryAction = null;
+      _retryWithoutBusy = false;
     });
     try {
       await operation();
@@ -83,6 +83,11 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
   Future<void> _retry() async {
     final Future<void> Function()? retry = _retryAction;
     if (retry == null) {
+      return;
+    }
+    if (_retryWithoutBusy) {
+      setState(() => _retryWithoutBusy = false);
+      await retry();
       return;
     }
     await _runAction(retry);
@@ -147,63 +152,30 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       );
   }
 
-  Future<int> _affectedRecurringRules(String accountId) async {
-    try {
-      final rules = await ref.read(recurringRepositoryProvider).getAll();
-      return countActiveRecurringRulesAffectedByAccountArchive(
-        rules,
-        accountId,
-      );
-    } on Object {
-      return 0;
-    }
-  }
-
   Future<void> _archive(Account account, int balanceCents) async {
     final AppLocalizations l10n = context.l10n;
-    final int affectedRules = await _affectedRecurringRules(account.id);
-    if (!mounted) {
-      return;
-    }
-    if (balanceCents != 0 || affectedRules > 0) {
-      final TextStyle textStyle = SaldovoTypography.body.copyWith(
-        color: context.saldovoColors.ink,
-      );
-      final bool? confirmed = await showAppDialog<bool>(
+    final bool confirmed;
+    try {
+      confirmed = await confirmArchiveIfNeeded(
         context: context,
+        countAffected: () =>
+            affectedRecurringRulesForAccountArchive(ref, account.id),
         title: l10n.accountsArchiveDialogTitle,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            if (balanceCents != 0) ...<Widget>[
-              Text(l10n.accountsArchiveDialogWarning, style: textStyle),
-              const SizedBox(height: SaldovoSpacing.xs),
-            ],
-            Text(
-              l10n.recurringArchivePauseCount(affectedRules),
-              style: textStyle,
-            ),
-          ],
-        ),
-        actions: <Widget>[
-          Builder(
-            builder: (BuildContext dialogContext) => TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.actionCancel),
-            ),
-          ),
-          Builder(
-            builder: (BuildContext dialogContext) => FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(l10n.actionArchive),
-            ),
-          ),
-        ],
+        body: balanceCents != 0 ? l10n.accountsArchiveDialogWarning : null,
       );
-      if (confirmed != true || !mounted) {
+    } on Object catch (error) {
+      if (!mounted) {
         return;
       }
+      setState(() {
+        _actionError = error;
+        _retryAction = () => _archive(account, balanceCents);
+        _retryWithoutBusy = true;
+      });
+      return;
+    }
+    if (!confirmed || !mounted) {
+      return;
     }
     await _runAction(() async {
       await ref
