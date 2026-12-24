@@ -19,6 +19,7 @@ import '../../../core/widgets/delayed_skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/screen_error_state.dart';
 import '../../categories/presentation/category_presentation.dart';
+import '../../categories/presentation/category_queries.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/presentation/transaction_actions.dart';
 import '../domain/monthly_report.dart';
@@ -45,7 +46,15 @@ class MonthlyReportScreen extends ConsumerStatefulWidget {
 class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
   late DateTime _today;
   late String _month;
+  MonthlyReport? _lastReport;
   final ScrollController _scrollController = ScrollController();
+  final FocusNode _titleFocusNode = FocusNode(debugLabel: 'report-title');
+  final FocusNode _monthPickerFocusNode = FocusNode(
+    debugLabel: 'report-month-picker',
+  );
+  final FocusNode _forecastInfoFocusNode = FocusNode(
+    debugLabel: 'report-forecast-info',
+  );
 
   @override
   void initState() {
@@ -57,6 +66,9 @@ class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _titleFocusNode.dispose();
+    _monthPickerFocusNode.dispose();
+    _forecastInfoFocusNode.dispose();
     super.dispose();
   }
 
@@ -70,11 +82,15 @@ class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
     }
   }
 
-  Future<void> _openMonthPicker(MonthlyReport report) async {
+  Future<void> _openMonthPicker(
+    MonthlyReport report, {
+    FocusNode? returnFocusTo,
+  }) async {
     final String? picked = await showReportMonthPickerSheet(
       context: context,
       report: report,
-      selectedMonth: _month,
+      selectedMonth: report.month,
+      returnFocusTo: returnFocusTo,
     );
     if (!mounted || picked == null) {
       return;
@@ -83,7 +99,11 @@ class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
   }
 
   Future<void> _openForecastMethod(MonthlyReport report) async {
-    await showReportForecastMethodSheet(context: context, report: report);
+    await showReportForecastMethodSheet(
+      context: context,
+      report: report,
+      returnFocusTo: _forecastInfoFocusNode,
+    );
   }
 
   Future<void> _openTransaction(String transactionId) async {
@@ -107,46 +127,69 @@ class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
     }
   }
 
-  void _openBudgetCategory(MonthlyReport report, String categoryId) {
-    _openCategory(report, categoryId);
-  }
-
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final String todayKey = WallClock.formatDate(_today);
-    final MonthlyReportQuery query = (month: _month, today: todayKey);
+    final MonthlyReportQuery query = (
+      month: _month,
+      today: todayKey,
+      uncategorizedName: l10n.captureWithoutCategory,
+    );
     final AsyncValue<MonthlyReport> reportAsync = ref.watch(
       monthlyReportProvider(query),
     );
-    final MonthlyReport? loadedReport = reportAsync.value;
+    final MonthlyReport? freshReport = reportAsync.value;
+    if (freshReport != null) {
+      _lastReport = freshReport;
+    }
+    final MonthlyReport? displayedReport = freshReport ?? _lastReport;
+    final String displayedMonth = displayedReport?.month ?? _month;
+    final String title = reportMonthTitle(displayedMonth);
+
+    Widget buildContent(MonthlyReport report) {
+      return _MonthlyReportContent(
+        report: report,
+        scrollController: _scrollController,
+        monthPickerFocusNode: _monthPickerFocusNode,
+        forecastInfoFocusNode: _forecastInfoFocusNode,
+        onSelectMonth: _selectMonth,
+        onOpenPicker: () => unawaited(
+          _openMonthPicker(report, returnFocusTo: _monthPickerFocusNode),
+        ),
+        onOpenCategory: (String? categoryId) =>
+            _openCategory(report, categoryId),
+        onOpenBudget: (String categoryId) => _openCategory(report, categoryId),
+        onOpenForecast: () => unawaited(_openForecastMethod(report)),
+        onOpenExpense: (String transactionId) =>
+            unawaited(_openTransaction(transactionId)),
+      );
+    }
+
     return AppScreenScaffold(
-      title: reportMonthTitle(_month),
+      title: title,
       titleKey: const ValueKey<String>('report-month-title'),
-      onTitleTap: loadedReport == null
+      titleFocusNode: _titleFocusNode,
+      titleSemanticsLabel: '$title, ${l10n.reportPickMonth}',
+      onTitleTap: displayedReport == null
           ? null
-          : () => unawaited(_openMonthPicker(loadedReport)),
+          : () => unawaited(
+              _openMonthPicker(displayedReport, returnFocusTo: _titleFocusNode),
+            ),
       showBackButton: true,
       child: reportAsync.when(
-        loading: () => const DelayedSkeleton(child: _MonthlyReportSkeleton()),
+        loading: () => displayedReport == null
+            ? const DelayedSkeleton(child: _MonthlyReportSkeleton())
+            : buildContent(displayedReport),
         error: (Object error, StackTrace stackTrace) => ScreenErrorState(
           title: l10n.reportLoadError,
           description: l10n.errorUnexpected,
-          onRetry: () => ref.invalidate(monthlyReportProvider(query)),
+          onRetry: () {
+            ref.invalidate(monthlyReportProvider(query));
+            ref.invalidate(allCategoriesProvider);
+          },
         ),
-        data: (MonthlyReport report) => _MonthlyReportContent(
-          report: report,
-          scrollController: _scrollController,
-          onSelectMonth: _selectMonth,
-          onOpenPicker: () => unawaited(_openMonthPicker(report)),
-          onOpenCategory: (String? categoryId) =>
-              _openCategory(report, categoryId),
-          onOpenBudget: (String categoryId) =>
-              _openBudgetCategory(report, categoryId),
-          onOpenForecast: () => unawaited(_openForecastMethod(report)),
-          onOpenExpense: (String transactionId) =>
-              unawaited(_openTransaction(transactionId)),
-        ),
+        data: buildContent,
       ),
     );
   }
@@ -156,6 +199,8 @@ class _MonthlyReportContent extends StatelessWidget {
   const _MonthlyReportContent({
     required this.report,
     required this.scrollController,
+    required this.monthPickerFocusNode,
+    required this.forecastInfoFocusNode,
     required this.onSelectMonth,
     required this.onOpenPicker,
     required this.onOpenCategory,
@@ -166,6 +211,8 @@ class _MonthlyReportContent extends StatelessWidget {
 
   final MonthlyReport report;
   final ScrollController scrollController;
+  final FocusNode monthPickerFocusNode;
+  final FocusNode forecastInfoFocusNode;
   final ValueChanged<String> onSelectMonth;
   final VoidCallback onOpenPicker;
   final ValueChanged<String?> onOpenCategory;
@@ -203,6 +250,7 @@ class _MonthlyReportContent extends StatelessWidget {
             onPrevious: () => onSelectMonth(shiftReportMonth(report.month, -1)),
             onNext: () => onSelectMonth(shiftReportMonth(report.month, 1)),
             onOpenPicker: onOpenPicker,
+            pickerFocusNode: monthPickerFocusNode,
           ),
           const SizedBox(height: SaldovoSpacing.md),
           _CashflowHero(report: report),
@@ -213,7 +261,11 @@ class _MonthlyReportContent extends StatelessWidget {
             _BudgetsSection(report: report, onTap: onOpenBudget),
             const SizedBox(height: SaldovoSpacing.lg),
           ],
-          _WealthSection(report: report, onOpenForecast: onOpenForecast),
+          _WealthSection(
+            report: report,
+            forecastInfoFocusNode: forecastInfoFocusNode,
+            onOpenForecast: onOpenForecast,
+          ),
           const SizedBox(height: SaldovoSpacing.lg),
           _LargestExpensesSection(report: report, onTap: onOpenExpense),
         ],
@@ -230,6 +282,7 @@ class _MonthHeader extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onOpenPicker,
+    required this.pickerFocusNode,
   });
 
   final MonthlyReport report;
@@ -238,6 +291,7 @@ class _MonthHeader extends StatelessWidget {
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final VoidCallback onOpenPicker;
+  final FocusNode pickerFocusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -256,6 +310,7 @@ class _MonthHeader extends StatelessWidget {
         Expanded(
           child: AppTappable(
             key: const ValueKey<String>('report-header-picker'),
+            focusNode: pickerFocusNode,
             semanticsLabel:
                 '${l10n.reportHeaderEyebrow}, $monthTitle, '
                 '${l10n.reportPickMonth}',
@@ -667,6 +722,8 @@ class _CategoriesSection extends StatelessWidget {
             reportMonthTitle(shiftReportMonth(report.month, -1)),
           )
         : l10n.reportCategorySectionSubtitleNoPrevious;
+    final List<ReportCategoryRow> expenseRows = report.expenseCategoryRows;
+    final List<ReportCategoryRow> incomeRows = report.incomeCategoryRows;
     final List<Widget> children = <Widget>[];
     if (report.categoryRows.isEmpty) {
       children.add(
@@ -681,41 +738,47 @@ class _CategoriesSection extends StatelessWidget {
         ),
       );
     } else {
-      bool incomeDividerAdded = false;
-      for (int index = 0; index < report.categoryRows.length; index++) {
-        final ReportCategoryRow row = report.categoryRows[index];
-        if (row.isIncome && !incomeDividerAdded) {
-          incomeDividerAdded = true;
-          children.add(
-            Padding(
-              key: const ValueKey<String>('report-categories-income-divider'),
-              padding: const EdgeInsets.fromLTRB(
-                SaldovoSpacing.sm,
-                SaldovoSpacing.xs,
-                SaldovoSpacing.sm,
-                2,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Text(
-                    l10n.reportIncomeBlock.toUpperCase(),
-                    style: SaldovoTypography.label.copyWith(
-                      color: colors.faint,
-                    ),
-                  ),
-                  const SizedBox(width: SaldovoSpacing.xs),
-                  Expanded(child: Divider(height: 1, color: colors.line)),
-                ],
-              ),
-            ),
-          );
-        }
+      for (int index = 0; index < expenseRows.length; index++) {
         children.add(
           _CategoryRowItem(
-            row: row,
+            row: expenseRows[index],
             report: report,
-            showDivider: index < report.categoryRows.length - 1,
-            onTap: () => onTap(row.categoryId),
+            showDivider:
+                index < expenseRows.length - 1 || incomeRows.isNotEmpty,
+            onTap: () => onTap(expenseRows[index].categoryId),
+          ),
+        );
+      }
+      if (incomeRows.isNotEmpty) {
+        children.add(
+          Padding(
+            key: const ValueKey<String>('report-categories-income-divider'),
+            padding: const EdgeInsets.fromLTRB(
+              SaldovoSpacing.sm,
+              SaldovoSpacing.xs,
+              SaldovoSpacing.sm,
+              2,
+            ),
+            child: Row(
+              children: <Widget>[
+                Text(
+                  l10n.reportIncomeBlock.toUpperCase(),
+                  style: SaldovoTypography.label.copyWith(color: colors.muted),
+                ),
+                const SizedBox(width: SaldovoSpacing.xs),
+                Expanded(child: Divider(height: 1, color: colors.line)),
+              ],
+            ),
+          ),
+        );
+      }
+      for (int index = 0; index < incomeRows.length; index++) {
+        children.add(
+          _CategoryRowItem(
+            row: incomeRows[index],
+            report: report,
+            showDivider: index < incomeRows.length - 1,
+            onTap: () => onTap(incomeRows[index].categoryId),
           ),
         );
       }
@@ -771,11 +834,18 @@ class _CategoryRowItem extends StatelessWidget {
         ? colors.ink
         : colors.muted;
     final String amountText = AppFormats.currencyCents(row.netExpenseCents);
+    final double barFraction = row.barFraction(
+      report.categoryMaxPositiveNetCents,
+    );
+    final String progressValueText = AppFormats.percent(
+      barFraction,
+      fractionDigits: 0,
+    );
     final String semanticsLabel = <String>[
       name,
-      amountText,
-      previousText,
-      ?splitText,
+      AppFormats.semanticCurrencyCents(row.netExpenseCents),
+      reportCategoryPreviousSemanticText(row: row, report: report, l10n: l10n),
+      ?reportCategorySplitSemanticText(row, l10n),
     ].join(', ');
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -783,7 +853,6 @@ class _CategoryRowItem extends StatelessWidget {
         AppTappable(
           key: ValueKey<String>('report-category-$id'),
           semanticsLabel: semanticsLabel,
-          excludeSemantics: true,
           borderRadius: BorderRadius.zero,
           onTap: onTap,
           child: Padding(
@@ -794,22 +863,24 @@ class _CategoryRowItem extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Container(
-                  width: SaldovoSizes.settingsIconContainer,
-                  height: SaldovoSizes.settingsIconContainer,
-                  decoration: BoxDecoration(
-                    color: row.category == null
-                        ? colors.surface2
-                        : categoryColor.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: AppIcon(
-                    row.category == null
-                        ? Icons.sell_outlined
-                        : categoryIconData(row.category!.icon),
-                    size: SaldovoSizes.iconSmall,
-                    color: categoryColor,
+                ExcludeSemantics(
+                  child: Container(
+                    width: SaldovoSizes.settingsIconContainer,
+                    height: SaldovoSizes.settingsIconContainer,
+                    decoration: BoxDecoration(
+                      color: row.category == null
+                          ? colors.surface2
+                          : categoryColor.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: AppIcon(
+                      row.category == null
+                          ? Icons.sell_outlined
+                          : categoryIconData(row.category!.icon),
+                      size: SaldovoSizes.iconSmall,
+                      color: categoryColor,
+                    ),
                   ),
                 ),
                 const SizedBox(width: SaldovoSpacing.xs),
@@ -817,34 +888,40 @@ class _CategoryRowItem extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: SaldovoTypography.rowTitle.copyWith(
-                                color: colors.ink,
+                      ExcludeSemantics(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SaldovoTypography.rowTitle.copyWith(
+                                  color: colors.ink,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: SaldovoSpacing.xs),
-                          Text(
-                            amountText,
-                            key: ValueKey<String>('report-category-net-$id'),
-                            style: SaldovoTypography.amountSmall.copyWith(
-                              color: amountColor,
+                            const SizedBox(width: SaldovoSpacing.xs),
+                            Text(
+                              amountText,
+                              key: ValueKey<String>('report-category-net-$id'),
+                              style: SaldovoTypography.amountSmall.copyWith(
+                                color: amountColor,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       const SizedBox(height: SaldovoSpacing.xs),
                       Semantics(
+                        key: ValueKey<String>('report-category-progress-$id'),
                         container: true,
                         role: SemanticsRole.progressBar,
                         label: name,
+                        value: progressValueText,
+                        minValue: '0',
+                        maxValue: '100',
                         child: ExcludeSemantics(
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(
@@ -852,10 +929,8 @@ class _CategoryRowItem extends StatelessWidget {
                             ),
                             child: LinearProgressIndicator(
                               key: ValueKey<String>('report-category-bar-$id'),
-                              value: row.barFraction(
-                                report.categoryMaxPositiveNetCents,
-                              ),
-                              minHeight: 4,
+                              value: barFraction,
+                              minHeight: SaldovoSizes.progressHeight,
                               backgroundColor: colors.surface2,
                               color: categoryColor,
                             ),
@@ -863,26 +938,15 @@ class _CategoryRowItem extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: SaldovoSpacing.xs),
-                      Wrap(
-                        spacing: SaldovoSpacing.xs,
-                        runSpacing: 2,
-                        children: <Widget>[
-                          Text(
-                            previousText,
-                            key: ValueKey<String>(
-                              'report-category-previous-$id',
-                            ),
-                            style: SaldovoTypography.rowDetail.copyWith(
-                              fontSize: 11,
-                              color: colors.muted,
-                              fontFeatures: SaldovoTypography.tabularFigures,
-                            ),
-                          ),
-                          if (splitText != null)
+                      ExcludeSemantics(
+                        child: Wrap(
+                          spacing: SaldovoSpacing.xs,
+                          runSpacing: 2,
+                          children: <Widget>[
                             Text(
-                              splitText,
+                              previousText,
                               key: ValueKey<String>(
-                                'report-category-split-$id',
+                                'report-category-previous-$id',
                               ),
                               style: SaldovoTypography.rowDetail.copyWith(
                                 fontSize: 11,
@@ -890,7 +954,21 @@ class _CategoryRowItem extends StatelessWidget {
                                 fontFeatures: SaldovoTypography.tabularFigures,
                               ),
                             ),
-                        ],
+                            if (splitText != null)
+                              Text(
+                                splitText,
+                                key: ValueKey<String>(
+                                  'report-category-split-$id',
+                                ),
+                                style: SaldovoTypography.rowDetail.copyWith(
+                                  fontSize: 11,
+                                  color: colors.muted,
+                                  fontFeatures:
+                                      SaldovoTypography.tabularFigures,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -974,15 +1052,30 @@ class _BudgetRowItem extends StatelessWidget {
     final String previousText = row.previousActualCents == null
         ? l10n.reportUnavailableValue
         : AppFormats.currencyCents(row.previousActualCents!);
+    final String previousSemantic = row.previousActualCents == null
+        ? l10n.reportUnavailableValue
+        : AppFormats.semanticCurrencyCents(row.previousActualCents!);
+    final String remainingSemantic = over
+        ? l10n.reportBudgetOver(
+            AppFormats.semanticCurrencyCents(row.remainingCents.abs()),
+          )
+        : l10n.reportBudgetRemaining(
+            AppFormats.semanticCurrencyCents(row.remainingCents),
+          );
+    final String progressValueText = AppFormats.percentInt(
+      (row.barFraction * 100).round(),
+    );
     final String semanticsLabel = <String>[
       row.category.name,
       if (row.archived) l10n.categoriesArchivedBadge,
       if (row.isNewInMonth) l10n.reportBudgetNewBadge,
-      '${l10n.budgetsActualLabel} ${AppFormats.currencyCents(row.actualCents)}',
-      '${l10n.budgetsBudgetLabel} ${AppFormats.currencyCents(row.budgetCents)}',
-      percentText,
-      remainingText,
-      '${l10n.reportBudgetPreviousLabel} $previousText',
+      '${l10n.budgetsActualLabel} '
+          '${AppFormats.semanticCurrencyCents(row.actualCents)}',
+      '${l10n.budgetsBudgetLabel} '
+          '${AppFormats.semanticCurrencyCents(row.budgetCents)}',
+      percentText.replaceAll('\u00A0', ' '),
+      remainingSemantic,
+      '${l10n.reportBudgetPreviousLabel} $previousSemantic',
     ].join(', ');
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -990,7 +1083,6 @@ class _BudgetRowItem extends StatelessWidget {
         AppTappable(
           key: ValueKey<String>('report-budget-$id'),
           semanticsLabel: semanticsLabel,
-          excludeSemantics: true,
           borderRadius: BorderRadius.zero,
           onTap: onTap,
           child: Padding(
@@ -1001,92 +1093,108 @@ class _BudgetRowItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Expanded(
-                      child: Wrap(
+                ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Expanded(
+                            child: Wrap(
+                              spacing: SaldovoSpacing.xs,
+                              runSpacing: 2,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: <Widget>[
+                                Text(
+                                  row.category.name,
+                                  style: SaldovoTypography.rowTitle.copyWith(
+                                    color: colors.ink,
+                                  ),
+                                ),
+                                if (row.archived) const CategoryArchivedBadge(),
+                                if (row.isNewInMonth)
+                                  Container(
+                                    key: ValueKey<String>(
+                                      'report-budget-new-$id',
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: SaldovoSpacing.xs,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colors.primarySoft,
+                                      borderRadius: BorderRadius.circular(
+                                        SaldovoRadii.pill,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      l10n.reportBudgetNewBadge,
+                                      style: SaldovoTypography.label.copyWith(
+                                        color: colors.primary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: SaldovoSpacing.xs),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(
+                                l10n.budgetsActualLabel,
+                                style: SaldovoTypography.label.copyWith(
+                                  color: colors.muted,
+                                ),
+                              ),
+                              Text(
+                                AppFormats.currencyCents(row.actualCents),
+                                key: ValueKey<String>(
+                                  'report-budget-actual-$id',
+                                ),
+                                style: SaldovoTypography.amountSmall.copyWith(
+                                  color: over ? colors.accentText : colors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: SaldovoSpacing.xs),
+                      Wrap(
                         spacing: SaldovoSpacing.xs,
-                        runSpacing: 2,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           Text(
-                            row.category.name,
-                            style: SaldovoTypography.rowTitle.copyWith(
-                              color: colors.ink,
+                            l10n.budgetsBudgetLabel,
+                            style: SaldovoTypography.rowDetail.copyWith(
+                              color: colors.muted,
                             ),
                           ),
-                          if (row.archived) const CategoryArchivedBadge(),
-                          if (row.isNewInMonth)
-                            Container(
-                              key: ValueKey<String>('report-budget-new-$id'),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: SaldovoSpacing.xs,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.primarySoft,
-                                borderRadius: BorderRadius.circular(
-                                  SaldovoRadii.pill,
-                                ),
-                              ),
-                              child: Text(
-                                l10n.reportBudgetNewBadge,
-                                style: SaldovoTypography.label.copyWith(
-                                  color: colors.primary,
-                                ),
-                              ),
+                          Text(
+                            AppFormats.currencyCents(row.budgetCents),
+                            key: ValueKey<String>('report-budget-amount-$id'),
+                            style: SaldovoTypography.rowDetail.copyWith(
+                              color: colors.ink,
+                              fontFeatures: SaldovoTypography.tabularFigures,
                             ),
+                          ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: SaldovoSpacing.xs),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          l10n.budgetsActualLabel,
-                          style: SaldovoTypography.label.copyWith(
-                            color: colors.muted,
-                          ),
-                        ),
-                        Text(
-                          AppFormats.currencyCents(row.actualCents),
-                          key: ValueKey<String>('report-budget-actual-$id'),
-                          style: SaldovoTypography.amountSmall.copyWith(
-                            color: over ? colors.accentText : colors.ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: SaldovoSpacing.xs),
-                Wrap(
-                  spacing: SaldovoSpacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      l10n.budgetsBudgetLabel,
-                      style: SaldovoTypography.rowDetail.copyWith(
-                        color: colors.muted,
-                      ),
-                    ),
-                    Text(
-                      AppFormats.currencyCents(row.budgetCents),
-                      key: ValueKey<String>('report-budget-amount-$id'),
-                      style: SaldovoTypography.rowDetail.copyWith(
-                        color: colors.ink,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Semantics(
+                  key: ValueKey<String>('report-budget-progress-$id'),
                   container: true,
                   role: SemanticsRole.progressBar,
                   label: l10n.budgetsProgressLabel,
+                  value: progressValueText,
+                  minValue: '0',
+                  maxValue: '100',
                   child: ExcludeSemantics(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(
@@ -1095,7 +1203,7 @@ class _BudgetRowItem extends StatelessWidget {
                       child: LinearProgressIndicator(
                         key: ValueKey<String>('report-budget-bar-$id'),
                         value: row.barFraction,
-                        minHeight: 5,
+                        minHeight: SaldovoSizes.progressHeight,
                         backgroundColor: colors.surface2,
                         color: barColor,
                       ),
@@ -1103,51 +1211,60 @@ class _BudgetRowItem extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: SaldovoSpacing.xs),
-                Row(
-                  children: <Widget>[
-                    Text(
-                      percentText,
-                      key: ValueKey<String>('report-budget-percent-$id'),
-                      style: SaldovoTypography.amountSmall.copyWith(
-                        color: budgetColor,
+                ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            percentText,
+                            key: ValueKey<String>('report-budget-percent-$id'),
+                            style: SaldovoTypography.amountSmall.copyWith(
+                              color: budgetColor,
+                            ),
+                          ),
+                          const SizedBox(width: SaldovoSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              remainingText,
+                              key: ValueKey<String>(
+                                'report-budget-remaining-$id',
+                              ),
+                              textAlign: TextAlign.end,
+                              overflow: TextOverflow.ellipsis,
+                              style: SaldovoTypography.rowDetail.copyWith(
+                                color: budgetColor,
+                                fontFeatures: SaldovoTypography.tabularFigures,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: SaldovoSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        remainingText,
-                        key: ValueKey<String>('report-budget-remaining-$id'),
-                        textAlign: TextAlign.end,
-                        overflow: TextOverflow.ellipsis,
-                        style: SaldovoTypography.rowDetail.copyWith(
-                          color: budgetColor,
-                          fontFeatures: SaldovoTypography.tabularFigures,
-                        ),
+                      const SizedBox(height: 2),
+                      Wrap(
+                        spacing: SaldovoSpacing.xs,
+                        children: <Widget>[
+                          Text(
+                            l10n.reportBudgetPreviousLabel,
+                            style: SaldovoTypography.rowDetail.copyWith(
+                              fontSize: 11,
+                              color: colors.muted,
+                            ),
+                          ),
+                          Text(
+                            previousText,
+                            key: ValueKey<String>('report-budget-previous-$id'),
+                            style: SaldovoTypography.rowDetail.copyWith(
+                              fontSize: 11,
+                              color: colors.muted,
+                              fontFeatures: SaldovoTypography.tabularFigures,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Wrap(
-                  spacing: SaldovoSpacing.xs,
-                  children: <Widget>[
-                    Text(
-                      l10n.reportBudgetPreviousLabel,
-                      style: SaldovoTypography.rowDetail.copyWith(
-                        fontSize: 11,
-                        color: colors.faint,
-                      ),
-                    ),
-                    Text(
-                      previousText,
-                      key: ValueKey<String>('report-budget-previous-$id'),
-                      style: SaldovoTypography.rowDetail.copyWith(
-                        fontSize: 11,
-                        color: colors.faint,
-                        fontFeatures: SaldovoTypography.tabularFigures,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -1164,9 +1281,14 @@ class _BudgetRowItem extends StatelessWidget {
 }
 
 class _WealthSection extends StatelessWidget {
-  const _WealthSection({required this.report, required this.onOpenForecast});
+  const _WealthSection({
+    required this.report,
+    required this.forecastInfoFocusNode,
+    required this.onOpenForecast,
+  });
 
   final MonthlyReport report;
+  final FocusNode forecastInfoFocusNode;
   final VoidCallback onOpenForecast;
 
   @override
@@ -1227,6 +1349,7 @@ class _WealthSection extends StatelessWidget {
                     key: const ValueKey<String>('report-forecast-info'),
                     icon: Icons.info_outline,
                     label: l10n.reportForecastMethodLabel,
+                    focusNode: forecastInfoFocusNode,
                     onPressed: onOpenForecast,
                   ),
                 ),
@@ -1333,9 +1456,9 @@ class _WealthSection extends StatelessWidget {
                     key: const ValueKey<String>('report-wealth-corrections'),
                     container: true,
                     label: l10n.reportWealthEquationSemantics(
-                      reportSignedCurrency(report.cashflowCents),
-                      reportSignedCurrency(report.adjustmentCents),
-                      reportSignedCurrency(report.wealthDeltaCents),
+                      reportSemanticSignedCurrency(report.cashflowCents),
+                      reportSemanticSignedCurrency(report.adjustmentCents),
+                      reportSemanticSignedCurrency(report.wealthDeltaCents),
                     ),
                     excludeSemantics: true,
                     child: Wrap(
@@ -1587,7 +1710,7 @@ class _LargestExpenseRow extends StatelessWidget {
       dateText,
       transaction.title,
       categoryName,
-      amountText,
+      AppFormats.semanticCurrencyCents(-transaction.amountCents),
     ].join(', ');
     return AppTappable(
       key: ValueKey<String>('report-largest-$id'),

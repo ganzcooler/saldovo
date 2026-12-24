@@ -21,6 +21,8 @@ class AppScreenScaffold extends StatelessWidget {
     this.shellTab,
     this.titleKey,
     this.onTitleTap,
+    this.titleFocusNode,
+    this.titleSemanticsLabel,
   });
 
   final String title;
@@ -35,18 +37,38 @@ class AppScreenScaffold extends StatelessWidget {
   /// monthly report's month picker).
   final Key? titleKey;
   final VoidCallback? onTitleTap;
+  final FocusNode? titleFocusNode;
+  final String? titleSemanticsLabel;
 
   @override
   Widget build(BuildContext context) {
     final SaldovoColors colors = context.saldovoColors;
     final TextStyle titleStyle = Theme.of(context).appBarTheme.titleTextStyle!
         .copyWith(color: colors.ink);
-    final Widget titleWidget = AppFocusTitle(
-      key: onTitleTap == null ? titleKey : null,
-      text: title,
-      style: titleStyle,
-      shellTab: shellTab,
-    );
+    final Widget titleWidget = onTitleTap == null
+        ? AppFocusTitle(
+            key: titleKey,
+            text: title,
+            style: titleStyle,
+            shellTab: shellTab,
+          )
+        : AppTappable(
+            key: titleKey,
+            onTap: onTitleTap,
+            focusNode: titleFocusNode,
+            autofocus: true,
+            header: true,
+            semanticsLabel: titleSemanticsLabel ?? title,
+            excludeSemantics: true,
+            borderRadius: BorderRadius.circular(SaldovoRadii.field),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SaldovoSpacing.xxs,
+                vertical: SaldovoSpacing.xxs,
+              ),
+              child: Text(title, style: titleStyle),
+            ),
+          );
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -57,22 +79,7 @@ class AppScreenScaffold extends StatelessWidget {
                 onPressed: () => Navigator.of(context).maybePop(),
               )
             : null,
-        title: onTitleTap == null
-            ? titleWidget
-            : AppTappable(
-                key: titleKey,
-                onTap: onTitleTap,
-                semanticsLabel: title,
-                excludeSemantics: true,
-                borderRadius: BorderRadius.circular(SaldovoRadii.field),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: SaldovoSpacing.xxs,
-                    vertical: SaldovoSpacing.xxs,
-                  ),
-                  child: titleWidget,
-                ),
-              ),
+        title: titleWidget,
         actions: actions,
       ),
       body: SafeArea(top: false, child: child),

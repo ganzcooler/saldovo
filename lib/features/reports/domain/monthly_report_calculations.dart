@@ -240,12 +240,11 @@ MonthlyReport buildMonthlyReport({
   required Map<String, int> trendEndCents,
   required Map<String, int> cashflowByMonth,
   required List<Transaction> topExpenses,
-  String uncategorizedName = 'Ohne Kategorie',
+  required String uncategorizedName,
 }) {
-  final String currentMonth = formatReportMonth(DateTime.parse(today));
-  final String lastCompletedMonth = lastCompletedReportMonth(
-    DateTime.parse(today),
-  );
+  final DateTime todayDate = DateTime.parse(today);
+  final String currentMonth = formatReportMonth(todayDate);
+  final String lastCompletedMonth = lastCompletedReportMonth(todayDate);
   final bool hasPreviousMonth = reportHasPreviousMonth(
     month: month,
     firstLedgerMonth: firstLedgerMonth,
@@ -327,10 +326,7 @@ MonthlyReport buildMonthlyReport({
     return compareGermanNames(a.category.name, b.category.name);
   });
 
-  final int netWorthEndCents =
-      trendEndCents[month] ??
-      trendEndCents[shiftReportMonth(month, 1)] ??
-      netWorthStartCents;
+  final int netWorthEndCents = trendEndCents[month] ?? netWorthStartCents;
   final List<String> trendMonths = reportTrendMonths(
     month: month,
     firstLedgerMonth: firstLedgerMonth,

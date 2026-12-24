@@ -71,7 +71,7 @@ final class MonthlyReportProvider
   }
 }
 
-String _$monthlyReportHash() => r'0fb1c5416b8669f351faeefe7ac7720a9cb8cdd9';
+String _$monthlyReportHash() => r'c239e8e28bd598675de232db24456348450bb26b';
 
 /// Loads and caches one monthly report. Dependencies watch ledger, budget and
 /// category revisions so data changes invalidate cached months.

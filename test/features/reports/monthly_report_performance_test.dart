@@ -78,7 +78,11 @@ Future<int> _medianReportMillis(AppDatabase db, String month) async {
     overrides: <Override>[appDatabaseProvider.overrideWithValue(db)],
   );
   addTearDown(container.dispose);
-  final MonthlyReportQuery query = (month: month, today: '2026-12-16');
+  final MonthlyReportQuery query = (
+    month: month,
+    today: '2026-12-16',
+    uncategorizedName: 'Ohne Kategorie',
+  );
   // Warm up SQLite cache, Dart JIT and category queries.
   await container.read(monthlyReportProvider(query).future);
   final List<int> elapsed = <int>[];

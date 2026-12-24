@@ -49,6 +49,11 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
 
   String get _month => WallClock.formatMonth(widget.clock());
 
+  void _refreshBudgetData(ProviderContainer container, String month) {
+    container.invalidate(budgetManagementDataProvider(month));
+    container.read(budgetsRevisionProvider.notifier).bump();
+  }
+
   Future<void> _openAdd() async {
     final String month = _month;
     final BudgetManagementData? data = ref
@@ -69,8 +74,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       clock: widget.clock,
     );
     if (outcome == BudgetSheetOutcome.saved) {
-      container.invalidate(budgetManagementDataProvider(month));
-      container.read(budgetsRevisionProvider.notifier).bump();
+      _refreshBudgetData(container, month);
     }
     if (!mounted) {
       return;
@@ -94,8 +98,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       clock: widget.clock,
     );
     if (outcome == BudgetSheetOutcome.saved) {
-      container.invalidate(budgetManagementDataProvider(month));
-      container.read(budgetsRevisionProvider.notifier).bump();
+      _refreshBudgetData(container, month);
     }
   }
 
@@ -125,8 +128,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     });
     try {
       await operation();
-      container.invalidate(budgetManagementDataProvider(month));
-      container.read(budgetsRevisionProvider.notifier).bump();
+      _refreshBudgetData(container, month);
       if (!mounted) {
         return;
       }

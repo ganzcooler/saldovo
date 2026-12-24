@@ -378,8 +378,6 @@
   "transactionsAdjustmentNote": "Saldenkorrektur: zählt nicht zu Cashflow, Ausgaben, Budgets oder Prognose. Betrag, Datum und Notiz sind editierbar; Löschen ist nicht möglich.",
   "transactionsAdjustmentLockedNote": "Konto ist archiviert – Saldenkorrekturen sind erst nach Wiederherstellen wieder editierbar.",
   "transactionsArchivedNote": "Archiviert: Die Buchung bleibt in der Historie sichtbar und kann normal bearbeitet oder gelöscht werden.",
-  "reportsEmptyTitle": "Auswertungen",
-  "reportsEmptyDescription": "Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.",
 
   "reportsMonthlyReportAction": "Monatsbericht",
   "reportsEntryDescription": "Ruhiger Rückblick auf abgeschlossene Kalendermonate: Cashflow, Kategorien, Budgets, Vermögen mit Prognose und größte Einzelausgaben.",

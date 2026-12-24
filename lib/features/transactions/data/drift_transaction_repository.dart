@@ -20,10 +20,6 @@ const String _netWorthDeltaSql =
     "CASE WHEN type = 'expense' THEN -amount_cents "
     "WHEN type = 'transfer' THEN 0 ELSE amount_cents END";
 
-const String _monthlyCashflowSql =
-    "SUM(CASE WHEN type = 'income' THEN amount_cents "
-    'ELSE -amount_cents END)';
-
 /// Validated month boundaries: `start` inclusive and `end` exclusive minutes.
 ({String start, String end}) _monthMinuteBounds(String month) {
   if (month.length != 7 || month[4] != '-') {
@@ -604,45 +600,6 @@ ORDER BY t.occurred_at, t.id, r.account_id''';
   }
 
   @override
-  Future<Map<String?, CategoryMonthTotals>> categoryMonthTotals({
-    required String month,
-  }) {
-    final ({String start, String end}) range;
-    try {
-      range = _monthMinuteBounds(month);
-    } on ValidationFailure catch (error) {
-      return Future<Map<String?, CategoryMonthTotals>>.error(error);
-    }
-    return guardStorage(() async {
-      final List<QueryRow> rows = await _db
-          .customSelect(
-            'SELECT category_id, '
-            "  COALESCE(SUM(CASE WHEN type = 'expense' "
-            '    THEN amount_cents ELSE 0 END), 0) AS expense_cents, '
-            "  COALESCE(SUM(CASE WHEN type = 'income' "
-            '    THEN amount_cents ELSE 0 END), 0) AS income_cents '
-            'FROM transactions INDEXED BY idx_tx_occurred '
-            'WHERE deleted_at IS NULL '
-            "AND type IN ('expense', 'income') "
-            'AND occurred_at >= ? AND occurred_at < ? '
-            'GROUP BY category_id',
-            variables: <Variable<Object>>[
-              Variable<String>(range.start),
-              Variable<String>(range.end),
-            ],
-          )
-          .get();
-      return <String?, CategoryMonthTotals>{
-        for (final QueryRow row in rows)
-          row.readNullable<String>('category_id'): CategoryMonthTotals(
-            expenseCents: row.read<int>('expense_cents'),
-            incomeCents: row.read<int>('income_cents'),
-          ),
-      };
-    });
-  }
-
-  @override
   Future<MonthlyActivityTotals> monthlyActivityTotals({required String month}) {
     final ({String start, String end}) range;
     try {
@@ -781,120 +738,6 @@ ORDER BY t.occurred_at, t.id, r.account_id''';
           )
           .getSingleOrNull();
       return row?.read<String>('occurred_at').substring(0, 7);
-    });
-  }
-
-  @override
-  Future<Map<String, int>> monthlyCashflows({
-    required String fromMonth,
-    required String toMonth,
-  }) {
-    final ({String start, String end}) from;
-    final ({String start, String end}) to;
-    try {
-      from = _monthMinuteBounds(fromMonth);
-      to = _monthMinuteBounds(toMonth);
-      if (fromMonth.compareTo(toMonth) > 0) {
-        throw const ValidationFailure(field: 'month');
-      }
-    } on ValidationFailure catch (error) {
-      return Future<Map<String, int>>.error(error);
-    }
-    return guardStorage(() async {
-      final List<QueryRow> rows = await _db
-          .customSelect(
-            'SELECT substr(occurred_at, 1, 7) AS month, '
-            '  COALESCE($_monthlyCashflowSql, 0) AS cashflow_cents '
-            'FROM transactions INDEXED BY idx_tx_occurred '
-            'WHERE deleted_at IS NULL '
-            "AND type IN ('income', 'expense') "
-            'AND occurred_at >= ? AND occurred_at < ? '
-            'GROUP BY substr(occurred_at, 1, 7)',
-            variables: <Variable<Object>>[
-              Variable<String>(from.start),
-              Variable<String>(to.end),
-            ],
-          )
-          .get();
-      return <String, int>{
-        for (final QueryRow row in rows)
-          row.read<String>('month'): row.read<int>('cashflow_cents'),
-      };
-    });
-  }
-
-  @override
-  Future<int> netWorthBefore({required String occurredBefore}) {
-    if (!WallClock.isValidMinute(occurredBefore)) {
-      return Future<int>.error(
-        const ValidationFailure(field: 'occurredBefore'),
-      );
-    }
-    return guardStorage(() async {
-      final QueryRow row = await _db
-          .customSelect(
-            'SELECT COALESCE(SUM($_netWorthDeltaSql), 0) AS net_worth_cents '
-            'FROM transactions INDEXED BY idx_tx_occurred '
-            'WHERE deleted_at IS NULL AND occurred_at < ?',
-            variables: <Variable<Object>>[Variable<String>(occurredBefore)],
-          )
-          .getSingle();
-      return row.read<int>('net_worth_cents');
-    });
-  }
-
-  @override
-  Future<Map<String, int>> netWorthMonthEnds({
-    required String fromMonth,
-    required String toMonth,
-  }) {
-    final ({String start, String end}) fromRange;
-    final ({String start, String end}) toRange;
-    try {
-      fromRange = _monthMinuteBounds(fromMonth);
-      toRange = _monthMinuteBounds(toMonth);
-      if (fromMonth.compareTo(toMonth) > 0) {
-        throw const ValidationFailure(field: 'month');
-      }
-    } on ValidationFailure catch (error) {
-      return Future<Map<String, int>>.error(error);
-    }
-    return guardStorage(() async {
-      final QueryRow beforeRow = await _db
-          .customSelect(
-            'SELECT COALESCE(SUM($_netWorthDeltaSql), 0) AS net_worth_cents '
-            'FROM transactions INDEXED BY idx_tx_occurred '
-            'WHERE deleted_at IS NULL AND occurred_at < ?',
-            variables: <Variable<Object>>[Variable<String>(fromRange.start)],
-          )
-          .getSingle();
-      final List<QueryRow> deltaRows = await _db
-          .customSelect(
-            'SELECT substr(occurred_at, 1, 7) AS month, '
-            '  COALESCE(SUM($_netWorthDeltaSql), 0) AS delta_cents '
-            'FROM transactions INDEXED BY idx_tx_occurred '
-            'WHERE deleted_at IS NULL '
-            'AND occurred_at >= ? AND occurred_at < ? '
-            'GROUP BY substr(occurred_at, 1, 7)',
-            variables: <Variable<Object>>[
-              Variable<String>(fromRange.start),
-              Variable<String>(toRange.end),
-            ],
-          )
-          .get();
-      final Map<String, int> deltasByMonth = <String, int>{
-        for (final QueryRow row in deltaRows)
-          row.read<String>('month'): row.read<int>('delta_cents'),
-      };
-      final Map<String, int> result = <String, int>{};
-      int running = beforeRow.read<int>('net_worth_cents');
-      String month = fromMonth;
-      while (month.compareTo(toMonth) <= 0) {
-        running += deltasByMonth[month] ?? 0;
-        result[month] = running;
-        month = _shiftMonth(month, 1);
-      }
-      return result;
     });
   }
 

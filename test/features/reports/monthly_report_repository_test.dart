@@ -3,7 +3,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/errors/app_failure.dart';
-import 'package:saldovo/features/accounts/domain/account.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 import 'package:saldovo/features/transactions/domain/transaction_repository.dart';
@@ -60,263 +59,6 @@ void main() {
         expect(await repo.firstLedgerMonth(), '2025-02');
       },
     );
-  });
-
-  group('categoryMonthTotals', () {
-    test(
-      'groups gross expense and income incl uncategorized within month',
-      () async {
-        await fx.addTransaction(
-          id: 'expense',
-          accountId: account,
-          categoryId: 'food',
-          type: TransactionType.expense,
-          amountCents: 4000,
-          occurredAt: '2026-11-01T00:00',
-        );
-        await fx.addTransaction(
-          id: 'refund',
-          accountId: account,
-          categoryId: 'food',
-          type: TransactionType.income,
-          amountCents: 1000,
-          occurredAt: '2026-11-30T23:59',
-        );
-        await fx.addTransaction(
-          id: 'zero-net',
-          accountId: account,
-          categoryId: 'rent',
-          type: TransactionType.expense,
-          amountCents: 2500,
-          occurredAt: '2026-11-10T10:00',
-        );
-        await fx.addTransaction(
-          id: 'zero-net-refund',
-          accountId: account,
-          categoryId: 'rent',
-          type: TransactionType.income,
-          amountCents: 2500,
-          occurredAt: '2026-11-11T10:00',
-        );
-        await fx.addTransaction(
-          id: 'uncategorized',
-          accountId: account,
-          type: TransactionType.expense,
-          amountCents: 300,
-          occurredAt: '2026-11-12T10:00',
-        );
-        await fx.addTransaction(
-          id: 'uncategorized-income',
-          accountId: account,
-          type: TransactionType.income,
-          amountCents: 100,
-          occurredAt: '2026-11-13T10:00',
-        );
-        await fx.addTransaction(
-          id: 'deleted',
-          accountId: account,
-          categoryId: 'food',
-          type: TransactionType.expense,
-          amountCents: 9999,
-          occurredAt: '2026-11-14T10:00',
-          deletedAt: DateTime.utc(2026, 11, 15),
-        );
-        await fx.addTransaction(
-          id: 'transfer',
-          accountId: account,
-          targetAccountId: target,
-          type: TransactionType.transfer,
-          amountCents: 5000,
-          occurredAt: '2026-11-15T10:00',
-        );
-        await fx.addTransaction(
-          id: 'adjustment',
-          accountId: account,
-          type: TransactionType.adjustment,
-          amountCents: 2000,
-          occurredAt: '2026-11-16T10:00',
-        );
-        await fx.addTransaction(
-          id: 'before',
-          accountId: account,
-          categoryId: 'food',
-          type: TransactionType.expense,
-          amountCents: 100,
-          occurredAt: '2026-10-31T23:59',
-        );
-        await fx.addTransaction(
-          id: 'after',
-          accountId: account,
-          categoryId: 'food',
-          type: TransactionType.expense,
-          amountCents: 100,
-          occurredAt: '2026-12-01T00:00',
-        );
-
-        final Map<String?, CategoryMonthTotals> totals = await repo
-            .categoryMonthTotals(month: '2026-11');
-        expect(totals.keys.toSet(), <String?>{'food', 'rent', null});
-        final CategoryMonthTotals food = totals['food']!;
-        expect(food.expenseCents, 4000);
-        expect(food.incomeCents, 1000);
-        expect(food.netExpenseCents, 3000);
-        final CategoryMonthTotals rent = totals['rent']!;
-        expect(rent.expenseCents, 2500);
-        expect(rent.incomeCents, 2500);
-        expect(rent.netExpenseCents, 0);
-        final CategoryMonthTotals uncategorized = totals[null]!;
-        expect(uncategorized.expenseCents, 300);
-        expect(uncategorized.incomeCents, 100);
-        expect(uncategorized.netExpenseCents, 200);
-      },
-    );
-  });
-
-  group('monthlyCashflows', () {
-    test('aggregates income minus expenses per month and excludes adjustments/transfers', () async {
-      await fx.addTransaction(
-        accountId: account,
-        categoryId: 'food',
-        type: TransactionType.income,
-        amountCents: 10000,
-        occurredAt: '2026-09-10T10:00',
-      );
-      await fx.addTransaction(
-        accountId: account,
-        categoryId: 'food',
-        type: TransactionType.expense,
-        amountCents: 4000,
-        occurredAt: '2026-09-11T10:00',
-      );
-      await fx.addTransaction(
-        accountId: account,
-        type: TransactionType.adjustment,
-        amountCents: 5000,
-        occurredAt: '2026-09-12T10:00',
-      );
-      await fx.addTransaction(
-        accountId: account,
-        type: TransactionType.transfer,
-        targetAccountId: target,
-        amountCents: 3000,
-        occurredAt: '2026-09-13T10:00',
-      );
-      await fx.addTransaction(
-        accountId: account,
-        categoryId: 'food',
-        type: TransactionType.expense,
-        amountCents: 2500,
-        occurredAt: '2026-11-01T00:00',
-      );
-      await fx.addTransaction(
-        accountId: account,
-        categoryId: 'food',
-        type: TransactionType.expense,
-        amountCents: 123,
-        occurredAt: '2026-12-01T00:00',
-      );
-
-      expect(
-        await repo.monthlyCashflows(fromMonth: '2026-09', toMonth: '2026-11'),
-        <String, int>{'2026-09': 6000, '2026-11': -2500},
-      );
-    });
-  });
-
-  group('net worth snapshots', () {
-    test('balances include archived accounts, liabilities, adjustments and neutral transfers', () async {
-      final String archived = (await fx.addAccount(
-        id: 'archived',
-        name: 'Alt',
-        type: AccountType.liability,
-        archivedAt: DateTime.utc(2026, 1, 1),
-      )).id;
-      await fx.addTransaction(
-        id: 'opening',
-        accountId: account,
-        type: TransactionType.adjustment,
-        amountCents: 10000,
-        occurredAt: '2026-01-01T00:00',
-      );
-      await fx.addTransaction(
-        id: 'income',
-        accountId: account,
-        type: TransactionType.income,
-        amountCents: 5000,
-        occurredAt: '2026-01-15T10:00',
-      );
-      await fx.addTransaction(
-        id: 'expense',
-        accountId: account,
-        type: TransactionType.expense,
-        amountCents: 2000,
-        occurredAt: '2026-02-10T10:00',
-      );
-      await fx.addTransaction(
-        id: 'transfer',
-        accountId: account,
-        targetAccountId: archived,
-        type: TransactionType.transfer,
-        amountCents: 3000,
-        occurredAt: '2026-02-11T10:00',
-      );
-      await fx.addTransaction(
-        id: 'archived-expense',
-        accountId: archived,
-        type: TransactionType.expense,
-        amountCents: 1000,
-        occurredAt: '2026-03-05T10:00',
-      );
-      await fx.addTransaction(
-        id: 'deleted',
-        accountId: account,
-        type: TransactionType.income,
-        amountCents: 9999,
-        occurredAt: '2026-02-20T10:00',
-        deletedAt: DateTime.utc(2026, 2, 21),
-      );
-
-      expect(await repo.netWorthBefore(occurredBefore: '2026-01-01T00:00'), 0);
-      expect(
-        await repo.netWorthBefore(occurredBefore: '2026-02-01T00:00'),
-        15000,
-      );
-      expect(
-        await repo.netWorthBefore(occurredBefore: '2026-03-01T00:00'),
-        13000,
-      );
-      expect(
-        await repo.netWorthBefore(occurredBefore: '2026-04-01T00:00'),
-        12000,
-      );
-
-      expect(
-        await repo.netWorthMonthEnds(fromMonth: '2026-01', toMonth: '2026-03'),
-        <String, int>{'2026-01': 15000, '2026-02': 13000, '2026-03': 12000},
-      );
-      expect(
-        await repo.netWorthMonthEnds(fromMonth: '2026-02', toMonth: '2026-02'),
-        <String, int>{'2026-02': 13000},
-      );
-    });
-
-    test('month end snapshots keep negative net worth signed', () async {
-      await fx.addTransaction(
-        id: 'opening',
-        accountId: account,
-        type: TransactionType.adjustment,
-        amountCents: -5000,
-        occurredAt: '2026-01-01T00:00',
-      );
-      expect(
-        await repo.netWorthBefore(occurredBefore: '2026-02-01T00:00'),
-        -5000,
-      );
-      expect(
-        await repo.netWorthMonthEnds(fromMonth: '2026-01', toMonth: '2026-02'),
-        <String, int>{'2026-01': -5000, '2026-02': -5000},
-      );
-    });
   });
 
   group('topExpensesForMonth', () {
@@ -525,15 +267,11 @@ void main() {
 
   test('rejects invalid months and month ranges', () async {
     await expectLater(
-      repo.categoryMonthTotals(month: '2026-13'),
+      repo.monthlyActivityTotals(month: '2026-13'),
       throwsA(isA<ValidationFailure>()),
     );
     await expectLater(
-      repo.monthlyCashflows(fromMonth: '2026-12', toMonth: '2026-11'),
-      throwsA(isA<ValidationFailure>()),
-    );
-    await expectLater(
-      repo.netWorthMonthEnds(fromMonth: '2026-12', toMonth: '2026-11'),
+      repo.ledgerMonthSeries(fromMonth: '2026-12', toMonth: '2026-11'),
       throwsA(isA<ValidationFailure>()),
     );
     await expectLater(
@@ -554,34 +292,39 @@ void main() {
             .join('\n');
       }
 
-      final String categories = await plan(
+      final String activity = await plan(
         'SELECT category_id, '
-        "SUM(CASE WHEN type = 'expense' THEN amount_cents ELSE 0 END) AS expense_cents, "
-        "SUM(CASE WHEN type = 'income' THEN amount_cents ELSE 0 END) AS income_cents "
+        "COALESCE(SUM(CASE WHEN type = 'income' THEN amount_cents ELSE 0 END), 0) AS income_cents, "
+        "COALESCE(SUM(CASE WHEN type = 'expense' THEN amount_cents ELSE 0 END), 0) AS expense_cents, "
+        "COALESCE(SUM(CASE WHEN type = 'adjustment' THEN amount_cents ELSE 0 END), 0) AS adjustment_cents, "
+        'COUNT(*) AS entry_count '
         'FROM transactions INDEXED BY idx_tx_occurred '
-        "WHERE deleted_at IS NULL AND type IN ('expense','income') "
-        'AND occurred_at >= ? AND occurred_at < ? GROUP BY category_id',
+        'WHERE deleted_at IS NULL AND occurred_at >= ? AND occurred_at < ? '
+        'GROUP BY category_id',
         <Variable<Object>>[
           const Variable<String>('2026-11-01T00:00'),
           const Variable<String>('2026-12-01T00:00'),
         ],
       );
-      expect(categories, contains('idx_tx_occurred'));
-      expect(categories, isNot(contains('SCAN transactions')));
+      expect(activity, contains('idx_tx_occurred'));
+      expect(activity, isNot(contains('SCAN transactions')));
 
-      final String cashflows = await plan(
-        "SELECT substr(occurred_at, 1, 7) AS month, "
-        "SUM(CASE WHEN type = 'income' THEN amount_cents ELSE -amount_cents END) AS cashflow_cents "
+      final String series = await plan(
+        'SELECT substr(occurred_at, 1, 7) AS month, '
+        "COALESCE(SUM(CASE WHEN type = 'expense' THEN -amount_cents "
+        "WHEN type = 'transfer' THEN 0 ELSE amount_cents END), 0) AS delta_cents, "
+        "COALESCE(SUM(CASE WHEN type = 'income' THEN amount_cents "
+        "WHEN type = 'expense' THEN -amount_cents ELSE 0 END), 0) AS cashflow_cents "
         'FROM transactions INDEXED BY idx_tx_occurred '
-        "WHERE deleted_at IS NULL AND type IN ('expense','income') "
-        'AND occurred_at >= ? AND occurred_at < ? GROUP BY substr(occurred_at, 1, 7)',
+        'WHERE deleted_at IS NULL AND occurred_at >= ? AND occurred_at < ? '
+        'GROUP BY substr(occurred_at, 1, 7)',
         <Variable<Object>>[
-          const Variable<String>('2026-06-01T00:00'),
+          const Variable<String>('2025-12-01T00:00'),
           const Variable<String>('2026-12-01T00:00'),
         ],
       );
-      expect(cashflows, contains('idx_tx_occurred'));
-      expect(cashflows, isNot(contains('SCAN transactions')));
+      expect(series, contains('idx_tx_occurred'));
+      expect(series, isNot(contains('SCAN transactions')));
 
       final String top = await plan(
         "SELECT t.* FROM transactions t INDEXED BY idx_tx_type_occurred "

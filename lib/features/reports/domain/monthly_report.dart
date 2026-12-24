@@ -30,8 +30,6 @@ abstract class ReportCategoryRow with _$ReportCategoryRow {
 
   bool get isIncome => netExpenseCents < 0;
 
-  bool get hasMixedActivity => expenseCents > 0 && incomeCents > 0;
-
   /// Relative bar against the largest positive net category of the month.
   double barFraction(int maxPositiveNetCents) {
     if (netExpenseCents <= 0 || maxPositiveNetCents <= 0) {

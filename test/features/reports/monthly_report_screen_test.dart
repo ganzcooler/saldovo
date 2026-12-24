@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsRole;
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
@@ -11,6 +13,8 @@ import 'package:saldovo/core/l10n/app_formats.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_colors.dart';
 import 'package:saldovo/core/theme/app_typography.dart';
+import 'package:saldovo/core/widgets/app_icon_action.dart';
+import 'package:saldovo/core/widgets/app_tappable.dart';
 import 'package:saldovo/core/widgets/delayed_skeleton.dart';
 import 'package:saldovo/core/widgets/screen_error_state.dart';
 import 'package:saldovo/features/accounts/data/account_repository_provider.dart';
@@ -22,9 +26,11 @@ import 'package:saldovo/features/budgets/domain/budget_repository.dart';
 import 'package:saldovo/features/budgets/presentation/budget_revision.dart';
 import 'package:saldovo/features/categories/data/category_repository_provider.dart';
 import 'package:saldovo/features/categories/data/drift_category_repository.dart';
+import 'package:saldovo/features/categories/domain/category_repository.dart';
 import 'package:saldovo/features/reports/domain/monthly_report_calculations.dart';
 import 'package:saldovo/features/reports/presentation/monthly_report_provider.dart';
 import 'package:saldovo/features/reports/presentation/monthly_report_screen.dart';
+import 'package:saldovo/features/reports/presentation/report_formatting.dart';
 import 'package:saldovo/features/reports/presentation/reports_screen.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/data/transaction_repository_provider.dart';
@@ -33,6 +39,7 @@ import 'package:saldovo/features/transactions/domain/transaction_repository.dart
 import 'package:saldovo/features/transactions/presentation/transactions_revision.dart';
 import 'package:saldovo/features/transactions/presentation/transactions_screen.dart';
 
+import '../../helpers/controllable_category_repository.dart';
 import '../../helpers/database_fixture.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/router_app.dart';
@@ -65,12 +72,15 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 class _DelayedReportTransactionRepository extends DriftTransactionRepository {
   _DelayedReportTransactionRepository(super.db);
 
-  Completer<void> gate = Completer<void>();
+  Completer<void>? gate;
   bool failNext = false;
 
   @override
   Future<String?> firstLedgerMonth() async {
-    await gate.future;
+    final Completer<void>? pendingGate = gate;
+    if (pendingGate != null) {
+      await pendingGate.future;
+    }
     if (failNext) {
       throw const StorageFailure();
     }
@@ -82,20 +92,11 @@ class _CountingTransactionRepository extends DriftTransactionRepository {
   _CountingTransactionRepository(super.db);
 
   int firstLedgerCalls = 0;
-  int categoryCalls = 0;
 
   @override
   Future<String?> firstLedgerMonth() {
     firstLedgerCalls++;
     return super.firstLedgerMonth();
-  }
-
-  @override
-  Future<Map<String?, CategoryMonthTotals>> categoryMonthTotals({
-    required String month,
-  }) {
-    categoryCalls++;
-    return super.categoryMonthTotals(month: month);
   }
 }
 
@@ -116,8 +117,10 @@ void main() {
     DateTime Function()? clock,
     TransactionRepository? transactionRepository,
     BudgetRepository? budgetRepository,
+    CategoryRepository? categoryRepository,
     double textScale = 1,
     Size? surfaceSize,
+    bool disableAnimations = false,
   }) async {
     final TransactionRepository transactions =
         transactionRepository ?? DriftTransactionRepository(db);
@@ -129,12 +132,13 @@ void main() {
       ),
       textScale: textScale,
       surfaceSize: surfaceSize,
+      disableAnimations: disableAnimations,
       overrides: <Override>[
         accountRepositoryProvider.overrideWithValue(
           DriftAccountRepository(db, transactions: transactions),
         ),
         categoryRepositoryProvider.overrideWithValue(
-          DriftCategoryRepository(db),
+          categoryRepository ?? DriftCategoryRepository(db),
         ),
         budgetRepositoryProvider.overrideWithValue(
           budgetRepository ?? DriftBudgetRepository(db),
@@ -1315,7 +1319,15 @@ void main() {
               )
               .properties
               .label,
-          contains(forecastEnd),
+          l10n.reportChartSemantics(
+            AppFormats.semanticCurrencyCents(start),
+            AppFormats.semanticCurrencyCents(anchor),
+            reportSemanticSignedCurrency(107225),
+            l10n.reportChartForecastEnd(
+              reportMonthShort('2027-11'),
+              AppFormats.semanticCurrencyCents(anchor + 40000 * 12),
+            ),
+          ),
         );
         expect(
           find.byKey(const ValueKey<String>('report-wealth-corrections')),
@@ -1625,7 +1637,7 @@ void main() {
             )
             .properties
             .label,
-        contains(AppFormats.currencyCents(-550000)),
+        contains(AppFormats.semanticCurrencyCents(-550000)),
       );
     });
   });
@@ -1908,7 +1920,7 @@ void main() {
     ) async {
       await fx.addAccount(id: 'a', name: 'Giro');
       final _DelayedReportTransactionRepository repo =
-          _DelayedReportTransactionRepository(db);
+          _DelayedReportTransactionRepository(db)..gate = Completer<void>();
       await pumpTestApp(
         tester,
         const MonthlyReportScreen(clock: _fixedNow),
@@ -1934,7 +1946,7 @@ void main() {
         findsOneWidget,
       );
 
-      repo.gate.complete();
+      repo.gate!.complete();
       await tester.pumpAndSettle();
       expect(find.byType(SkeletonBox), findsNothing);
       expect(
@@ -1948,7 +1960,7 @@ void main() {
     ) async {
       await fx.addAccount(id: 'a', name: 'Giro');
       final _DelayedReportTransactionRepository repo =
-          _DelayedReportTransactionRepository(db)..gate.complete();
+          _DelayedReportTransactionRepository(db);
       repo.failNext = true;
       await pumpTestApp(
         tester,
@@ -2000,6 +2012,14 @@ void main() {
         occurredAt: '2026-11-10T10:00',
         title: 'Eine sehr sehr lange Buchungsbezeichnung die niemals überlaufen darf',
       );
+      await fx.addTransaction(
+        id: 'prev-income',
+        accountId: 'a',
+        type: TransactionType.income,
+        amountCents: 20000,
+        occurredAt: '2026-10-05T10:00',
+        title: 'Vormonat',
+      );
       await pumpReport(
         tester,
         textScale: 1.24,
@@ -2012,6 +2032,341 @@ void main() {
       );
       expect(
         find.byKey(const ValueKey<String>('report-largest-long-tx')),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('review edge cases & accessibility', () {
+    testWidgets(
+      'interactive title is focused with picker semantics; sheets return focus '
+      'and close via Escape/backdrop',
+      (WidgetTester tester) async {
+        final SemanticsHandle semantics = tester.ensureSemantics();
+        await fx.addAccount(id: 'a', name: 'Giro');
+        await fx.addTransaction(
+          accountId: 'a',
+          type: TransactionType.income,
+          amountCents: 10000,
+          occurredAt: '2026-11-05T10:00',
+          title: 'Einnahme',
+        );
+        await pumpReport(tester);
+        final AppLocalizations l10n = await _l10n();
+        final AppTappable title = tester.widget<AppTappable>(
+          find.byKey(const ValueKey<String>('report-month-title')),
+        );
+        expect(title.focusNode?.hasFocus, isTrue);
+        expect(
+          tester.getSemantics(
+            find.byKey(const ValueKey<String>('report-month-title')),
+          ),
+          isSemantics(
+            label: 'November 2026, ${l10n.reportPickMonth}',
+            isButton: true,
+            isHeader: true,
+            isFocused: true,
+          ),
+        );
+
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('report-forecast-info')),
+        );
+        expect(find.text(l10n.reportForecastSheetTitle), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.reportForecastSheetTitle), findsNothing);
+        final AppIconAction infoButton = tester.widget<AppIconAction>(
+          find.byKey(const ValueKey<String>('report-forecast-info')),
+        );
+        expect(infoButton.focusNode?.hasFocus, isTrue);
+
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('report-forecast-info')),
+        );
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.reportForecastSheetTitle), findsNothing);
+        expect(infoButton.focusNode?.hasFocus, isTrue);
+
+        // Header picker trigger closes via Escape and returns focus to it.
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('report-header-picker')),
+        );
+        expect(find.text(l10n.reportPickMonth), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.reportPickMonth), findsNothing);
+        final AppTappable headerPicker = tester.widget<AppTappable>(
+          find.byKey(const ValueKey<String>('report-header-picker')),
+        );
+        expect(headerPicker.focusNode?.hasFocus, isTrue);
+
+        // App-bar month title trigger closes via backdrop and returns focus.
+        await _tap(
+          tester,
+          find.byKey(const ValueKey<String>('report-month-title')),
+        );
+        expect(find.text(l10n.reportPickMonth), findsOneWidget);
+        await tester.tapAt(const Offset(4, 4));
+        await tester.pumpAndSettle();
+        expect(find.text(l10n.reportPickMonth), findsNothing);
+        expect(title.focusNode?.hasFocus, isTrue);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'progress bars expose value semantics and money semantics are spoken',
+      (WidgetTester tester) async {
+        final SemanticsHandle semantics = tester.ensureSemantics();
+        await fx.addAccount(id: 'a', name: 'Giro');
+        await fx.addCategory(id: 'food', name: 'Lebensmittel');
+        await fx.addCategory(id: 'salary', name: 'Gehalt');
+        await fx.addBudget(
+          categoryId: 'food',
+          amountCents: 5000,
+          effectiveMonth: '2026-11',
+        );
+        await fx.addTransaction(
+          id: 'food-tx',
+          accountId: 'a',
+          categoryId: 'food',
+          type: TransactionType.expense,
+          amountCents: 12000,
+          occurredAt: '2026-11-05T10:00',
+          title: 'Einkauf',
+        );
+        await fx.addTransaction(
+          accountId: 'a',
+          categoryId: 'salary',
+          type: TransactionType.income,
+          amountCents: 10000,
+          occurredAt: '2026-11-06T10:00',
+          title: 'Gehalt',
+        );
+        await pumpReport(tester);
+        final AppLocalizations l10n = await _l10n();
+        const SaldovoColors colors = SaldovoColors.light;
+
+        expect(
+          tester.getSemantics(
+            find.byKey(const ValueKey<String>('report-category-progress-food')),
+          ),
+          isSemantics(
+            label: 'Lebensmittel',
+            value: AppFormats.percent(1, fractionDigits: 0),
+            minValue: '0',
+            maxValue: '100',
+            role: SemanticsRole.progressBar,
+          ),
+        );
+        expect(
+          tester.getSemantics(
+            find.byKey(const ValueKey<String>('report-budget-progress-food')),
+          ),
+          isSemantics(
+            label: l10n.budgetsProgressLabel,
+            value: AppFormats.percentInt(100),
+            minValue: '0',
+            maxValue: '100',
+            role: SemanticsRole.progressBar,
+          ),
+        );
+        expect(
+          tester
+              .getSemantics(
+                find.byKey(const ValueKey<String>('report-category-salary')),
+              )
+              .label,
+          contains('minus 100,00 Euro'),
+        );
+        expect(
+          tester
+              .getSemantics(
+                find.byKey(const ValueKey<String>('report-budget-food')),
+              )
+              .label,
+          allOf(
+            contains('Ist 120,00 Euro'),
+            contains('Budget 50,00 Euro'),
+            contains('70,00 Euro über'),
+          ),
+        );
+        // Decorative faint token must not be used for text.
+        final Text incomeBlockLabel = tester.widget<Text>(
+          find.text(l10n.reportIncomeBlock.toUpperCase()),
+        );
+        expect(incomeBlockLabel.style?.color, colors.muted);
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(
+                  const ValueKey<String>('report-budget-previous-food'),
+                ),
+              )
+              .style
+              ?.color,
+          colors.muted,
+        );
+        // Budget amount uses tabular figures.
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(const ValueKey<String>('report-budget-amount-food')),
+              )
+              .style
+              ?.fontFeatures,
+          SaldovoTypography.tabularFigures,
+        );
+        // Largest-expense semantics use spoken negative Euro amounts.
+        expect(
+          tester
+              .getSemantics(
+                find.byKey(const ValueKey<String>('report-largest-food-tx')),
+              )
+              .label,
+          contains('minus 120,00 Euro'),
+        );
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'month switch keeps previous content visible until new month arrives',
+      (WidgetTester tester) async {
+        await fx.addAccount(id: 'a', name: 'Giro');
+        await fx.addTransaction(
+          id: 'oct',
+          accountId: 'a',
+          type: TransactionType.income,
+          amountCents: 10000,
+          occurredAt: '2026-10-05T10:00',
+          title: 'Okt',
+        );
+        await fx.addTransaction(
+          id: 'nov',
+          accountId: 'a',
+          type: TransactionType.income,
+          amountCents: 20000,
+          occurredAt: '2026-11-05T10:00',
+          title: 'Nov',
+        );
+        final _DelayedReportTransactionRepository repo =
+            _DelayedReportTransactionRepository(db);
+        await pumpTestApp(
+          tester,
+          const MonthlyReportScreen(clock: _fixedNow),
+          overrides: <Override>[
+            accountRepositoryProvider.overrideWithValue(
+              DriftAccountRepository(db, transactions: repo),
+            ),
+            categoryRepositoryProvider.overrideWithValue(
+              DriftCategoryRepository(db),
+            ),
+            budgetRepositoryProvider.overrideWithValue(
+              DriftBudgetRepository(db),
+            ),
+            transactionRepositoryProvider.overrideWithValue(repo),
+          ],
+        );
+        await tester.pumpAndSettle();
+        expect(_screenMonthTitle(tester), 'November 2026');
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(const ValueKey<String>('report-cashflow-amount')),
+              )
+              .data,
+          '+${AppFormats.currencyCents(20000)}',
+        );
+
+        repo.gate = Completer<void>();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('report-month-prev')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 220));
+        // Old content remains, no skeleton/layout blank while loading.
+        expect(find.byType(SkeletonBox), findsNothing);
+        expect(
+          find.byKey(const ValueKey<String>('report-scroll')),
+          findsOneWidget,
+        );
+        expect(_screenMonthTitle(tester), 'November 2026');
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(const ValueKey<String>('report-cashflow-amount')),
+              )
+              .data,
+          '+${AppFormats.currencyCents(20000)}',
+        );
+
+        repo.gate!.complete();
+        await tester.pumpAndSettle();
+        expect(_screenMonthTitle(tester), 'Oktober 2026');
+        expect(
+          tester
+              .widget<Text>(
+                find.byKey(const ValueKey<String>('report-cashflow-amount')),
+              )
+              .data,
+          '+${AppFormats.currencyCents(10000)}',
+        );
+      },
+    );
+
+    testWidgets('retry reloads a failed categories provider', (
+      WidgetTester tester,
+    ) async {
+      await fx.addAccount(id: 'a', name: 'Giro');
+      final ControllableCategoryRepository categories =
+          ControllableCategoryRepository(DriftCategoryRepository(db))
+            ..failGetAll = true;
+      final TransactionRepository transactions = DriftTransactionRepository(db);
+      await pumpTestApp(
+        tester,
+        const MonthlyReportScreen(clock: _fixedNow),
+        overrides: <Override>[
+          accountRepositoryProvider.overrideWithValue(
+            DriftAccountRepository(db, transactions: transactions),
+          ),
+          categoryRepositoryProvider.overrideWithValue(categories),
+          budgetRepositoryProvider.overrideWithValue(DriftBudgetRepository(db)),
+          transactionRepositoryProvider.overrideWithValue(transactions),
+        ],
+      );
+      await tester.pumpAndSettle();
+      final AppLocalizations l10n = await _l10n();
+      expect(find.text(l10n.reportLoadError), findsOneWidget);
+      categories.failGetAll = false;
+      await _tap(tester, find.text(l10n.actionRetry));
+      expect(find.text(l10n.reportLoadError), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('report-categories-section')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('renders with reduced motion enabled', (
+      WidgetTester tester,
+    ) async {
+      await fx.addAccount(id: 'a', name: 'Giro');
+      await fx.addTransaction(
+        accountId: 'a',
+        type: TransactionType.income,
+        amountCents: 10000,
+        occurredAt: '2026-11-05T10:00',
+        title: 'Einnahme',
+      );
+      await pumpReport(tester, disableAnimations: true);
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey<String>('report-cashflow-hero')),
         findsOneWidget,
       );
     });
@@ -2046,10 +2401,12 @@ void main() {
         const MonthlyReportQuery november = (
           month: '2026-11',
           today: '2026-12-16',
+          uncategorizedName: 'Ohne Kategorie',
         );
         const MonthlyReportQuery october = (
           month: '2026-10',
           today: '2026-12-16',
+          uncategorizedName: 'Ohne Kategorie',
         );
         await container.read(monthlyReportProvider(november).future);
         expect(repo.firstLedgerCalls, 1);

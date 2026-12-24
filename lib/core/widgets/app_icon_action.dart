@@ -9,11 +9,13 @@ class AppIconAction extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    this.focusNode,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +27,7 @@ class AppIconAction extends StatelessWidget {
       excludeSemantics: true,
       child: IconButton(
         tooltip: label,
+        focusNode: focusNode,
         onPressed: onPressed,
         icon: AppIcon(icon),
       ),

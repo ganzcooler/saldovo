@@ -18,6 +18,7 @@ class AppTappable extends StatefulWidget {
     this.borderRadius,
     this.focusNode,
     this.autofocus = false,
+    this.header = false,
   });
 
   final Widget child;
@@ -28,6 +29,9 @@ class AppTappable extends StatefulWidget {
   final BorderRadius? borderRadius;
   final FocusNode? focusNode;
   final bool autofocus;
+
+  /// Whether this tappable is also a header (e.g. an interactive screen title).
+  final bool header;
 
   @override
   State<AppTappable> createState() => _AppTappableState();
@@ -112,7 +116,10 @@ class _AppTappableState extends State<AppTappable> {
     return Semantics(
       button: widget.onTap != null,
       enabled: widget.onTap != null,
+      header: widget.header,
       selected: widget.selected,
+      focusable: widget.onTap != null,
+      focused: _hasFocus,
       label: widget.semanticsLabel,
       onTap: widget.onTap,
       excludeSemantics: widget.excludeSemantics,

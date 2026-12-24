@@ -55,6 +55,15 @@ String reportExpenseCurrency(int cents) {
   return AppFormats.currencyCents(-cents);
 }
 
+/// Spoken signed amount for semantics labels, e.g. `plus 12,50 Euro` or
+/// `minus 12,50 Euro`.
+String reportSemanticSignedCurrency(int cents) {
+  if (cents > 0) {
+    return 'plus ${AppFormats.semanticCurrencyCents(cents)}';
+  }
+  return AppFormats.semanticCurrencyCents(cents);
+}
+
 /// Signed one-decimal number without unit, e.g. `+2,3` or `−1,5`.
 String reportSignedDecimalOne(double value) {
   final String magnitude = AppFormats.decimalOne(value.abs());
@@ -72,6 +81,13 @@ String reportSignedDecimalOne(double value) {
 
 /// Full-month comparison text for the report, e.g. `+12,5 %`, `neu`, `0 %`
 /// or `—` for an empty month / missing previous month.
+String _signedPercentText(double percent, AppLocalizations l10n) {
+  if (percent.abs() < 0.05) {
+    return l10n.reportComparisonZero;
+  }
+  return AppFormats.signedPercent(percent);
+}
+
 String reportComparisonText({
   required int currentCents,
   required int previousCents,
@@ -87,14 +103,13 @@ String reportComparisonText({
         ? l10n.reportComparisonZero
         : l10n.reportComparisonNew;
   }
-  final double percent = reportComparisonPercent(
-    currentCents: currentCents,
-    previousCents: previousCents,
-  )!;
-  if (percent.abs() < 0.05) {
-    return l10n.reportComparisonZero;
-  }
-  return AppFormats.signedPercent(percent);
+  return _signedPercentText(
+    reportComparisonPercent(
+      currentCents: currentCents,
+      previousCents: previousCents,
+    )!,
+    l10n,
+  );
 }
 
 String reportComparisonPercentText({
@@ -109,10 +124,7 @@ String reportComparisonPercentText({
   if (percent == null) {
     return l10n.reportComparisonNew;
   }
-  if (percent.abs() < 0.05) {
-    return l10n.reportComparisonZero;
-  }
-  return AppFormats.signedPercent(percent);
+  return _signedPercentText(percent, l10n);
 }
 
 String reportSavingsRateText({
@@ -200,6 +212,53 @@ String? reportCategorySplitText(ReportCategoryRow row, AppLocalizations l10n) {
   }
   return l10n.reportCategoryIncomeOnly(
     AppFormats.currencyCents(row.incomeCents),
+  );
+}
+
+String reportCategoryPreviousSemanticText({
+  required ReportCategoryRow row,
+  required MonthlyReport report,
+  required AppLocalizations l10n,
+}) {
+  if (!report.hasPreviousMonth) {
+    return l10n.reportUnavailableValue;
+  }
+  final String previousMonth = reportMonthAbbreviation(
+    shiftReportMonth(report.month, -1),
+  );
+  if (!row.previousActive) {
+    return l10n.reportCategoryPreviousMissing(previousMonth);
+  }
+  final String previous = l10n.reportCategoryPrevious(
+    previousMonth,
+    AppFormats.semanticCurrencyCents(row.previousNetCents),
+  );
+  if (row.netExpenseCents > 0 && row.previousNetCents > 0) {
+    final String change = reportComparisonPercentText(
+      currentCents: row.netExpenseCents,
+      previousCents: row.previousNetCents,
+      l10n: l10n,
+    );
+    return l10n.reportCategoryPreviousWithChange(previous, change);
+  }
+  return previous;
+}
+
+String? reportCategorySplitSemanticText(
+  ReportCategoryRow row,
+  AppLocalizations l10n,
+) {
+  if (row.incomeCents <= 0) {
+    return null;
+  }
+  if (row.expenseCents > 0) {
+    return l10n.reportCategorySplit(
+      AppFormats.semanticCurrencyCents(row.expenseCents),
+      AppFormats.semanticCurrencyCents(row.incomeCents),
+    );
+  }
+  return l10n.reportCategoryIncomeOnly(
+    AppFormats.semanticCurrencyCents(row.incomeCents),
   );
 }
 

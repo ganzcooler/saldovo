@@ -917,13 +917,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Archiviert: Die Buchung bleibt in der Historie sichtbar und kann normal bearbeitet oder gelöscht werden.';
 
   @override
-  String get reportsEmptyTitle => 'Auswertungen';
-
-  @override
-  String get reportsEmptyDescription =>
-      'Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.';
-
-  @override
   String get reportsMonthlyReportAction => 'Monatsbericht';
 
   @override

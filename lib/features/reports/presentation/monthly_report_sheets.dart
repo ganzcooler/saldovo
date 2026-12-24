@@ -16,6 +16,7 @@ Future<String?> showReportMonthPickerSheet({
   required BuildContext context,
   required MonthlyReport report,
   required String selectedMonth,
+  FocusNode? returnFocusTo,
 }) {
   final AppLocalizations l10n = context.l10n;
   final String earliest = reportEarliestSelectableMonth(
@@ -28,6 +29,7 @@ Future<String?> showReportMonthPickerSheet({
   return showAppSheet<String>(
     context: context,
     title: l10n.reportPickMonth,
+    returnFocusTo: returnFocusTo,
     child: _MonthPickerBody(
       months: months,
       selectedMonth: selectedMonth,
@@ -208,11 +210,13 @@ class _RunningMonthCell extends StatelessWidget {
 Future<void> showReportForecastMethodSheet({
   required BuildContext context,
   required MonthlyReport report,
+  FocusNode? returnFocusTo,
 }) {
   final AppLocalizations l10n = context.l10n;
   return showAppSheet<void>(
     context: context,
     title: l10n.reportForecastSheetTitle,
+    returnFocusTo: returnFocusTo,
     child: _ForecastMethodBody(report: report),
   );
 }

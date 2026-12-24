@@ -17,8 +17,13 @@ part 'monthly_report_provider.g.dart';
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// Family argument: selected `YYYY-MM` month and local today (`YYYY-MM-DD`).
-typedef MonthlyReportQuery = ({String month, String today});
+/// Family argument: selected `YYYY-MM` month, local today (`YYYY-MM-DD`) and
+/// the localized fallback name for uncategorized rows.
+typedef MonthlyReportQuery = ({
+  String month,
+  String today,
+  String uncategorizedName,
+});
 
 /// Loads and caches one monthly report. Dependencies watch ledger, budget and
 /// category revisions so data changes invalidate cached months.
@@ -105,5 +110,6 @@ Future<MonthlyReport> monthlyReport(Ref ref, MonthlyReportQuery query) async {
     trendEndCents: trendEndCents,
     cashflowByMonth: cashflowByMonth,
     topExpenses: topExpenses,
+    uncategorizedName: query.uncategorizedName,
   );
 }

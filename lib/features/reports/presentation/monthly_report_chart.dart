@@ -24,17 +24,16 @@ class MonthlyWealthChart extends StatelessWidget {
     final SaldovoColors colors = context.saldovoColors;
     final MonthlyForecast forecast = report.forecast;
     final ForecastPoint? endPoint = forecast.endPoint;
-    final String forecastSummary = forecast.isAvailable && endPoint != null
-        ? l10n.reportChartForecastEnd(
-            reportMonthShort(endPoint.month),
-            AppFormats.currencyCents(endPoint.valueCents),
-          )
-        : l10n.reportUnavailableValue;
     final String summary = l10n.reportChartSemantics(
-      AppFormats.currencyCents(report.netWorthStartCents),
-      AppFormats.currencyCents(report.netWorthEndCents),
-      reportSignedCurrency(report.wealthDeltaCents),
-      forecastSummary,
+      AppFormats.semanticCurrencyCents(report.netWorthStartCents),
+      AppFormats.semanticCurrencyCents(report.netWorthEndCents),
+      reportSemanticSignedCurrency(report.wealthDeltaCents),
+      forecast.isAvailable && endPoint != null
+          ? l10n.reportChartForecastEnd(
+              reportMonthShort(endPoint.month),
+              AppFormats.semanticCurrencyCents(endPoint.valueCents),
+            )
+          : l10n.reportUnavailableValue,
     );
     if (report.trend.length < 2) {
       return Semantics(
@@ -74,7 +73,7 @@ class MonthlyWealthChart extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: SaldovoTypography.rowDetail.copyWith(
                   fontSize: 11,
-                  color: colors.faint,
+                  color: colors.muted,
                 ),
               ),
             ],
@@ -97,6 +96,7 @@ class MonthlyWealthChart extends StatelessWidget {
             forecast: forecast,
             colors: colors,
             textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
           ),
         ),
       ),
@@ -110,12 +110,14 @@ class _WealthChartPainter extends CustomPainter {
     required this.forecast,
     required this.colors,
     required this.textDirection,
+    required this.textScaler,
   });
 
   final List<WealthPoint> history;
   final MonthlyForecast forecast;
   final SaldovoColors colors;
   final TextDirection textDirection;
+  final TextScaler textScaler;
 
   static const double _padLeft = 44;
   static const double _padRight = 8;
@@ -125,7 +127,7 @@ class _WealthChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final bool hasForecast = forecast.isAvailable && forecast.points.isNotEmpty;
-    final int forecastCount = hasForecast ? 12 : 0;
+    final int forecastCount = hasForecast ? forecast.points.length : 0;
     final int totalPoints = history.length + forecastCount;
     final int maxIndex = totalPoints - 1;
     if (maxIndex <= 0) {
@@ -338,6 +340,7 @@ class _WealthChartPainter extends CustomPainter {
     final TextPainter painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: textDirection,
+      textScaler: textScaler,
       maxLines: 1,
     )..layout();
     double dx = anchor.dx;
@@ -372,6 +375,7 @@ class _WealthChartPainter extends CustomPainter {
     return oldDelegate.history != history ||
         oldDelegate.forecast != forecast ||
         oldDelegate.colors != colors ||
-        oldDelegate.textDirection != textDirection;
+        oldDelegate.textDirection != textDirection ||
+        oldDelegate.textScaler != textScaler;
   }
 }

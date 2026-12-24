@@ -68,7 +68,7 @@ final class StartOverviewProvider
   }
 }
 
-String _$startOverviewHash() => r'84a2d9695b9133327b5bb4d836ca6387d0c073f3';
+String _$startOverviewHash() => r'23555d0b54b3ebe3cf55d29de828bed9c0a01697';
 
 /// Aggregate start-page snapshot for the local date [date] (`YYYY-MM-DD`).
 

@@ -73,6 +73,7 @@ MonthlyReport _report({
     trendEndCents: trendEndCents,
     cashflowByMonth: cashflowByMonth,
     topExpenses: topExpenses,
+    uncategorizedName: 'Ohne Kategorie',
   );
 }
 
@@ -274,7 +275,8 @@ void main() {
       expect(rent.barFraction(report.categoryMaxPositiveNetCents), 1);
       final ReportCategoryRow zero = report.categoryRows[4];
       expect(zero.netExpenseCents, 0);
-      expect(zero.hasMixedActivity, isTrue);
+      expect(zero.expenseCents, 1000);
+      expect(zero.incomeCents, 1000);
       expect(
         report.expenseCategoryRows.map((ReportCategoryRow r) => r.categoryId),
         <String?>['rent', 'food', null, 'archived', 'zero'],

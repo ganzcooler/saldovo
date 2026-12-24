@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
@@ -146,20 +147,26 @@ class AppSheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: mediaQuery.size.height * 0.9),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(SaldovoSpacing.xl),
-          child: FocusTraversalGroup(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                AppFocusTitle(
-                  text: title,
-                  style: SaldovoTypography.title.copyWith(color: colors.ink),
-                ),
-                const SizedBox(height: SaldovoSpacing.sm),
-                child,
-              ],
+        child: CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.escape): () =>
+                Navigator.of(context).maybePop(),
+          },
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(SaldovoSpacing.xl),
+            child: FocusTraversalGroup(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  AppFocusTitle(
+                    text: title,
+                    style: SaldovoTypography.title.copyWith(color: colors.ink),
+                  ),
+                  const SizedBox(height: SaldovoSpacing.sm),
+                  child,
+                ],
+              ),
             ),
           ),
         ),

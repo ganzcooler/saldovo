@@ -1757,18 +1757,6 @@ abstract class AppLocalizations {
   /// **'Archiviert: Die Buchung bleibt in der Historie sichtbar und kann normal bearbeitet oder gelöscht werden.'**
   String get transactionsArchivedNote;
 
-  /// No description provided for @reportsEmptyTitle.
-  ///
-  /// In de, this message translates to:
-  /// **'Auswertungen'**
-  String get reportsEmptyTitle;
-
-  /// No description provided for @reportsEmptyDescription.
-  ///
-  /// In de, this message translates to:
-  /// **'Der Monatsbericht und die Prognose werden hier angezeigt, sobald Daten vorhanden sind.'**
-  String get reportsEmptyDescription;
-
   /// No description provided for @reportsMonthlyReportAction.
   ///
   /// In de, this message translates to:
