@@ -25,7 +25,7 @@ import '../../categories/presentation/category_queries.dart';
 import '../data/transaction_repository_provider.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_repository.dart';
-import 'capture_queries.dart';
+import 'ledger_refresh.dart';
 import 'transaction_actions.dart';
 import 'transaction_list_row.dart';
 import 'transactions_revision.dart';
@@ -59,6 +59,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   TransactionCursor? _cursor;
   bool _hasMore = false;
   int _pagesLoaded = 0;
+  int? _preserveCount;
+  bool _focusAfterMutation = false;
+  String? _focusAfterMutationId;
   bool _loadingInitial = true;
   bool _loadingMore = false;
   Object? _listError;
@@ -66,12 +69,30 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   Object? _actionError;
   Future<void> Function()? _retryAction;
   int _generation = 0;
+  final FocusNode _listFocusNode = FocusNode(debugLabel: 'transactions-list');
+  final Map<String, FocusNode> _rowFocusNodes = <String, FocusNode>{};
 
   @override
   void initState() {
     super.initState();
     _filter = widget.initialFilter;
     unawaited(_reload(showSkeleton: true));
+  }
+
+  @override
+  void dispose() {
+    _listFocusNode.dispose();
+    for (final FocusNode node in _rowFocusNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  FocusNode _rowFocusNode(String id) {
+    return _rowFocusNodes.putIfAbsent(
+      id,
+      () => FocusNode(debugLabel: 'transaction-$id'),
+    );
   }
 
   @override
@@ -84,12 +105,22 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         oldFilter?.uncategorized != newFilter?.uncategorized ||
         oldFilter?.type != newFilter?.type) {
       _filter = newFilter;
-      unawaited(_reload(showSkeleton: true));
+      _preserveCount = null;
+      _focusAfterMutation = false;
+      _focusAfterMutationId = null;
+      unawaited(_reload(showSkeleton: false));
     }
   }
 
-  Future<void> _reload({required bool showSkeleton}) async {
+  Future<void> _reload({
+    required bool showSkeleton,
+    bool preserveLoaded = false,
+  }) async {
     final int generation = ++_generation;
+    final int targetCount = preserveLoaded
+        ? (_preserveCount ?? (_items.isNotEmpty ? _items.length : _pageSize))
+        : _pageSize;
+    _preserveCount = null;
     if (mounted) {
       setState(() {
         if (showSkeleton) {
@@ -104,11 +135,50 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final TransactionRepository repository = ref.read(
         transactionRepositoryProvider,
       );
-      final TransactionPage page = await repository.listPage(
-        filter: _filter,
-        limit: _pageSize,
-      );
-      final List<String> ids = page.items
+      final List<Transaction> collected = <Transaction>[];
+      TransactionCursor? cursor;
+      bool hasMore = false;
+      int pages = 0;
+      while (collected.length < targetCount) {
+        final TransactionPage page = await repository.listPage(
+          cursor: cursor,
+          filter: _filter,
+          limit: _pageSize,
+        );
+        if (page.items.isEmpty) {
+          hasMore = page.hasMore;
+          cursor = page.nextCursor;
+          break;
+        }
+        final int remaining = targetCount - collected.length;
+        if (page.items.length >= remaining) {
+          final List<Transaction> retained = page.items
+              .take(remaining)
+              .toList(growable: false);
+          collected.addAll(retained);
+          pages++;
+          final bool trimmed = page.items.length > remaining;
+          hasMore = page.hasMore || trimmed;
+          if (trimmed) {
+            final Transaction last = retained.last;
+            cursor = TransactionCursor(
+              occurredAt: last.occurredAt,
+              id: last.id,
+            );
+          } else {
+            cursor = page.nextCursor;
+          }
+          break;
+        }
+        collected.addAll(page.items);
+        pages++;
+        hasMore = page.hasMore;
+        cursor = page.nextCursor;
+        if (!preserveLoaded || !page.hasMore || cursor == null) {
+          break;
+        }
+      }
+      final List<String> ids = collected
           .map((Transaction transaction) => transaction.id)
           .toList(growable: false);
       final List<RunningBalance> balances = await repository
@@ -117,16 +187,18 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         return;
       }
       setState(() {
-        _items = page.items;
+        _items = collected;
         _balancesByTransaction = _balancesMap(balances);
         _seenIds = ids.toSet();
-        _hasMore = page.hasMore;
-        _cursor = page.nextCursor;
-        _pagesLoaded = page.items.isEmpty ? 0 : 1;
+        _hasMore = hasMore;
+        _cursor = cursor;
+        _pagesLoaded = pages;
         _loadingInitial = false;
         _loadingMore = false;
         _loadMoreError = null;
       });
+      _restorePendingFocus();
+      _pruneFocusNodes();
     } on Object catch (error) {
       if (!mounted || generation != _generation) {
         return;
@@ -137,6 +209,56 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _listError = error;
       });
     }
+  }
+
+  void _prepareDeleteFocus(String deletedId) {
+    _focusAfterMutation = true;
+    _preserveCount = _items.length;
+    final int index = _items.indexWhere(
+      (Transaction transaction) => transaction.id == deletedId,
+    );
+    _focusAfterMutationId = index < 0
+        ? null
+        : index + 1 < _items.length
+        ? _items[index + 1].id
+        : index > 0
+        ? _items[index - 1].id
+        : null;
+  }
+
+  void _restorePendingFocus() {
+    if (!_focusAfterMutation) {
+      return;
+    }
+    _focusAfterMutation = false;
+    final String? id = _focusAfterMutationId;
+    _focusAfterMutationId = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final FocusNode? successor = id == null ? null : _rowFocusNodes[id];
+      if (successor != null && successor.context != null) {
+        successor.requestFocus();
+      } else {
+        _listFocusNode.requestFocus();
+      }
+    });
+  }
+
+  void _pruneFocusNodes() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final List<String> stale = _rowFocusNodes.keys
+          .where((String id) => !_seenIds.contains(id))
+          .toList(growable: false);
+      for (final String id in stale) {
+        final FocusNode? node = _rowFocusNodes.remove(id);
+        node?.dispose();
+      }
+    });
   }
 
   static Map<String, Map<String, int>> _balancesMap(
@@ -235,6 +357,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         if (!mounted) {
           return;
         }
+        _prepareDeleteFocus(id);
         setState(() {
           _items = _items
               .where((Transaction item) => item.id != id)
@@ -250,6 +373,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     if (!mounted) {
       return;
     }
+    _prepareDeleteFocus(transaction.id);
     setState(() {
       _actionError = null;
       _retryAction = null;
@@ -272,7 +396,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         listen: false,
       );
       refreshLedgerAfterMutation(container);
-      showTransactionDeletedSnackBar(
+      showTransactionDeletedSnackbar(
         context: context,
         repository: repository,
         transactionId: transaction.id,
@@ -285,7 +409,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _actionError = error;
         _retryAction = () => _deleteBySwipe(transaction);
       });
-      unawaited(_reload(showSkeleton: false));
+      unawaited(_reload(showSkeleton: false, preserveLoaded: true));
     }
   }
 
@@ -326,7 +450,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         if (!mounted) {
           return;
         }
-        unawaited(_reload(showSkeleton: false));
+        unawaited(_reload(showSkeleton: false, preserveLoaded: true));
       });
     });
     final AsyncValue<List<Account>> accountsAsync = ref.watch(
@@ -353,13 +477,19 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     } else if (_loadingInitial || referenceLoading) {
       body = const DelayedSkeleton(child: _TransactionsSkeleton());
     } else if (_items.isEmpty) {
-      body = EmptyState.full(
-        icon: Icons.receipt_long_outlined,
-        title: l10n.transactionsEmptyTitle,
-        description: l10n.transactionsEmptyDescription,
-        primaryActionLabel: l10n.transactionsCreateFirst,
-        onPrimaryAction: () => unawaited(_openCapture()),
-      );
+      body = _filter != null
+          ? EmptyState.full(
+              icon: Icons.search_off,
+              title: l10n.transactionsNoResultsTitle,
+              description: l10n.transactionsNoResultsDescription,
+            )
+          : EmptyState.full(
+              icon: Icons.receipt_long_outlined,
+              title: l10n.transactionsEmptyTitle,
+              description: l10n.transactionsEmptyDescription,
+              primaryActionLabel: l10n.transactionsCreateFirst,
+              onPrimaryAction: () => unawaited(_openCapture()),
+            );
     } else {
       final List<Account> accounts = accountsAsync.requireValue;
       final List<Category> categories = categoriesAsync.requireValue;
@@ -397,33 +527,36 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final SaldovoColors colors = context.saldovoColors;
     return ColoredBox(
       color: colors.surface,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onScrollNotification,
-        child: CustomScrollView(
-          slivers: <Widget>[
-            if (_actionError != null)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  SaldovoSpacing.md,
-                  SaldovoSpacing.sm,
-                  SaldovoSpacing.md,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: ErrorBanner(
-                    message: appErrorMessage(_actionError!, l10n),
-                    onRetry: () => unawaited(_retryActionNow()),
+      child: Focus(
+        focusNode: _listFocusNode,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScrollNotification,
+          child: CustomScrollView(
+            slivers: <Widget>[
+              if (_actionError != null)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SaldovoSpacing.md,
+                    SaldovoSpacing.sm,
+                    SaldovoSpacing.md,
+                    0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: ErrorBanner(
+                      message: appErrorMessage(_actionError!, l10n),
+                      onRetry: () => unawaited(_retryActionNow()),
+                    ),
                   ),
                 ),
+              SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (BuildContext context, int index) =>
+                      _buildEntry(context, l10n, entries[index]),
+                  childCount: entries.length,
+                ),
               ),
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (BuildContext context, int index) =>
-                    _buildEntry(context, l10n, entries[index]),
-                childCount: entries.length,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -539,6 +672,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             categoriesById: entry.categoriesById!,
             balances: entry.balances!,
             accountFilterId: _filter?.accountId,
+            focusNode: _rowFocusNode(transaction.id),
             onTap: () => unawaited(_openDetail(transaction)),
           ),
         );

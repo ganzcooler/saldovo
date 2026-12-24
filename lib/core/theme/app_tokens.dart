@@ -31,6 +31,7 @@ abstract final class SaldovoSizes {
   static const double iconLarge = 32;
   static const double focusRingWidth = 2;
   static const double settingsIconContainer = 36;
+  static const double detailIcon = 44;
   static const double skeletonAvatar = 36;
   static const double skeletonLineWidth = 140;
   static const double skeletonLineWidthShort = 96;

@@ -23,8 +23,9 @@ import '../../transactions/data/transaction_repository_provider.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/domain/transaction_repository.dart';
 import '../../transactions/presentation/adjustment_editor_sheet.dart';
-import '../../transactions/presentation/capture_queries.dart';
+import '../../transactions/presentation/ledger_refresh.dart';
 import '../../transactions/presentation/transaction_actions.dart';
+import '../../transactions/presentation/transaction_presentation.dart';
 import '../../transactions/presentation/transactions_revision.dart';
 import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
@@ -272,10 +273,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
       listen: false,
     );
     refreshLedgerAfterMutation(container);
-    await _loadInitial(showSkeleton: false);
-    if (!mounted) {
-      return;
-    }
     final Transaction? adjustment = outcome.adjustment;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -311,7 +308,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
       ProviderScope.containerOf(context, listen: false),
     );
     showTransactionSavedSnackbar(context);
-    await _loadInitial(showSkeleton: false);
   }
 
   Future<void> _openTransactionDetail(Transaction transaction) async {
@@ -321,11 +317,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
       transaction: transaction,
       clock: widget.clock,
     );
-    if (!mounted) {
-      return;
-    }
-    ref.invalidate(accountBalancesProvider);
-    await _loadInitial(showSkeleton: false);
   }
 
   Future<void> _openCapture(Account account) async {
@@ -333,7 +324,6 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
     if (!mounted) {
       return;
     }
-    ref.invalidate(accountBalancesProvider);
     await _loadInitial(showSkeleton: false);
   }
 
@@ -885,12 +875,9 @@ class _AccountTransactionRow extends StatelessWidget {
     final String dateText = occurred == null
         ? transaction.occurredAt
         : AppFormats.date(occurred);
-    final String? typeLabel = switch (transaction.type) {
-      TransactionType.expense => l10n.transactionTypeExpense,
-      TransactionType.income => l10n.transactionTypeIncome,
-      TransactionType.transfer => l10n.transactionTypeTransfer,
-      TransactionType.adjustment => null,
-    };
+    final String? typeLabel = isAdjustment
+        ? null
+        : transactionTypeLabel(transaction.type, l10n);
     final String semanticsLabel = <String>[
       transaction.title,
       ?typeLabel,

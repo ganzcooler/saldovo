@@ -6,7 +6,6 @@ import '../../categories/domain/category.dart';
 import '../../categories/presentation/category_queries.dart';
 import '../data/transaction_repository_provider.dart';
 import '../domain/capture_suggestions.dart';
-import 'transactions_revision.dart';
 
 part 'capture_queries.g.dart';
 
@@ -53,16 +52,3 @@ Future<CaptureData> captureData(Ref ref) async {
     history: history,
   );
 }
-
-/// Invalidates ledger-derived providers after a booking is created, edited,
-/// deleted, restored or imported. Works after a modal/sheet has been popped.
-void refreshLedgerAfterMutation(ProviderContainer container) {
-  container.read(transactionsRevisionProvider.notifier).bump();
-  container.invalidate(captureHistoryProvider);
-  container.invalidate(accountBalancesProvider);
-  container.invalidate(captureDataProvider);
-}
-
-/// Backwards-compatible alias used by the capture flow.
-void refreshCaptureLedger(ProviderContainer container) =>
-    refreshLedgerAfterMutation(container);

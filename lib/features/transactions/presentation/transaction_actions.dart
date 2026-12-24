@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/undo_countdown.dart';
 import '../data/transaction_repository_provider.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_repository.dart';
-import 'capture_queries.dart';
+import 'ledger_refresh.dart';
 import 'transaction_detail_sheet.dart';
 
 void showTransactionSavedSnackbar(BuildContext context) {
@@ -26,7 +28,7 @@ void showTransactionSavedSnackbar(BuildContext context) {
 /// Shows the 5-second undo snackbar for a soft-deleted booking.
 ///
 /// A second delete replaces this snackbar and therefore the last undo chance.
-void showTransactionDeletedSnackBar({
+void showTransactionDeletedSnackbar({
   required BuildContext context,
   required TransactionRepository repository,
   required String transactionId,
@@ -67,7 +69,7 @@ SnackBar _buildDeletedSnackBar({
         Text(l10n.transactionsDeletedMessage),
         if (!accessible) ...<Widget>[
           const SizedBox(height: SaldovoSpacing.xxs),
-          const _DeleteUndoCountdown(
+          const UndoCountdown(
             key: ValueKey<String>('transactions-delete-countdown'),
           ),
         ],
@@ -110,11 +112,11 @@ Future<void> _undoDelete({
         duration: const Duration(seconds: 2),
       ),
     );
-  } on Object {
+  } on Object catch (error) {
     messenger.removeCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Text(l10n.captureUndoFailed),
+        content: Text(appErrorMessage(error, l10n)),
         duration: const Duration(seconds: 5),
         persist: true,
         action: SnackBarAction(
@@ -131,52 +133,6 @@ Future<void> _undoDelete({
             );
           },
         ),
-      ),
-    );
-  }
-}
-
-class _DeleteUndoCountdown extends StatefulWidget {
-  const _DeleteUndoCountdown({super.key});
-
-  @override
-  State<_DeleteUndoCountdown> createState() => _DeleteUndoCountdownState();
-}
-
-class _DeleteUndoCountdownState extends State<_DeleteUndoCountdown> {
-  int _remaining = 5;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_remaining <= 1) {
-        timer.cancel();
-        setState(() => _remaining = 0);
-        return;
-      }
-      setState(() => _remaining -= 1);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final TextStyle base = DefaultTextStyle.of(context).style;
-    return ExcludeSemantics(
-      child: Text(
-        context.l10n.captureSecondsRemaining(_remaining),
-        style: base.copyWith(fontSize: 11),
       ),
     );
   }
@@ -213,7 +169,7 @@ Future<void> openTransactionDetailFlow({
     case TransactionDetailDeleted(:final String id):
       onDeleted?.call(id);
       refreshLedgerAfterMutation(container);
-      showTransactionDeletedSnackBar(
+      showTransactionDeletedSnackbar(
         context: context,
         repository: repository,
         transactionId: id,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../transactions/presentation/ledger_refresh.dart';
 import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
 import '../domain/account_opening.dart';
@@ -16,11 +17,15 @@ class AccountCreateScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return AccountFormScreen(
       onSubmit: (AccountOpening opening) async {
+        final ProviderContainer container = ProviderScope.containerOf(
+          context,
+          listen: false,
+        );
         final Account created = await ref
             .read(accountRepositoryProvider)
             .createWithOpeningBalance(opening);
         ref.invalidate(allAccountsProvider);
-        ref.invalidate(accountBalancesProvider);
+        refreshLedgerAfterMutation(container);
         if (!context.mounted) {
           return;
         }

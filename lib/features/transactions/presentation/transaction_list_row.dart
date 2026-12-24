@@ -5,14 +5,12 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_tappable.dart';
 import '../../accounts/domain/account.dart';
-import '../../accounts/presentation/account_presentation.dart';
 import '../../categories/domain/category.dart';
-import '../../categories/presentation/category_presentation.dart';
 import '../domain/transaction.dart';
 import 'transaction_presentation.dart';
+import 'transaction_visuals.dart';
 
 class TransactionListRow extends StatelessWidget {
   const TransactionListRow({
@@ -22,6 +20,7 @@ class TransactionListRow extends StatelessWidget {
     required this.categoriesById,
     required this.balances,
     this.accountFilterId,
+    this.focusNode,
     this.onTap,
   });
 
@@ -30,6 +29,7 @@ class TransactionListRow extends StatelessWidget {
   final Map<String, Category> categoriesById;
   final Map<String, int> balances;
   final String? accountFilterId;
+  final FocusNode? focusNode;
   final VoidCallback? onTap;
 
   @override
@@ -68,7 +68,6 @@ class TransactionListRow extends StatelessWidget {
       transactionSemanticAmount(transaction),
       for (final _BalanceLine line in balanceLines)
         '${line.label} ${AppFormats.semanticCurrencyCents(line.cents)}',
-      if (isAdjustment) l10n.adjustmentBadge,
       if (archived) l10n.accountsArchivedBadge,
     ].join(', ');
 
@@ -76,13 +75,14 @@ class TransactionListRow extends StatelessWidget {
       semanticsLabel: semanticsLabel,
       excludeSemantics: true,
       borderRadius: BorderRadius.zero,
+      focusNode: focusNode,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: SaldovoSpacing.sm),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _RowIcon(transaction: transaction, category: category),
+            TransactionIcon(transaction: transaction, category: category),
             const SizedBox(width: SaldovoSpacing.sm),
             Expanded(
               child: Column(
@@ -100,13 +100,8 @@ class TransactionListRow extends StatelessWidget {
                           color: colors.ink,
                         ),
                       ),
-                      if (isAdjustment)
-                        _SmallBadge(
-                          label: l10n.adjustmentBadge,
-                          background: colors.accentSoft,
-                          foreground: colors.accentText,
-                        ),
-                      if (archived) const ArchivedBadge(),
+                      if (isAdjustment) const TransactionBadge.adjustment(),
+                      if (archived) const TransactionBadge.archived(),
                     ],
                   ),
                   const SizedBox(height: SaldovoSpacing.xxs),
@@ -186,76 +181,6 @@ class TransactionListRow extends StatelessWidget {
     return <_BalanceLine>[
       _BalanceLine(label: l10n.transactionsBalance, cents: own),
     ];
-  }
-}
-
-class _RowIcon extends StatelessWidget {
-  const _RowIcon({required this.transaction, required this.category});
-
-  final Transaction transaction;
-  final Category? category;
-
-  @override
-  Widget build(BuildContext context) {
-    final SaldovoColors colors = context.saldovoColors;
-    final bool isAdjustment = transaction.type == TransactionType.adjustment;
-    final bool isTransfer = transaction.type == TransactionType.transfer;
-    final bool isCategory =
-        transaction.type == TransactionType.expense ||
-        transaction.type == TransactionType.income;
-    final Color categoryColor = categoryColorValue(category?.color);
-    final Color background = isAdjustment
-        ? colors.accentSoft
-        : isTransfer || !isCategory
-        ? colors.surface2
-        : categoryColor.withValues(alpha: 0.16);
-    final Color foreground = isAdjustment
-        ? colors.accentText
-        : isTransfer || !isCategory
-        ? colors.muted
-        : categoryColor;
-    final IconData iconData = isAdjustment
-        ? Icons.balance_outlined
-        : isTransfer
-        ? Icons.swap_horiz
-        : categoryIconData(category?.icon);
-    return Container(
-      width: SaldovoSizes.settingsIconContainer,
-      height: SaldovoSizes.settingsIconContainer,
-      decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-      alignment: Alignment.center,
-      child: AppIcon(iconData, size: SaldovoSizes.iconSmall, color: foreground),
-    );
-  }
-}
-
-class _SmallBadge extends StatelessWidget {
-  const _SmallBadge({
-    required this.label,
-    required this.background,
-    required this.foreground,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: SaldovoSpacing.xs,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(SaldovoRadii.pill),
-      ),
-      child: Text(
-        label,
-        style: SaldovoTypography.label.copyWith(color: foreground),
-      ),
-    );
   }
 }
 

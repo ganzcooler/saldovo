@@ -22,6 +22,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/screen_error_state.dart';
 import '../../../core/widgets/section_heading.dart';
+import '../../../core/widgets/undo_countdown.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_queries.dart';
 import '../../categories/domain/category.dart';
@@ -35,6 +36,8 @@ import '../domain/transaction_repository.dart';
 import 'capture_queries.dart';
 import 'capture_selection.dart';
 import 'capture_sheets.dart';
+import 'ledger_refresh.dart';
+import 'transaction_presentation.dart';
 
 DateTime _systemNow() => DateTime.now();
 
@@ -679,7 +682,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
           context: context,
           title: candidate.title,
           amountCents: candidate.amountCents,
-          typeLabel: _typeLabel(candidate.type, l10n),
+          typeLabel: transactionTypeLabel(candidate.type, l10n),
           dateLabel: AppFormats.date(_selectedDate),
         );
         if (!mounted) {
@@ -768,7 +771,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     }
     final AppLocalizations l10n = context.l10n;
     final String message = l10n.captureSavedMessage(
-      _typeLabel(transaction.type, l10n),
+      transactionTypeLabel(transaction.type, l10n),
       AppFormats.currencyCents(transaction.amountCents),
     );
     final ProviderContainer container = ProviderScope.containerOf(
@@ -783,7 +786,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     final bool willPop = Navigator.of(context).canPop();
     final ScaffoldMessengerState displayMessenger =
         mode == _SaveMode.close && willPop ? rootMessenger : nestedMessenger;
-    refreshCaptureLedger(container);
+    refreshLedgerAfterMutation(container);
     final bool accessible = MediaQuery.of(context).accessibleNavigation;
     if (mode == _SaveMode.close) {
       final SnackBar snackbar = _buildUndoSnackbar(
@@ -871,7 +874,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
   }) async {
     try {
       await repository.softDelete(transactionId, _now.toUtc());
-      refreshCaptureLedger(container);
+      refreshLedgerAfterMutation(container);
       _showInlineSnack(
         message: l10n.captureDiscardedMessage,
         duration: const Duration(seconds: 2),
@@ -905,7 +908,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
           Text(message),
           if (!accessible) ...<Widget>[
             const SizedBox(height: SaldovoSpacing.xxs),
-            const _UndoCountdown(key: ValueKey<String>('capture-countdown')),
+            const UndoCountdown(key: ValueKey<String>('capture-countdown')),
           ],
         ],
       ),
@@ -940,7 +943,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
   }) async {
     try {
       await repository.softDelete(transactionId, clock().toUtc());
-      refreshCaptureLedger(container);
+      refreshLedgerAfterMutation(container);
       messenger.removeCurrentSnackBar();
     } on Object {
       messenger.removeCurrentSnackBar();
@@ -974,15 +977,6 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  String _typeLabel(TransactionType type, AppLocalizations l10n) {
-    return switch (type) {
-      TransactionType.expense => l10n.transactionTypeExpense,
-      TransactionType.income => l10n.transactionTypeIncome,
-      TransactionType.transfer => l10n.transactionTypeTransfer,
-      TransactionType.adjustment => l10n.adjustmentBadge,
-    };
-  }
-
   String _suggestionMeta(CaptureSuggestion suggestion, AppLocalizations l10n) {
     if (suggestion.type == TransactionType.transfer) {
       final String source = _accountById(suggestion.accountId)?.name ?? '—';
@@ -994,7 +988,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
         _categoryById(suggestion.categoryId)?.name ??
         l10n.captureWithoutCategory;
     final String account = _accountById(suggestion.accountId)?.name ?? '—';
-    return '${_typeLabel(suggestion.type, l10n)} · $category · $account';
+    return '${transactionTypeLabel(suggestion.type, l10n)} · $category · $account';
   }
 
   @override
@@ -1163,7 +1157,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
                         suggestion: suggestion,
                         meta: _suggestionMeta(suggestion, l10n),
                         currentType: _type,
-                        typeLabel: _typeLabel,
+                        typeLabel: transactionTypeLabel,
                         l10n: l10n,
                         onTap: () => _applySuggestion(suggestion),
                       ),
@@ -1439,52 +1433,6 @@ class _TypeTabLabel extends StatelessWidget {
   }
 }
 
-class _UndoCountdown extends StatefulWidget {
-  const _UndoCountdown({super.key});
-
-  @override
-  State<_UndoCountdown> createState() => _UndoCountdownState();
-}
-
-class _UndoCountdownState extends State<_UndoCountdown> {
-  int _remaining = 5;
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_remaining <= 1) {
-        timer.cancel();
-        setState(() => _remaining = 0);
-        return;
-      }
-      setState(() => _remaining -= 1);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final TextStyle base = DefaultTextStyle.of(context).style;
-    return ExcludeSemantics(
-      child: Text(
-        context.l10n.captureSecondsRemaining(_remaining),
-        style: base.copyWith(fontSize: 11),
-      ),
-    );
-  }
-}
-
 class _SuggestionTile extends StatelessWidget {
   const _SuggestionTile({
     super.key,
@@ -1655,7 +1603,7 @@ class _InlineUndoSnackbar extends StatelessWidget {
                       Text(message),
                       if (showCountdown) ...<Widget>[
                         const SizedBox(height: SaldovoSpacing.xxs),
-                        const _UndoCountdown(),
+                        const UndoCountdown(),
                       ],
                     ],
                   ),

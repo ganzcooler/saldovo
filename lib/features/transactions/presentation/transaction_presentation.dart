@@ -66,25 +66,6 @@ Color transactionAmountColor(Transaction transaction, SaldovoColors colors) {
   };
 }
 
-/// Category/account references used to render transaction rows and details.
-class TransactionReferences {
-  const TransactionReferences({
-    required this.accounts,
-    required this.categories,
-  });
-
-  final List<Account> accounts;
-  final List<Category> categories;
-
-  Map<String, Account> get accountsById => <String, Account>{
-    for (final Account account in accounts) account.id: account,
-  };
-
-  Map<String, Category> get categoriesById => <String, Category>{
-    for (final Category category in categories) category.id: category,
-  };
-}
-
 bool transactionHasArchivedReference(
   Transaction transaction, {
   required Map<String, Account> accountsById,

@@ -10,6 +10,7 @@ import '../domain/capture_rules.dart';
 import '../domain/capture_suggestions.dart';
 import '../domain/transaction.dart';
 import '../domain/transaction_repository.dart';
+import '../domain/transaction_update_rules.dart';
 import 'fts_query.dart';
 import 'mappers/transaction_mapper.dart';
 
@@ -74,50 +75,32 @@ class DriftTransactionRepository implements TransactionRepository {
           now: effectiveNow,
         );
       } else {
-        if (transaction.type == TransactionType.adjustment) {
-          throw const ValidationFailure(field: 'type');
-        }
-        if (transaction.title.trim().isEmpty) {
-          throw const ValidationFailure(field: 'title');
-        }
-        if (transaction.amountCents <= 0) {
-          throw const ValidationFailure(field: 'amount');
-        }
-        if (transaction.type == TransactionType.transfer) {
-          if (transaction.targetAccountId == null ||
-              transaction.targetAccountId == transaction.accountId) {
-            throw const ValidationFailure(field: 'targetAccount');
-          }
-          if (transaction.categoryId != null || transaction.payee != null) {
-            throw const ValidationFailure(field: 'transferFields');
-          }
-        } else if (transaction.targetAccountId != null) {
-          throw const ValidationFailure(field: 'targetAccount');
-        }
-        if (!WallClock.isValidMinute(transaction.occurredAt) ||
-            transaction.occurredAt.compareTo(
-                  WallClock.formatMinute(effectiveNow),
-                ) >
-                0) {
-          throw const ValidationFailure(field: 'occurredAt');
-        }
-        if (transaction.accountId != existing.accountId) {
-          await _requireActiveAccount(
-            transaction.accountId,
-            archivedField: 'accountArchived',
-          );
-        }
-        if (transaction.targetAccountId != existing.targetAccountId &&
-            transaction.targetAccountId != null) {
-          await _requireActiveAccount(
-            transaction.targetAccountId!,
-            archivedField: 'targetAccountArchived',
-          );
-        }
-        if (transaction.categoryId != existing.categoryId &&
-            transaction.categoryId != null) {
-          await _requireActiveCategory(transaction.categoryId!);
-        }
+        final bool accountChanged = transaction.accountId != existing.accountId;
+        final bool accountArchived =
+            accountChanged &&
+            (await _accountById(transaction.accountId)).archivedAt != null;
+        final bool targetChanged =
+            transaction.targetAccountId != existing.targetAccountId;
+        final String? targetId = transaction.targetAccountId;
+        final bool targetAccountArchived =
+            targetChanged &&
+            targetId != null &&
+            (await _accountById(targetId)).archivedAt != null;
+        final bool categoryChanged =
+            transaction.categoryId != existing.categoryId;
+        final String? categoryId = transaction.categoryId;
+        final bool categoryArchived =
+            categoryChanged &&
+            categoryId != null &&
+            (await _categoryById(categoryId)).archivedAt != null;
+        validateNormalTransactionUpdate(
+          existing: existing.toDomain(),
+          updated: transaction,
+          now: effectiveNow,
+          accountArchived: accountArchived,
+          targetAccountArchived: targetAccountArchived,
+          categoryArchived: categoryArchived,
+        );
       }
       await (_db.update(_db.transactions)
             ..where((Transactions t) => t.id.equals(transaction.id)))
@@ -145,16 +128,14 @@ class DriftTransactionRepository implements TransactionRepository {
     }
   }
 
-  Future<void> _requireActiveCategory(String id) async {
+  Future<CategoryRow> _categoryById(String id) async {
     final CategoryRow? category = await (_db.select(
       _db.categories,
     )..where((Categories t) => t.id.equals(id))).getSingleOrNull();
     if (category == null) {
       throw const NotFoundFailure(resource: 'category');
     }
-    if (category.archivedAt != null) {
-      throw const ValidationFailure(field: 'categoryArchived');
-    }
+    return category;
   }
 
   Future<void> _validateInsert(Transaction transaction, DateTime now) async {

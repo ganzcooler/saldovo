@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,8 +22,8 @@ import 'package:saldovo/features/transactions/data/drift_transaction_repository.
 import 'package:saldovo/features/transactions/data/transaction_repository_provider.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 import 'package:saldovo/features/transactions/domain/transaction_repository.dart';
-import 'package:saldovo/features/transactions/presentation/capture_queries.dart';
 import 'package:saldovo/features/transactions/presentation/capture_screen.dart';
+import 'package:saldovo/features/transactions/presentation/ledger_refresh.dart';
 import 'package:saldovo/features/transactions/presentation/transactions_revision.dart';
 import 'package:saldovo/features/transactions/presentation/transactions_screen.dart';
 
@@ -1156,6 +1157,20 @@ void main() {
         tester,
         find.byKey(const ValueKey<String>('capture-category-c3')),
       );
+      expect(
+        tester
+            .widget<AppTappable>(
+              find.descendant(
+                of: find.byKey(
+                  const ValueKey<String>('transaction-edit-category'),
+                ),
+                matching: find.byType(AppTappable),
+              ),
+            )
+            .focusNode
+            ?.hasFocus,
+        isTrue,
+      );
       await _tap(
         tester,
         find.byKey(const ValueKey<String>('transaction-edit-account')),
@@ -1604,6 +1619,18 @@ void main() {
         find.text('Kontostand ${AppFormats.currencyCents(99000)}'),
         findsOneWidget,
       );
+      expect(
+        tester
+            .widget<AppTappable>(
+              find.descendant(
+                of: find.byKey(const ValueKey<String>('transaction-row-open')),
+                matching: find.byType(AppTappable),
+              ),
+            )
+            .focusNode
+            ?.hasFocus,
+        isTrue,
+      );
 
       await _tap(tester, find.text(l10n.actionUndo));
       expect(
@@ -1813,6 +1840,133 @@ void main() {
   );
 
   testWidgets(
+    'mutation refresh keeps loaded pages and recomputes balances in one bulk '
+    'query',
+    (WidgetTester tester) async {
+      await fx.addAccount(id: 'a', name: 'Giro');
+      const Transaction tx1 = Transaction(
+        id: 'tx1',
+        type: TransactionType.expense,
+        amountCents: 100,
+        occurredAt: '2026-12-18T10:00',
+        accountId: 'a',
+        title: 'Eins',
+      );
+      const Transaction tx2 = Transaction(
+        id: 'tx2',
+        type: TransactionType.expense,
+        amountCents: 200,
+        occurredAt: '2026-12-17T10:00',
+        accountId: 'a',
+        title: 'Zwei',
+      );
+      const Transaction tx3 = Transaction(
+        id: 'tx3',
+        type: TransactionType.expense,
+        amountCents: 300,
+        occurredAt: '2026-12-16T10:00',
+        accountId: 'a',
+        title: 'Drei',
+      );
+      const Transaction tx4 = Transaction(
+        id: 'tx4',
+        type: TransactionType.expense,
+        amountCents: 400,
+        occurredAt: '2026-12-15T10:00',
+        accountId: 'a',
+        title: 'Vier',
+      );
+      final _CursorPageRepository repo = _CursorPageRepository(
+        db,
+        pagesByCursor: <String?, TransactionPage>{
+          null: const TransactionPage(
+            items: <Transaction>[tx1, tx2],
+            hasMore: true,
+            nextCursor: TransactionCursor(
+              occurredAt: '2026-12-17T10:00',
+              id: 'tx2',
+            ),
+          ),
+          'tx2': const TransactionPage(
+            items: <Transaction>[tx3, tx4],
+            hasMore: true,
+            nextCursor: TransactionCursor(
+              occurredAt: '2026-12-15T10:00',
+              id: 'tx4',
+            ),
+          ),
+          'tx4': const TransactionPage(items: <Transaction>[], hasMore: false),
+        },
+      );
+      await _pumpTransactions(tester, db, transactionRepository: repo);
+      final AppLocalizations l10n = await _l10n();
+      expect(
+        find.text(l10n.transactionsLoadedMoreAvailable(2, 1)),
+        findsOneWidget,
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('transactions-load-more-button')),
+      );
+      expect(
+        find.text(l10n.transactionsLoadedMoreAvailable(4, 2)),
+        findsOneWidget,
+      );
+
+      final BuildContext context = tester.element(
+        find.byType(TransactionsScreen),
+      );
+      final ProviderContainer container = ProviderScope.containerOf(
+        context,
+        listen: false,
+      );
+      refreshLedgerAfterMutation(container);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(l10n.transactionsLoadedMoreAvailable(4, 2)),
+        findsOneWidget,
+      );
+      expect(repo.balanceIdBatches.last, hasLength(4));
+      expect(
+        find.byKey(const ValueKey<String>('transaction-row-tx1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('transaction-row-tx4')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'creating an account with opening balance refreshes the transaction list',
+    (WidgetTester tester) async {
+      final GoRouter router = await pumpRouterApp(
+        tester,
+        db,
+        initialLocation: '/transactions',
+      );
+      final AppLocalizations l10n = await _l10n();
+      expect(find.text(l10n.transactionsEmptyTitle), findsOneWidget);
+      unawaited(router.push('/accounts/new'));
+      await tester.pumpAndSettle();
+      await _enterText(
+        tester,
+        find.byKey(const ValueKey<String>('account-name-field')),
+        'Giro',
+      );
+      await _enterText(
+        tester,
+        find.byKey(const ValueKey<String>('account-balance-field')),
+        '100,00',
+      );
+      await _tap(tester, find.text(l10n.actionSave));
+      expect(find.text('Anfangsbestand'), findsOneWidget);
+      expect(find.text('+${AppFormats.currencyCents(10000)}'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'account detail opens the same detail/edit flow for normal bookings',
     (WidgetTester tester) async {
       await fx.addAccount(id: 'a', name: 'Giro');
@@ -1839,6 +1993,18 @@ void main() {
         find.byKey(const ValueKey<String>('transaction-edit-title')),
         findsOneWidget,
       );
+      await _enterText(
+        tester,
+        find.byKey(const ValueKey<String>('transaction-edit-title')),
+        'Geändert',
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('transaction-edit-save')),
+      );
+      expect(find.text(l10n.transactionsSavedMessage), findsOneWidget);
+      expect(find.text('Geändert'), findsOneWidget);
+      expect(find.text(AppFormats.currencyCents(-1000)), findsWidgets);
     },
   );
 }
@@ -1891,6 +2057,38 @@ class _StaleResponseRepository extends DriftTransactionRepository {
     String? accountFilter,
   }) {
     return Future<List<RunningBalance>>.value(const <RunningBalance>[]);
+  }
+}
+
+class _CursorPageRepository extends DriftTransactionRepository {
+  _CursorPageRepository(super.db, {required this.pagesByCursor});
+
+  final Map<String?, TransactionPage> pagesByCursor;
+  final List<List<String>> balanceIdBatches = <List<String>>[];
+
+  @override
+  Future<TransactionPage> listPage({
+    TransactionCursor? cursor,
+    int limit = 50,
+    TransactionListFilter? filter,
+    String? search,
+  }) {
+    return Future<TransactionPage>.value(
+      pagesByCursor[cursor?.id] ??
+          const TransactionPage(items: <Transaction>[], hasMore: false),
+    );
+  }
+
+  @override
+  Future<List<RunningBalance>> runningBalancesForPage(
+    List<String> transactionIds, {
+    String? accountFilter,
+  }) {
+    balanceIdBatches.add(List<String>.of(transactionIds));
+    return Future<List<RunningBalance>>.value(<RunningBalance>[
+      for (final String id in transactionIds)
+        RunningBalance(transactionId: id, accountId: 'a', balanceCents: -100),
+    ]);
   }
 }
 

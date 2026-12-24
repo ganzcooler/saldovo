@@ -538,6 +538,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sobald du eine Buchung erfasst, erscheint sie hier.';
 
   @override
+  String get transactionsNoResultsTitle => 'Keine Treffer';
+
+  @override
+  String get transactionsNoResultsDescription =>
+      'Keine Buchungen passen zu den aktiven Filtern.';
+
+  @override
   String get transactionsCreateFirst => 'Erste Buchung erfassen';
 
   @override
@@ -750,6 +757,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get captureAccountArchived =>
       'Das Konto ist archiviert. Bitte wähle ein aktives Konto.';
+
+  @override
+  String get captureCategoryArchived =>
+      'Die Kategorie ist archiviert. Bitte wähle eine aktive Kategorie.';
 
   @override
   String get captureTargetRequired => 'Bitte ein Zielkonto wählen.';

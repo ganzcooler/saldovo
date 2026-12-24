@@ -1093,6 +1093,18 @@ abstract class AppLocalizations {
   /// **'Sobald du eine Buchung erfasst, erscheint sie hier.'**
   String get transactionsEmptyDescription;
 
+  /// No description provided for @transactionsNoResultsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Treffer'**
+  String get transactionsNoResultsTitle;
+
+  /// No description provided for @transactionsNoResultsDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Buchungen passen zu den aktiven Filtern.'**
+  String get transactionsNoResultsDescription;
+
   /// No description provided for @transactionsCreateFirst.
   ///
   /// In de, this message translates to:
@@ -1476,6 +1488,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Das Konto ist archiviert. Bitte wähle ein aktives Konto.'**
   String get captureAccountArchived;
+
+  /// No description provided for @captureCategoryArchived.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Kategorie ist archiviert. Bitte wähle eine aktive Kategorie.'**
+  String get captureCategoryArchived;
 
   /// No description provided for @captureTargetRequired.
   ///

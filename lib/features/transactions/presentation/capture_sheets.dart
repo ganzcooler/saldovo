@@ -68,8 +68,12 @@ Future<CategorySelection?> showCaptureCategorySheet({
             subtitle: context.l10n.captureCategorySubtitle,
             archived: category.archivedAt != null,
             selected: selectedId == category.id,
-            semanticsLabel:
-                '${category.name}, ${context.l10n.captureCategorySubtitle}',
+            semanticsLabel: <String>[
+              category.name,
+              if (category.archivedAt != null)
+                context.l10n.accountsArchivedBadge,
+              context.l10n.captureCategorySubtitle,
+            ].join(', '),
             onTap: () =>
                 Navigator.of(context).pop(CategorySelection(category.id)),
           ),
@@ -132,9 +136,12 @@ Future<AccountSheetResult?> showCaptureAccountSheet({
                 '${AppFormats.currencyCents(balances[account.id] ?? 0)}',
             archived: account.archivedAt != null,
             selected: selectedId == account.id,
-            semanticsLabel:
-                '${account.name}, ${account.type.label(l10n)}, '
-                '${AppFormats.semanticCurrencyCents(balances[account.id] ?? 0)}',
+            semanticsLabel: <String>[
+              account.name,
+              account.type.label(l10n),
+              if (account.archivedAt != null) l10n.accountsArchivedBadge,
+              AppFormats.semanticCurrencyCents(balances[account.id] ?? 0),
+            ].join(', '),
             onTap: () =>
                 Navigator.of(context)
                     .pop(AccountSheetResult.picked(account.id)),

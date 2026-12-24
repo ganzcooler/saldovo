@@ -29,6 +29,7 @@ import '../domain/transaction_repository.dart';
 import 'adjustment_editor_sheet.dart';
 import 'capture_sheets.dart';
 import 'transaction_presentation.dart';
+import 'transaction_visuals.dart';
 
 DateTime _systemNow() => DateTime.now();
 
@@ -94,6 +95,7 @@ class _TransactionDetailSheetState
 
   final FocusNode _amountFocus = FocusNode();
   final FocusNode _titleFocus = FocusNode();
+  final FocusNode _categoryFocus = FocusNode();
   final FocusNode _accountFocus = FocusNode();
   final FocusNode _targetFocus = FocusNode();
   final FocusNode _dateFocus = FocusNode();
@@ -102,6 +104,7 @@ class _TransactionDetailSheetState
   late final TextEditingController _payeeController;
   late final TextEditingController _noteController;
   String? _categoryId;
+  String? _categoryError;
   String? _accountId;
   String? _targetAccountId;
   late DateTime _selectedDate;
@@ -125,6 +128,7 @@ class _TransactionDetailSheetState
   void dispose() {
     _amountFocus.dispose();
     _titleFocus.dispose();
+    _categoryFocus.dispose();
     _accountFocus.dispose();
     _targetFocus.dispose();
     _dateFocus.dispose();
@@ -150,6 +154,7 @@ class _TransactionDetailSheetState
     _payeeController.text = _transaction.payee ?? '';
     _noteController.text = _transaction.note ?? '';
     _errors = <CaptureField, CaptureError>{};
+    _categoryError = null;
   }
 
   Future<void> _loadBalances() async {
@@ -306,11 +311,15 @@ class _TransactionDetailSheetState
       context: context,
       categories: available,
       selectedId: _categoryId,
+      returnFocusTo: _categoryFocus,
     );
     if (!mounted || selection == null) {
       return;
     }
-    setState(() => _categoryId = selection.categoryId);
+    setState(() {
+      _categoryId = selection.categoryId;
+      _categoryError = null;
+    });
   }
 
   Future<void> _pickAccount(
@@ -417,6 +426,14 @@ class _TransactionDetailSheetState
       Navigator.of(context).pop(TransactionDetailEdited(updated));
     } on ValidationFailure catch (failure) {
       if (!mounted) {
+        return;
+      }
+      if (failure.field == 'categoryArchived') {
+        setState(() {
+          _saving = false;
+          _categoryError = context.l10n.captureCategoryArchived;
+        });
+        _categoryFocus.requestFocus();
         return;
       }
       final ({CaptureField field, CaptureError error})? mapped =
@@ -576,9 +593,10 @@ class _TransactionDetailSheetState
           ? transaction.occurredAt.substring(0, 10)
           : transaction.occurredAt,
     );
-    final Widget icon = _TransactionIcon(
+    final Widget icon = TransactionIcon(
       transaction: transaction,
       category: category,
+      size: SaldovoSizes.detailIcon,
     );
     final Color amountColor = transactionAmountColor(transaction, colors);
 
@@ -681,12 +699,14 @@ class _TransactionDetailSheetState
               key: const ValueKey<String>('transaction-detail-source-balance'),
               label: l10n.transactionsBalanceSourceAfter,
               value: AppFormats.currencyCents(sourceBalance),
+              semanticValue: AppFormats.semanticCurrencyCents(sourceBalance),
             ),
           if (targetBalance != null)
             _DetailRow(
               key: const ValueKey<String>('transaction-detail-target-balance'),
               label: l10n.transactionsBalanceTargetAfter,
               value: AppFormats.currencyCents(targetBalance),
+              semanticValue: AppFormats.semanticCurrencyCents(targetBalance),
             ),
         ];
       }
@@ -697,6 +717,7 @@ class _TransactionDetailSheetState
             key: const ValueKey<String>('transaction-detail-balance'),
             label: l10n.transactionsBalanceAfter,
             value: AppFormats.currencyCents(balance),
+            semanticValue: AppFormats.semanticCurrencyCents(balance),
           ),
       ];
     }
@@ -759,16 +780,21 @@ class _TransactionDetailSheetState
           ],
         ),
         const SizedBox(height: SaldovoSpacing.md),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            transactionAmountText(transaction),
-            key: const ValueKey<String>('transaction-detail-amount'),
-            style: SaldovoTypography.amountLarge.copyWith(
-              fontSize: 28,
-              letterSpacing: -0.6,
-              color: amountColor,
+        Semantics(
+          container: true,
+          label: transactionSemanticAmount(transaction),
+          excludeSemantics: true,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              transactionAmountText(transaction),
+              key: const ValueKey<String>('transaction-detail-amount'),
+              style: SaldovoTypography.amountLarge.copyWith(
+                fontSize: 28,
+                letterSpacing: -0.6,
+                color: amountColor,
+              ),
             ),
           ),
         ),
@@ -778,8 +804,8 @@ class _TransactionDetailSheetState
             spacing: SaldovoSpacing.xs,
             runSpacing: SaldovoSpacing.xxs,
             children: <Widget>[
-              if (isAdjustment) _Badge.adjustment(l10n.adjustmentBadge),
-              if (anyArchived) const _Badge.archived(),
+              if (isAdjustment) const TransactionBadge.adjustment(),
+              if (anyArchived) const TransactionBadge.archived(),
             ],
           ),
         ],
@@ -811,10 +837,17 @@ class _TransactionDetailSheetState
                 key: const ValueKey<String>('transaction-detail-delete'),
                 onPressed: _deleting ? null : () => unawaited(_delete()),
                 child: _deleting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: SaldovoSpacing.xs),
+                          Text(l10n.actionDelete),
+                        ],
                       )
                     : Text(l10n.actionDelete),
               ),
@@ -942,6 +975,7 @@ class _TransactionDetailSheetState
         ] else ...<Widget>[
           _EditFieldRow(
             key: const ValueKey<String>('transaction-edit-category'),
+            focusNode: _categoryFocus,
             icon: selectedCategory != null
                 ? categoryIconData(selectedCategory.icon)
                 : Icons.label_off_outlined,
@@ -952,6 +986,7 @@ class _TransactionDetailSheetState
             value: selectedCategory?.name ?? l10n.captureWithoutCategory,
             placeholder: selectedCategory == null,
             archived: selectedCategory?.archivedAt != null,
+            errorText: _categoryError,
             onTap: () => unawaited(_pickCategory(categories)),
           ),
           const SizedBox(height: SaldovoSpacing.md),
@@ -1009,10 +1044,17 @@ class _TransactionDetailSheetState
               key: const ValueKey<String>('transaction-edit-save'),
               onPressed: _saving ? null : () => unawaited(_save()),
               child: _saving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: SaldovoSpacing.xs),
+                        Text(l10n.actionSave),
+                      ],
                     )
                   : Text(l10n.actionSave),
             ),
@@ -1023,97 +1065,29 @@ class _TransactionDetailSheetState
   }
 }
 
-class _TransactionIcon extends StatelessWidget {
-  const _TransactionIcon({required this.transaction, required this.category});
-
-  final Transaction transaction;
-  final Category? category;
-
-  @override
-  Widget build(BuildContext context) {
-    final SaldovoColors colors = context.saldovoColors;
-    final bool isAdjustment = transaction.type == TransactionType.adjustment;
-    final bool isTransfer = transaction.type == TransactionType.transfer;
-    final bool isCategory =
-        transaction.type == TransactionType.expense ||
-        transaction.type == TransactionType.income;
-    final Color categoryColor = categoryColorValue(category?.color);
-    final Color background = isAdjustment
-        ? colors.accentSoft
-        : isTransfer || !isCategory
-        ? colors.surface2
-        : categoryColor.withValues(alpha: 0.16);
-    final Color foreground = isAdjustment
-        ? colors.accentText
-        : isTransfer || !isCategory
-        ? colors.muted
-        : categoryColor;
-    final IconData iconData = isAdjustment
-        ? Icons.balance_outlined
-        : isTransfer
-        ? Icons.swap_horiz
-        : categoryIconData(category?.icon);
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-      alignment: Alignment.center,
-      child: AppIcon(iconData, size: SaldovoSizes.icon, color: foreground),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge.adjustment(this.label) : archived = false;
-
-  const _Badge.archived() : label = null, archived = true;
-
-  final String? label;
-  final bool archived;
-
-  @override
-  Widget build(BuildContext context) {
-    final SaldovoColors colors = context.saldovoColors;
-    final String text = archived
-        ? context.l10n.accountsArchivedBadge
-        : (label ?? '');
-    final Color bg = archived ? colors.surface2 : colors.accentSoft;
-    final Color fg = archived ? colors.muted : colors.accentText;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: SaldovoSpacing.xs,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(SaldovoRadii.pill),
-        border: archived ? Border.all(color: colors.line) : null,
-      ),
-      child: Text(text, style: SaldovoTypography.label.copyWith(color: fg)),
-    );
-  }
-}
-
 class _DetailRow extends StatelessWidget {
   const _DetailRow({
     super.key,
     required this.label,
     required this.value,
     this.archived = false,
+    this.semanticValue,
   });
 
   final String label;
   final String value;
   final bool archived;
+  final String? semanticValue;
 
   @override
   Widget build(BuildContext context) {
     final SaldovoColors colors = context.saldovoColors;
+    final String spokenValue = semanticValue ?? value;
     return Semantics(
       container: true,
       label: archived
-          ? '$label, $value, ${context.l10n.accountsArchivedBadge}'
-          : '$label, $value',
+          ? '$label, $spokenValue, ${context.l10n.accountsArchivedBadge}'
+          : '$label, $spokenValue',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: SaldovoSpacing.xxs),
@@ -1174,15 +1148,21 @@ class _EditFieldRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
     final bool invalid = errorText != null;
+    final String status = <String>[
+      value,
+      if (archived) l10n.accountsArchivedBadge,
+      ?errorText,
+    ].join(', ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         AppTappable(
           focusNode: focusNode,
-          semanticsLabel: '$label, $value',
+          semanticsLabel: '$label, $status',
           excludeSemantics: true,
           onTap: onTap,
           child: Container(
@@ -1250,10 +1230,29 @@ class _EditFieldRow extends StatelessWidget {
               top: SaldovoSpacing.xxs,
               left: SaldovoSpacing.xs,
             ),
-            child: Text(
-              errorText!,
-              style: SaldovoTypography.rowDetail.copyWith(
-                color: colors.negative,
+            child: Semantics(
+              liveRegion: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: AppIcon(
+                      Icons.error_outline,
+                      size: 16,
+                      color: colors.negative,
+                    ),
+                  ),
+                  const SizedBox(width: SaldovoSpacing.xxs),
+                  Expanded(
+                    child: Text(
+                      errorText!,
+                      style: SaldovoTypography.rowDetail.copyWith(
+                        color: colors.negative,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
