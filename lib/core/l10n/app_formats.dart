@@ -81,6 +81,43 @@ abstract final class AppFormats {
     return DateFormat('MMMM', locale).format(value);
   }
 
+  /// Formats a day range against a month, e.g. `1.–12. November` or `1. November`.
+  static String dayRangeMonth({
+    required int fromDay,
+    required int toDay,
+    required DateTime month,
+  }) {
+    final String name = monthName(month);
+    if (fromDay == toDay) {
+      return '$fromDay. $name';
+    }
+    return '$fromDay.\u2013$toDay. $name';
+  }
+
+  /// Formats a percentage with exactly one decimal place and German comma,
+  /// without a percent sign (e.g. `7,3` or `−60,5`).
+  static String decimalOne(double value) {
+    final NumberFormat format = NumberFormat.decimalPattern(locale)
+      ..minimumFractionDigits = 1
+      ..maximumFractionDigits = 1;
+    final String magnitude = format.format(value.abs());
+    if (value < 0 && magnitude != '0,0') {
+      return '\u2212$magnitude';
+    }
+    return magnitude;
+  }
+
+  /// Signed one-decimal German percent with a Unicode minus for negatives.
+  static String signedPercent(double percent) {
+    final String magnitude = decimalOne(percent.abs());
+    final String sign = percent > 0
+        ? '+'
+        : percent < 0
+        ? '\u2212'
+        : '';
+    return '$sign$magnitude %';
+  }
+
   /// Formats a day and month such as `18. Dezember`.
   static String dayMonth(DateTime value) {
     _ensureInitialized();

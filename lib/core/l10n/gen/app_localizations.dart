@@ -1255,6 +1255,24 @@ abstract class AppLocalizations {
   /// **'Ausgaben'**
   String get startExpensesLabel;
 
+  /// No description provided for @startComparisonNew.
+  ///
+  /// In de, this message translates to:
+  /// **'neu'**
+  String get startComparisonNew;
+
+  /// No description provided for @startComparisonZero.
+  ///
+  /// In de, this message translates to:
+  /// **'0 %'**
+  String get startComparisonZero;
+
+  /// No description provided for @startSavingsRateUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'—'**
+  String get startSavingsRateUnavailable;
+
   /// No description provided for @startHeroCashflowMeta.
   ///
   /// In de, this message translates to:

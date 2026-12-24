@@ -627,6 +627,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get startExpensesLabel => 'Ausgaben';
 
   @override
+  String get startComparisonNew => 'neu';
+
+  @override
+  String get startComparisonZero => '0 %';
+
+  @override
+  String get startSavingsRateUnavailable => '—';
+
+  @override
   String startHeroCashflowMeta(
     String comparison,
     String period,

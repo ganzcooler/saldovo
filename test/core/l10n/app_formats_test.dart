@@ -45,6 +45,27 @@ void main() {
     expect(_normalizeSpaces(AppFormats.percentInt(1234)), '1.234 %');
   });
 
+  test('formats one-decimal percentages, signed deltas and day ranges', () {
+    expect(AppFormats.decimalOne(7.3), '7,3');
+    expect(AppFormats.decimalOne(-60.5), '−60,5');
+    expect(AppFormats.decimalOne(-0.001), '0,0');
+    expect(AppFormats.signedPercent(20), '+20,0 %');
+    expect(AppFormats.signedPercent(-60.5), '−60,5 %');
+    expect(AppFormats.signedPercent(0), '0,0 %');
+    expect(
+      AppFormats.dayRangeMonth(
+        fromDay: 1,
+        toDay: 12,
+        month: DateTime(2026, 11),
+      ),
+      '1.–12. November',
+    );
+    expect(
+      AppFormats.dayRangeMonth(fromDay: 1, toDay: 1, month: DateTime(2026, 11)),
+      '1. November',
+    );
+  });
+
   test('German ARB strings are loaded as template locale', () async {
     final AppLocalizations l10n = await AppLocalizations.delegate.load(
       const Locale('de'),

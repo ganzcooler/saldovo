@@ -1,5 +1,4 @@
 import '../../../core/domain/name_key.dart';
-import '../../../core/l10n/app_formats.dart';
 import '../../../core/time/wall_clock.dart';
 import '../../budgets/domain/budget_calculation.dart' as calc;
 import '../../categories/domain/category.dart';
@@ -8,14 +7,12 @@ import '../../categories/domain/category.dart';
 /// previous-month period (day 1 to today, capped at the previous month's end).
 final class StartMonthWindow {
   const StartMonthWindow({
-    required this.today,
     required this.currentFrom,
     required this.currentTo,
     required this.previousFrom,
     required this.previousTo,
   });
 
-  final DateTime today;
   final DateTime currentFrom;
   final DateTime currentTo;
   final DateTime previousFrom;
@@ -25,14 +22,6 @@ final class StartMonthWindow {
   String get currentToDate => WallClock.formatDate(currentTo);
   String get previousFromDate => WallClock.formatDate(previousFrom);
   String get previousToDate => WallClock.formatDate(previousTo);
-
-  String get previousPeriodLabel {
-    final String month = AppFormats.monthName(previousFrom);
-    if (previousFrom.day == previousTo.day) {
-      return '${previousFrom.day}. $month';
-    }
-    return '${previousFrom.day}.\u2013${previousTo.day}. $month';
-  }
 }
 
 /// Resolves the running-month and same-period previous-month boundaries.
@@ -45,7 +34,6 @@ StartMonthWindow startMonthWindow(DateTime now) {
       ? today.day
       : previousLastDay;
   return StartMonthWindow(
-    today: today,
     currentFrom: currentFrom,
     currentTo: today,
     previousFrom: previousFrom,
@@ -53,48 +41,31 @@ StartMonthWindow startMonthWindow(DateTime now) {
   );
 }
 
-/// Relative change between two cent values as a signed one-decimal German
-/// percentage. Missing previous values are `neu`, two zeros are `0 %`.
-String compareCents(int currentCents, int previousCents) {
+/// Relative change against the absolute previous value, in percent.
+///
+/// Returns `null` when there is no previous value (0). A negative previous
+/// value still produces a positive result when the current value is less
+/// negative, because the denominator uses the absolute previous value.
+double? startComparisonPercent({
+  required int currentCents,
+  required int previousCents,
+}) {
   if (previousCents == 0) {
-    return currentCents == 0 ? '0 %' : 'neu';
+    return null;
   }
-  final double percent = (currentCents - previousCents) / previousCents * 100;
-  if (percent.abs() < 0.05) {
-    return '0 %';
-  }
-  final String magnitude = percent
-      .abs()
-      .toStringAsFixed(1)
-      .replaceAll('.', ',');
-  final String sign = percent > 0 ? '+' : '\u2212';
-  return '$sign$magnitude %';
+  return (currentCents - previousCents) / previousCents.abs() * 100;
 }
 
-/// Savings-rate value without label: `7,3 %`, negative values with a minus,
-/// or an em dash when income is 0.
-String savingsRateValue({
+/// Savings-rate percentage (`cashflow / income × 100`), or `null` without
+/// income.
+double? startSavingsRatePercent({
   required int cashflowCents,
   required int incomeCents,
 }) {
   if (incomeCents <= 0) {
-    return '\u2014';
+    return null;
   }
-  final double percent = cashflowCents / incomeCents * 100;
-  final String magnitude = percent
-      .abs()
-      .toStringAsFixed(1)
-      .replaceAll('.', ',');
-  final String sign = percent < 0 && magnitude != '0,0' ? '\u2212' : '';
-  return '$sign$magnitude %';
-}
-
-/// Signed currency text used by the start hero and wealth delta.
-String signedCurrencyText(int cents) {
-  if (cents > 0) {
-    return '+${AppFormats.currencyCents(cents)}';
-  }
-  return AppFormats.currencyCents(cents);
+  return cashflowCents / incomeCents * 100;
 }
 
 /// One category line on the start page: current and previous net expenses plus
@@ -212,25 +183,21 @@ StartCategorySelection selectStartCategoryRows({
     }
   }
 
-  final List<StartCategoryRow> selected = <StartCategoryRow>[];
-  final List<StartCategoryRow> top = candidates.take(topCount).toList();
-  selected.addAll(top);
-  final Set<String> selectedIds = top
-      .map((StartCategoryRow row) => row.category.id)
-      .toSet();
+  final List<StartCategoryRow> selected = <StartCategoryRow>[
+    ...candidates.take(topCount),
+  ];
   for (final StartCategoryRow row in candidates.skip(topCount)) {
     if (selected.length >= maxRows) {
       break;
     }
-    if (row.hasBudget && !selectedIds.contains(row.category.id)) {
+    if (row.hasBudget) {
       selected.add(row);
     }
   }
-  final List<StartCategoryRow> limited = selected.length > maxRows
-      ? selected.sublist(0, maxRows)
-      : selected;
   return StartCategorySelection(
-    rows: List<StartCategoryRow>.unmodifiable(limited),
+    rows: List<StartCategoryRow>.unmodifiable(
+      selected.length > maxRows ? selected.sublist(0, maxRows) : selected,
+    ),
     maxActualCents: maxActualCents,
   );
 }

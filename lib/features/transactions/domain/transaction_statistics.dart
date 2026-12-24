@@ -19,7 +19,7 @@ final class TransactionPeriodTotals {
 
   int get cashflowCents => incomeCents - expenseCents;
 
-  /// Total balance change of all accounts in the range (cashflow plus signed
-  /// balance corrections; transfers are net neutral).
-  int get netMovementCents => incomeCents - expenseCents + adjustmentCents;
+  /// Wealth Delta of all accounts in the range: cashflow plus signed balance
+  /// corrections; transfers are net neutral.
+  int get wealthDeltaCents => incomeCents - expenseCents + adjustmentCents;
 }

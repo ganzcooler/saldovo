@@ -23,7 +23,6 @@ void main() {
       expect(window.currentToDate, '2026-12-12');
       expect(window.previousFromDate, '2026-11-01');
       expect(window.previousToDate, '2026-11-12');
-      expect(window.previousPeriodLabel, '1.\u201312. November');
     });
 
     test('caps previous month at its last day and crosses year bounds', () {
@@ -32,48 +31,65 @@ void main() {
       expect(march.currentToDate, '2026-03-31');
       expect(march.previousFromDate, '2026-02-01');
       expect(march.previousToDate, '2026-02-28');
-      expect(march.previousPeriodLabel, '1.\u201328. Februar');
 
       final StartMonthWindow january = startMonthWindow(DateTime(2026, 1, 31));
       expect(january.previousFromDate, '2025-12-01');
       expect(january.previousToDate, '2025-12-31');
-      expect(january.previousPeriodLabel, '1.\u201331. Dezember');
     });
 
     test('handles a single-day previous period and leap years', () {
       final StartMonthWindow first = startMonthWindow(DateTime(2026, 12, 1));
       expect(first.previousFromDate, '2026-11-01');
       expect(first.previousToDate, '2026-11-01');
-      expect(first.previousPeriodLabel, '1. November');
 
       final StartMonthWindow leap = startMonthWindow(DateTime(2024, 3, 31));
       expect(leap.previousFromDate, '2024-02-01');
       expect(leap.previousToDate, '2024-02-29');
-      expect(leap.previousPeriodLabel, '1.\u201329. Februar');
     });
   });
 
-  group('comparison and savings formatting', () {
-    test('handles missing and zero previous values', () {
-      expect(compareCents(0, 0), '0 %');
-      expect(compareCents(1000, 0), 'neu');
-      expect(compareCents(1000, 1000), '0 %');
-      expect(compareCents(9999, 10000), '0 %');
+  group('comparison and savings calculations', () {
+    test('missing previous value is undefined', () {
+      expect(startComparisonPercent(currentCents: 0, previousCents: 0), isNull);
+      expect(
+        startComparisonPercent(currentCents: 1000, previousCents: 0),
+        isNull,
+      );
+      expect(
+        startComparisonPercent(currentCents: 1000, previousCents: 1000),
+        0,
+      );
     });
 
-    test('formats signed one-decimal German percentages', () {
-      expect(compareCents(1200, 1000), '+20,0 %');
-      expect(compareCents(395, 1000), '\u221260,5 %');
-      expect(compareCents(0, 1000), '\u2212100,0 %');
+    test('uses the absolute previous value as denominator', () {
+      expect(
+        startComparisonPercent(currentCents: 1200, previousCents: 1000),
+        20,
+      );
+      expect(
+        startComparisonPercent(currentCents: 395, previousCents: 1000),
+        closeTo(-60.5, 0.0001),
+      );
+      expect(
+        startComparisonPercent(currentCents: -500, previousCents: -1000),
+        50,
+      );
+      expect(
+        startComparisonPercent(currentCents: 0, previousCents: -1000),
+        100,
+      );
     });
 
     test('savings rate needs income and allows negative values', () {
-      expect(savingsRateValue(cashflowCents: 730, incomeCents: 10000), '7,3 %');
       expect(
-        savingsRateValue(cashflowCents: -5000, incomeCents: 10000),
-        '\u221250,0 %',
+        startSavingsRatePercent(cashflowCents: 730, incomeCents: 10000),
+        7.3,
       );
-      expect(savingsRateValue(cashflowCents: 0, incomeCents: 0), '\u2014');
+      expect(
+        startSavingsRatePercent(cashflowCents: -5000, incomeCents: 10000),
+        -50,
+      );
+      expect(startSavingsRatePercent(cashflowCents: 0, incomeCents: 0), isNull);
     });
   });
 

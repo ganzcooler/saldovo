@@ -478,12 +478,26 @@ ORDER BY t.occurred_at, t.id, r.account_id''';
     });
   }
 
+  ({String start, String end})? _inclusiveMinuteRange(
+    String fromDate,
+    String toDate,
+  ) {
+    if (!WallClock.isValidDate(fromDate) || !WallClock.isValidDate(toDate)) {
+      return null;
+    }
+    return (start: '${fromDate}T00:00', end: '${toDate}T23:59');
+  }
+
   @override
   Future<TransactionPeriodTotals> periodTotals({
     required String fromDate,
     required String toDate,
   }) {
-    if (!WallClock.isValidDate(fromDate) || !WallClock.isValidDate(toDate)) {
+    final ({String start, String end})? range = _inclusiveMinuteRange(
+      fromDate,
+      toDate,
+    );
+    if (range == null) {
       return Future<TransactionPeriodTotals>.error(const ValidationFailure());
     }
     return guardStorage(() async {
@@ -501,8 +515,8 @@ ORDER BY t.occurred_at, t.id, r.account_id''';
             'WHERE deleted_at IS NULL '
             'AND occurred_at >= ? AND occurred_at <= ?',
             variables: <Variable<Object>>[
-              Variable<String>('${fromDate}T00:00'),
-              Variable<String>('${toDate}T23:59'),
+              Variable<String>(range.start),
+              Variable<String>(range.end),
             ],
           )
           .getSingle();
@@ -520,7 +534,11 @@ ORDER BY t.occurred_at, t.id, r.account_id''';
     required String fromDate,
     required String toDate,
   }) {
-    if (!WallClock.isValidDate(fromDate) || !WallClock.isValidDate(toDate)) {
+    final ({String start, String end})? range = _inclusiveMinuteRange(
+      fromDate,
+      toDate,
+    );
+    if (range == null) {
       return Future<Map<String, int>>.error(const ValidationFailure());
     }
     return guardStorage(() async {
@@ -536,8 +554,8 @@ ORDER BY t.occurred_at, t.id, r.account_id''';
             'AND occurred_at >= ? AND occurred_at <= ? '
             'GROUP BY category_id',
             variables: <Variable<Object>>[
-              Variable<String>('${fromDate}T00:00'),
-              Variable<String>('${toDate}T23:59'),
+              Variable<String>(range.start),
+              Variable<String>(range.end),
             ],
           )
           .get();

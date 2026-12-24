@@ -30,6 +30,7 @@ import '../../transactions/presentation/transaction_actions.dart';
 import '../../transactions/presentation/transaction_presentation.dart';
 import '../../transactions/presentation/transaction_visuals.dart';
 import '../domain/start_overview.dart';
+import 'start_formatting.dart';
 import 'start_overview_provider.dart';
 
 DateTime _systemNow() => DateTime.now();
@@ -154,11 +155,7 @@ class _StartContent extends StatelessWidget {
     ];
     if (!data.hasAccounts) {
       children.add(
-        _NoAccountsHero(
-          today: today,
-          window: window,
-          onOpenAccountForm: onOpenAccountForm,
-        ),
+        _NoAccountsHero(today: today, onOpenAccountForm: onOpenAccountForm),
       );
     } else {
       children.addAll(<Widget>[
@@ -274,14 +271,9 @@ class _StartHeader extends StatelessWidget {
 }
 
 class _NoAccountsHero extends StatelessWidget {
-  const _NoAccountsHero({
-    required this.today,
-    required this.window,
-    required this.onOpenAccountForm,
-  });
+  const _NoAccountsHero({required this.today, required this.onOpenAccountForm});
 
   final DateTime today;
-  final StartMonthWindow window;
   final VoidCallback onOpenAccountForm;
 
   @override
@@ -349,7 +341,7 @@ class _HeroCard extends StatelessWidget {
     final String monthName = AppFormats.monthName(today);
     final bool phaseB = data.hasIncome;
     final String amountText = phaseB
-        ? signedCurrencyText(data.cashflowCents)
+        ? startSignedCurrencyText(data.cashflowCents)
         : AppFormats.currencyCents(data.expenseCents);
     final Color amountColor = phaseB
         ? data.cashflowCents > 0
@@ -361,12 +353,17 @@ class _HeroCard extends StatelessWidget {
     final String metaText;
     if (phaseB) {
       metaText = l10n.startHeroCashflowMeta(
-        compareCents(data.cashflowCents, data.previousCashflowCents),
-        window.previousPeriodLabel,
+        startComparisonText(
+          currentCents: data.cashflowCents,
+          previousCents: data.previousCashflowCents,
+          l10n: l10n,
+        ),
+        startPeriodLabel(window),
         l10n.startSavingsRate(
-          savingsRateValue(
+          startSavingsRateValue(
             cashflowCents: data.cashflowCents,
             incomeCents: data.incomeCents,
+            l10n: l10n,
           ),
         ),
       );
@@ -377,21 +374,26 @@ class _HeroCard extends StatelessWidget {
         AppFormats.dayMonth(today),
       );
     }
-    final String incomeComparison = data.incomeCents > 0
-        ? compareCents(data.incomeCents, data.previousIncomeCents)
+    final String incomeComparison = phaseB
+        ? startComparisonText(
+            currentCents: data.incomeCents,
+            previousCents: data.previousIncomeCents,
+            l10n: l10n,
+          )
         : l10n.startNoIncomeYet;
-    final String expenseComparison = compareCents(
-      data.expenseCents,
-      data.previousExpenseCents,
+    final String expenseComparison = startComparisonText(
+      currentCents: data.expenseCents,
+      previousCents: data.previousExpenseCents,
+      l10n: l10n,
     );
-    final String incomeText = data.incomeCents > 0
-        ? signedCurrencyText(data.incomeCents)
+    final String incomeText = phaseB
+        ? startSignedCurrencyText(data.incomeCents)
         : AppFormats.currencyCents(0);
     final String expenseText = data.expenseCents > 0
         ? AppFormats.currencyCents(-data.expenseCents)
         : AppFormats.currencyCents(0);
-    final double incomeFraction = data.incomeCents > 0 ? 1 : 0;
-    final int expenseBase = data.incomeCents > 0
+    final double incomeFraction = phaseB ? 1 : 0;
+    final int expenseBase = phaseB
         ? data.incomeCents
         : data.expenseCents > 0
         ? data.expenseCents
@@ -476,7 +478,7 @@ class _HeroCard extends StatelessWidget {
                 label: l10n.startIncomeLabel,
                 value: incomeText,
                 comparison: incomeComparison,
-                valueColor: data.incomeCents > 0 ? colors.positive : colors.ink,
+                valueColor: phaseB ? colors.positive : colors.ink,
               ),
               const SizedBox(height: SaldovoSpacing.xs),
               _ProgressBar(
@@ -827,7 +829,7 @@ class _CategoriesSection extends StatelessWidget {
       children: <Widget>[
         _SectionHeader(
           title: l10n.categoriesTitle,
-          subtitle: l10n.startCategoriesSubtitle(window.previousPeriodLabel),
+          subtitle: l10n.startCategoriesSubtitle(startPeriodLabel(window)),
           onAll: onOpenAll,
           allKey: const ValueKey<String>('start-categories-all'),
         ),
@@ -921,9 +923,10 @@ class _CategoryRow extends StatelessWidget {
         ? row.budgetBarFraction
         : row.relativeBarFraction(maxActualCents);
     final String actualText = AppFormats.currencyCents(row.actualCents);
-    final String comparisonText = compareCents(
-      row.actualCents,
-      row.previousCents,
+    final String comparisonText = startComparisonText(
+      currentCents: row.actualCents,
+      previousCents: row.previousCents,
+      l10n: l10n,
     );
     final String? budgetText = row.budgetCents == null
         ? null
@@ -1205,8 +1208,6 @@ class _RecentSection extends StatelessWidget {
                         categoriesById[data
                             .recentTransactions[index]
                             .categoryId],
-                    account:
-                        accountsById[data.recentTransactions[index].accountId],
                     showDivider: index < data.recentTransactions.length - 1,
                     onTap: () => onOpenRecent(data.recentTransactions[index]),
                   ),
@@ -1249,7 +1250,6 @@ class _RecentTransactionRow extends StatelessWidget {
     required this.accountName,
     required this.targetAccountName,
     required this.category,
-    required this.account,
     required this.showDivider,
     required this.onTap,
   });
@@ -1259,7 +1259,6 @@ class _RecentTransactionRow extends StatelessWidget {
   final String? accountName;
   final String? targetAccountName;
   final Category? category;
-  final Account? account;
   final bool showDivider;
   final VoidCallback onTap;
 
@@ -1370,7 +1369,7 @@ class _NetWorthTile extends StatelessWidget {
     final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
     final String amount = AppFormats.currencyCents(data.netWorthCents);
-    final String deltaAmount = signedCurrencyText(data.wealthDeltaCents);
+    final String deltaAmount = startSignedCurrencyText(data.wealthDeltaCents);
     final String deltaText = l10n.startNetWorthDelta(
       deltaAmount,
       AppFormats.monthName(today),

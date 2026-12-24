@@ -465,6 +465,46 @@ void main() {
     );
   });
 
+  testWidgets(
+    'comparison with negative previous cashflow uses absolute baseline',
+    (WidgetTester tester) async {
+      await fx.addAccount(id: 'giro', name: 'Girokonto');
+      await fx.addTransaction(
+        accountId: 'giro',
+        type: TransactionType.income,
+        amountCents: 10000,
+        occurredAt: '2026-12-02T10:00',
+      );
+      await fx.addTransaction(
+        accountId: 'giro',
+        type: TransactionType.expense,
+        amountCents: 15000,
+        occurredAt: '2026-12-03T10:00',
+      );
+      await fx.addTransaction(
+        accountId: 'giro',
+        type: TransactionType.income,
+        amountCents: 1000,
+        occurredAt: '2026-11-05T10:00',
+      );
+      await fx.addTransaction(
+        accountId: 'giro',
+        type: TransactionType.expense,
+        amountCents: 11000,
+        occurredAt: '2026-11-06T10:00',
+      );
+      await pumpStart(tester);
+
+      expect(
+        _descendantText(
+          const ValueKey('start-hero'),
+          '+50,0 % vs. 1.–24. November · −50,0 % Sparquote',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('phase switches when the first income is added', (
     WidgetTester tester,
   ) async {

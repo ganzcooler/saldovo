@@ -92,7 +92,7 @@ void main() {
       expect(totals.adjustmentCents, -500);
       expect(totals.count, 4);
       expect(totals.cashflowCents, 7500);
-      expect(totals.netMovementCents, 7000);
+      expect(totals.wealthDeltaCents, 7000);
     },
   );
 

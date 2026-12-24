@@ -237,6 +237,9 @@
   "startNoIncomeYet": "noch keine Einnahmen",
   "startIncomeLabel": "Einnahmen",
   "startExpensesLabel": "Ausgaben",
+  "startComparisonNew": "neu",
+  "startComparisonZero": "0 %",
+  "startSavingsRateUnavailable": "—",
   "startHeroCashflowMeta": "{comparison} vs. {period} · {savings}",
   "@startHeroCashflowMeta": {
     "placeholders": {

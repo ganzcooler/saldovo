@@ -78,7 +78,7 @@ Future<StartOverview> startOverview(Ref ref, String date) async {
     expenseCents: currentTotals.expenseCents,
     previousIncomeCents: previousTotals.incomeCents,
     previousExpenseCents: previousTotals.expenseCents,
-    wealthDeltaCents: currentTotals.netMovementCents,
+    wealthDeltaCents: currentTotals.wealthDeltaCents,
     monthTransactionCount: currentTotals.count,
     recentTransactions: recentPage.items,
   );
