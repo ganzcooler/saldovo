@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/ledger_sql.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/time/wall_clock.dart';
@@ -316,8 +317,7 @@ class DriftTransactionRepository implements TransactionRepository {
           '''
 WITH deltas AS (
   SELECT t.row_id, t.account_id AS account_id, t.occurred_at, t.id,
-         CASE WHEN t.type IN ('expense','transfer') THEN -t.amount_cents
-              ELSE t.amount_cents END AS delta_cents
+         ${sourceAccountDeltaExpression('t')} AS delta_cents
   FROM transactions t INDEXED BY idx_tx_account_running
   WHERE t.deleted_at IS NULL AND t.account_id IN (${_placeholders(accountIds.length)})
   UNION ALL

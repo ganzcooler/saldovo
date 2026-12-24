@@ -439,6 +439,12 @@ abstract class AppLocalizations {
   /// **'Keine aktiven Konten'**
   String get startActiveAccountsEmpty;
 
+  /// No description provided for @startActiveAccountsEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Archivierte Konten zählen weiter zum Nettovermögen.'**
+  String get startActiveAccountsEmptyDescription;
+
   /// No description provided for @startLoadError.
   ///
   /// In de, this message translates to:

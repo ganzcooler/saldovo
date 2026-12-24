@@ -191,6 +191,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get startActiveAccountsEmpty => 'Keine aktiven Konten';
 
   @override
+  String get startActiveAccountsEmptyDescription =>
+      'Archivierte Konten zählen weiter zum Nettovermögen.';
+
+  @override
   String get startLoadError => 'Daten konnten nicht geladen werden.';
 
   @override

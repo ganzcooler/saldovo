@@ -12,18 +12,5 @@ Future<StartOverview> startOverview(Ref ref) async {
   final Map<String, int> balances = await ref.watch(
     accountBalancesProvider.future,
   );
-  final List<AccountBalance> active = <AccountBalance>[];
-  int netWorthCents = 0;
-  for (final Account account in accounts) {
-    final int balance = balances[account.id] ?? 0;
-    netWorthCents += balance;
-    if (account.archivedAt == null) {
-      active.add(AccountBalance(account: account, balanceCents: balance));
-    }
-  }
-  return StartOverview(
-    activeAccounts: active,
-    netWorthCents: netWorthCents,
-    hasAccounts: accounts.isNotEmpty,
-  );
+  return buildStartOverview(accounts: accounts, balances: balances);
 }

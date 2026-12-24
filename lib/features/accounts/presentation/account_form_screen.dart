@@ -14,6 +14,7 @@ import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/app_tappable.dart';
 import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/section_heading.dart';
 import '../domain/account.dart';
 import '../domain/account_form_validation.dart';
 import '../domain/account_opening.dart';
@@ -128,7 +129,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
               onChanged: (_) => _clearError(_FormField.name),
             ),
             const SizedBox(height: SaldovoSpacing.lg),
-            _SectionLabel(text: l10n.accountTypeLabel),
+            SectionHeading(l10n.accountTypeLabel),
             const SizedBox(height: SaldovoSpacing.xs),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -164,7 +165,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
               ),
             ),
             const SizedBox(height: SaldovoSpacing.lg),
-            _SectionLabel(text: l10n.accountIconLabel),
+            SectionHeading(l10n.accountIconLabel),
             const SizedBox(height: SaldovoSpacing.xs),
             Wrap(
               spacing: SaldovoSpacing.xs,
@@ -222,7 +223,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
             ),
             if (_showOpeningDate) ...<Widget>[
               const SizedBox(height: SaldovoSpacing.md),
-              _SectionLabel(text: l10n.accountOpeningDateLabel),
+              SectionHeading(l10n.accountOpeningDateLabel),
               const SizedBox(height: SaldovoSpacing.xs),
               AppTappable(
                 key: const ValueKey<String>('account-opening-date-field'),
@@ -407,11 +408,11 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
     String? dateString;
     if (!errors.containsKey(_FormField.balance) && signedCents != 0) {
       date ??= _today();
-      final DateTime today = _today();
-      if (date.isAfter(today)) {
+      final String candidate = WallClock.formatDate(date);
+      if (!isValidOpeningBalanceDate(candidate, DateTime.now())) {
         errors[_FormField.openingDate] = _FieldError.openingDateInvalid;
       } else {
-        dateString = WallClock.formatDate(date);
+        dateString = candidate;
       }
     }
 
@@ -454,32 +455,36 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
       if (!mounted) {
         return;
       }
-      final _FormField? field = switch (failure.field) {
-        'nameDuplicate' => _FormField.name,
-        'name' => _FormField.name,
-        'ibanDuplicate' => _FormField.iban,
-        'iban' => _FormField.iban,
-        'openingBalanceDate' => _FormField.openingDate,
-        _ => null,
-      };
-      if (field == null) {
+      final ({_FormField field, _FieldError error})? mapped =
+          switch (failure.field) {
+            'name' => (field: _FormField.name, error: _FieldError.nameRequired),
+            'nameDuplicate' => (
+              field: _FormField.name,
+              error: _FieldError.nameDuplicate,
+            ),
+            'ibanDuplicate' => (
+              field: _FormField.iban,
+              error: _FieldError.ibanDuplicate,
+            ),
+            'iban' => (field: _FormField.iban, error: _FieldError.ibanInvalid),
+            'openingBalanceDate' => (
+              field: _FormField.openingDate,
+              error: _FieldError.openingDateInvalid,
+            ),
+            _ => null,
+          };
+      if (mapped == null) {
         setState(() {
           _saving = false;
           _saveError = failure;
         });
         return;
       }
-      final _FieldError mapped = switch (failure.field) {
-        'ibanDuplicate' => _FieldError.ibanDuplicate,
-        'iban' => _FieldError.ibanInvalid,
-        'openingBalanceDate' => _FieldError.openingDateInvalid,
-        _ => _FieldError.nameDuplicate,
-      };
       setState(() {
         _saving = false;
-        _errors = <_FormField, _FieldError>{field: mapped};
+        _errors = <_FormField, _FieldError>{mapped.field: mapped.error};
       });
-      _focusFirstError(<_FormField, _FieldError>{field: mapped});
+      _focusFirstError(<_FormField, _FieldError>{mapped.field: mapped.error});
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -539,25 +544,6 @@ class _InlineError extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        text.toUpperCase(),
-        style: SaldovoTypography.section.copyWith(
-          color: context.saldovoColors.muted,
-        ),
       ),
     );
   }

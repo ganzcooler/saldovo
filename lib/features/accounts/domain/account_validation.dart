@@ -1,4 +1,5 @@
 import '../../../core/errors/app_failure.dart';
+import '../../../core/time/wall_clock.dart';
 import 'account.dart';
 
 final RegExp _ibanPattern = RegExp(r'^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$');
@@ -11,6 +12,19 @@ String? normalizeIban(String? input) {
   }
   final String cleaned = input.replaceAll(_whitespace, '').toUpperCase();
   return cleaned.isEmpty ? null : cleaned;
+}
+
+/// Whether [date] is a real local `YYYY-MM-DD` date not after [now].
+bool isValidOpeningBalanceDate(String date, DateTime now) {
+  if (!WallClock.isValidDate(date)) {
+    return false;
+  }
+  final DateTime? parsed = DateTime.tryParse(date);
+  if (parsed == null || WallClock.formatDate(parsed) != date) {
+    return false;
+  }
+  final DateTime localNow = now.isUtc ? now.toLocal() : now;
+  return date.compareTo(WallClock.formatDate(localNow)) <= 0;
 }
 
 /// Validates IBAN shape and the ISO 13616 mod-97 checksum.

@@ -11,6 +11,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_focus_title.dart';
 import '../../../core/widgets/error_banner.dart';
+import '../../../core/widgets/section_heading.dart';
 import '../../accounts/presentation/account_form_screen.dart';
 import '../data/onboarding_repository_provider.dart';
 
@@ -121,30 +122,25 @@ class _OnboardingWelcomeScreenState
                     style: SaldovoTypography.body.copyWith(color: colors.muted),
                   ),
                   const SizedBox(height: SaldovoSpacing.md),
-                  Text(
-                    l10n.onboardingTermsHeading.toUpperCase(),
-                    style: SaldovoTypography.section.copyWith(
-                      color: colors.muted,
-                    ),
-                  ),
+                  SectionHeading(l10n.onboardingTermsHeading),
                   const SizedBox(height: SaldovoSpacing.xxs),
                   _TermsCard(
-                    terms: <(String, String)>[
+                    terms: <({String title, String description})>[
                       (
-                        l10n.onboardingTermAsset,
-                        l10n.onboardingTermAssetDescription,
+                        title: l10n.onboardingTermAsset,
+                        description: l10n.onboardingTermAssetDescription,
                       ),
                       (
-                        l10n.onboardingTermLiability,
-                        l10n.onboardingTermLiabilityDescription,
+                        title: l10n.onboardingTermLiability,
+                        description: l10n.onboardingTermLiabilityDescription,
                       ),
                       (
-                        l10n.onboardingTermTransfer,
-                        l10n.onboardingTermTransferDescription,
+                        title: l10n.onboardingTermTransfer,
+                        description: l10n.onboardingTermTransferDescription,
                       ),
                       (
-                        l10n.onboardingTermCategories,
-                        l10n.onboardingTermCategoriesDescription,
+                        title: l10n.onboardingTermCategories,
+                        description: l10n.onboardingTermCategoriesDescription,
                       ),
                     ],
                   ),
@@ -188,7 +184,7 @@ class _OnboardingWelcomeScreenState
 class _TermsCard extends StatelessWidget {
   const _TermsCard({required this.terms});
 
-  final List<(String, String)> terms;
+  final List<({String title, String description})> terms;
 
   @override
   Widget build(BuildContext context) {
@@ -214,14 +210,14 @@ class _TermsCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      terms[i].$1,
+                      terms[i].title,
                       style: SaldovoTypography.rowTitle.copyWith(
                         color: colors.ink,
                       ),
                     ),
                     const SizedBox(height: SaldovoSpacing.xxs),
                     Text(
-                      terms[i].$2,
+                      terms[i].description,
                       style: SaldovoTypography.rowDetail.copyWith(
                         color: colors.muted,
                       ),

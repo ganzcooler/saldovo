@@ -214,6 +214,29 @@ void main() {
   );
 
   testWidgets(
+    'back from the onboarding account form returns to welcome without '
+    'completing or seeding',
+    (WidgetTester tester) async {
+      await _pumpApp(tester, db);
+      final AppLocalizations l10n = await AppLocalizations.delegate.load(
+        const Locale('de'),
+      );
+      await _tap(tester, find.text(l10n.onboardingCreateAccount));
+      expect(find.byType(AccountFormScreen), findsOneWidget);
+
+      await _tap(tester, find.bySemanticsLabel(l10n.actionBack));
+      expect(find.byType(OnboardingWelcomeScreen), findsOneWidget);
+      expect(find.byType(AccountFormScreen), findsNothing);
+      expect(await _count(db, 'accounts'), 0);
+      expect(await _count(db, 'categories'), 0);
+      final UserPreferencesRow prefs = await db
+          .select(db.userPreferencesTable)
+          .getSingle();
+      expect(prefs.onboardingCompleted, isFalse);
+    },
+  );
+
+  testWidgets(
     'skip failure keeps the welcome screen with persistent banner and retry '
     'is idempotent and atomic',
     (WidgetTester tester) async {

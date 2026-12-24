@@ -62,6 +62,7 @@
   "startAccountsSection": "Konten",
   "startNetWorthTitle": "Nettovermögen",
   "startActiveAccountsEmpty": "Keine aktiven Konten",
+  "startActiveAccountsEmptyDescription": "Archivierte Konten zählen weiter zum Nettovermögen.",
   "startLoadError": "Daten konnten nicht geladen werden.",
   "transactionsEmptyTitle": "Noch keine Buchungen",
   "transactionsEmptyDescription": "Sobald du eine Buchung erfasst, erscheint sie hier.",

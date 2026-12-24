@@ -317,6 +317,10 @@ void main() {
           ?.hasFocus,
       isTrue,
     );
+
+    nextFailure = const ValidationFailure(field: 'name');
+    await _tap(tester, find.text(l10n.actionSave));
+    expect(find.text(l10n.accountNameRequired), findsOneWidget);
   });
 
   testWidgets('touch targets for icon and sign choices are at least 48 dp', (

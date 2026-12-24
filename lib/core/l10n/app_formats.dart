@@ -39,6 +39,13 @@ abstract final class AppFormats {
     return '$sign$euroText,$centText\u00A0€';
   }
 
+  /// Spoken German amount label, e.g. `minus 12,50 Euro` or `12,50 Euro`.
+  static String semanticCurrencyCents(int cents) {
+    final String amount = currencyCents(cents.abs())
+        .replaceAll('\u00A0€', ' Euro');
+    return cents < 0 ? 'minus $amount' : amount;
+  }
+
   /// Formats a number using de_DE decimal comma and grouping.
   static String number(num value, {int? maxFractionDigits}) {
     final NumberFormat format = NumberFormat.decimalPattern(locale);

@@ -13,6 +13,12 @@ void main() {
     expect(_normalizeSpaces(AppFormats.currencyCents(-1250)), '-12,50 €');
   });
 
+  test('formats spoken German amount labels with sign and Euro word', () {
+    expect(AppFormats.semanticCurrencyCents(123456), '1.234,56 Euro');
+    expect(AppFormats.semanticCurrencyCents(-1250), 'minus 12,50 Euro');
+    expect(AppFormats.semanticCurrencyCents(0), '0,00 Euro');
+  });
+
   test('formats dates and times with de_DE patterns', () {
     final DateTime value = DateTime(2026, 12, 24, 9, 5);
     expect(AppFormats.date(value), '24.12.2026');

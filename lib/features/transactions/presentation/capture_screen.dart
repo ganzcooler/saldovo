@@ -11,6 +11,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/delayed_skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/screen_error_state.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_queries.dart';
 import 'capture_selection.dart';
@@ -50,12 +51,10 @@ class CaptureScreen extends ConsumerWidget {
             ],
           ),
         ),
-        error: (Object error, StackTrace stackTrace) => EmptyState.full(
-          icon: Icons.error_outline,
+        error: (Object error, StackTrace stackTrace) => ScreenErrorState(
           title: l10n.captureAccountsLoadError,
           description: l10n.errorUnexpected,
-          primaryActionLabel: l10n.actionRetry,
-          onPrimaryAction: () => ref.invalidate(allAccountsProvider),
+          onRetry: () => ref.invalidate(allAccountsProvider),
         ),
         data: (List<Account> accounts) {
           if (accounts.isEmpty) {

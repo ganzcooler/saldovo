@@ -69,44 +69,42 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp> {
     };
   }
 
+  Widget _scaledBuilder(
+    BuildContext context,
+    Widget? child,
+    AppearanceState appearance,
+  ) {
+    return _withTextScaler(context, child, appearance.textScale);
+  }
+
+  Widget _plainApp(AppearanceState appearance, Widget home) {
+    return MaterialApp(
+      onGenerateTitle: (BuildContext context) => context.l10n.appTitle,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: _flutterThemeMode(appearance.themeMode),
+      themeAnimationDuration: Duration.zero,
+      locale: const Locale('de', 'DE'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      builder: (BuildContext context, Widget? child) =>
+          _scaledBuilder(context, child, appearance),
+      home: home,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppearanceState appearance = ref.watch(appearanceControllerProvider);
     final BootstrapState bootstrap = ref.watch(bootstrapControllerProvider);
-    final ThemeMode themeMode = _flutterThemeMode(appearance.themeMode);
 
     if (!bootstrap.isReady) {
-      return MaterialApp(
-        onGenerateTitle: (BuildContext context) => context.l10n.appTitle,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
-        themeMode: themeMode,
-        themeAnimationDuration: Duration.zero,
-        locale: const Locale('de', 'DE'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        builder: (BuildContext context, Widget? child) =>
-            _withTextScaler(context, child, appearance.textScale),
-        home: BootstrapGate(state: bootstrap),
-      );
+      return _plainApp(appearance, BootstrapGate(state: bootstrap));
     }
 
     if (!bootstrap.onboardingCompleted) {
-      return MaterialApp(
-        onGenerateTitle: (BuildContext context) => context.l10n.appTitle,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
-        themeMode: themeMode,
-        themeAnimationDuration: Duration.zero,
-        locale: const Locale('de', 'DE'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        builder: (BuildContext context, Widget? child) =>
-            _withTextScaler(context, child, appearance.textScale),
-        home: const OnboardingWelcomeScreen(),
-      );
+      return _plainApp(appearance, const OnboardingWelcomeScreen());
     }
 
     return MaterialApp.router(
@@ -114,14 +112,14 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: themeMode,
+      themeMode: _flutterThemeMode(appearance.themeMode),
       themeAnimationDuration: Duration.zero,
       locale: const Locale('de', 'DE'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: _router,
       builder: (BuildContext context, Widget? child) =>
-          _withTextScaler(context, child, appearance.textScale),
+          _scaledBuilder(context, child, appearance),
     );
   }
 }

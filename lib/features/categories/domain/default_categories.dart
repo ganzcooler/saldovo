@@ -1,13 +1,19 @@
-/// The 16 default categories seeded once when onboarding is completed.
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'default_categories.freezed.dart';
+
+/// A default category template from the 16 default categories seeded once when
+/// onboarding is completed.
 ///
 /// Names and Material Symbols are fixed by the spec; categories are flat and
 /// untyped. New UUIDv7 identities and palette colours are assigned at seed
 /// time.
-class DefaultCategoryTemplate {
-  const DefaultCategoryTemplate({required this.name, required this.icon});
-
-  final String name;
-  final String icon;
+@freezed
+abstract class DefaultCategoryTemplate with _$DefaultCategoryTemplate {
+  const factory DefaultCategoryTemplate({
+    required String name,
+    required String icon,
+  }) = _DefaultCategoryTemplate;
 }
 
 const List<DefaultCategoryTemplate> defaultCategoryTemplates =

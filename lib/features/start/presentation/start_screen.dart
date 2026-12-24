@@ -14,6 +14,8 @@ import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/delayed_skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/screen_error_state.dart';
+import '../../../core/widgets/section_heading.dart';
 import '../../accounts/domain/account.dart';
 import '../../accounts/presentation/account_presentation.dart';
 import '../../accounts/presentation/account_queries.dart';
@@ -45,7 +47,9 @@ class StartScreen extends ConsumerWidget {
             ],
           ),
         ),
-        error: (Object error, StackTrace stackTrace) => _StartLoadError(
+        error: (Object error, StackTrace stackTrace) => ScreenErrorState(
+          title: l10n.startLoadError,
+          description: l10n.errorUnexpected,
           onRetry: () {
             ref.invalidate(allAccountsProvider);
             ref.invalidate(accountBalancesProvider);
@@ -73,7 +77,7 @@ class StartScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 if (data.activeAccounts.isNotEmpty) ...<Widget>[
-                  _SectionHeading(text: l10n.startAccountsSection),
+                  SectionHeading(l10n.startAccountsSection),
                   const SizedBox(height: SaldovoSpacing.xs),
                   _AccountsGrid(accounts: data.activeAccounts),
                   const SizedBox(height: SaldovoSpacing.lg),
@@ -81,7 +85,7 @@ class StartScreen extends ConsumerWidget {
                   EmptyState.hint(
                     icon: Icons.account_balance_outlined,
                     title: l10n.startActiveAccountsEmpty,
-                    description: l10n.startNoAccountsDescription,
+                    description: l10n.startActiveAccountsEmptyDescription,
                   ),
                   const SizedBox(height: SaldovoSpacing.sm),
                 ],
@@ -90,43 +94,6 @@ class StartScreen extends ConsumerWidget {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _StartLoadError extends StatelessWidget {
-  const _StartLoadError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = context.l10n;
-    return EmptyState.full(
-      icon: Icons.error_outline,
-      title: l10n.startLoadError,
-      description: l10n.errorUnexpected,
-      primaryActionLabel: l10n.actionRetry,
-      onPrimaryAction: onRetry,
-    );
-  }
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        text.toUpperCase(),
-        style: SaldovoTypography.section.copyWith(
-          color: context.saldovoColors.muted,
-        ),
       ),
     );
   }
@@ -171,7 +138,9 @@ class _AccountCard extends StatelessWidget {
     final String amount = AppFormats.currencyCents(item.balanceCents);
     return Semantics(
       container: true,
-      label: '${item.account.name}, ${item.account.type.label(l10n)}, $amount',
+      label:
+          '${item.account.name}, ${item.account.type.label(l10n)}, '
+          '${AppFormats.semanticCurrencyCents(item.balanceCents)}',
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -229,7 +198,10 @@ class _NetWorthTile extends StatelessWidget {
     final String amount = AppFormats.currencyCents(cents);
     return Semantics(
       container: true,
-      label: '${l10n.startNetWorthTitle}, $amount',
+      header: true,
+      label:
+          '${l10n.startNetWorthTitle}, '
+          '${AppFormats.semanticCurrencyCents(cents)}',
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -249,8 +221,9 @@ class _NetWorthTile extends StatelessWidget {
               const SizedBox(height: SaldovoSpacing.xs),
               Text(
                 amount,
-                style: SaldovoTypography.amountLarge.copyWith(
-                  fontSize: 24,
+                style: SaldovoTypography.screenTitle.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: SaldovoTypography.tabularFigures,
                   color: colors.ink,
                 ),
               ),
