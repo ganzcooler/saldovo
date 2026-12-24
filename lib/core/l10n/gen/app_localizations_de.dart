@@ -573,6 +573,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get adjustmentNoteLabel => 'Notiz (optional)';
 
   @override
+  String get startRunningMonth => 'Laufender Monat';
+
+  @override
+  String get startLocalBadge => 'Lokal';
+
+  @override
   String get startNoAccountsTitle => 'Noch keine Konten';
 
   @override
@@ -584,6 +590,93 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get startNetWorthTitle => 'Nettovermögen';
+
+  @override
+  String startNetWorthDelta(String amount, String month) {
+    return '$amount im $month';
+  }
+
+  @override
+  String startHeroMonth(String month) {
+    return 'Im $month bisher';
+  }
+
+  @override
+  String get startBadgeExpenses => 'Ausgaben';
+
+  @override
+  String get startBadgeCashflow => 'Cashflow';
+
+  @override
+  String startIncomeNotYetRecordedStand(String date) {
+    return 'Einnahmen noch nicht erfasst · Stand $date';
+  }
+
+  @override
+  String startNoBookingsInMonth(String month) {
+    return 'Noch keine Buchungen im $month';
+  }
+
+  @override
+  String get startNoIncomeYet => 'noch keine Einnahmen';
+
+  @override
+  String get startIncomeLabel => 'Einnahmen';
+
+  @override
+  String get startExpensesLabel => 'Ausgaben';
+
+  @override
+  String startHeroCashflowMeta(
+    String comparison,
+    String period,
+    String savings,
+  ) {
+    return '$comparison vs. $period · $savings';
+  }
+
+  @override
+  String startSavingsRate(String value) {
+    return '$value Sparquote';
+  }
+
+  @override
+  String startCategoriesSubtitle(String period) {
+    return 'Ausgaben pro Kategorie · Vergleich: $period';
+  }
+
+  @override
+  String get startAll => 'Alle';
+
+  @override
+  String get startCategoriesEmptyTitle => 'Noch keine Ausgaben';
+
+  @override
+  String get startCategoriesEmptyDescription =>
+      'Sobald du eine Ausgabe erfasst, siehst du hier die Top-Kategorien.';
+
+  @override
+  String get startCategoriesEmptyAction => 'Erste Ausgabe erfassen';
+
+  @override
+  String startBudgetRemaining(String amount) {
+    return '$amount übrig';
+  }
+
+  @override
+  String startBudgetOver(String amount) {
+    return '$amount über';
+  }
+
+  @override
+  String get startRecentTitle => 'Letzte Buchungen';
+
+  @override
+  String get startRecentEmptyTitle => 'Noch keine Buchungen';
+
+  @override
+  String get startRecentEmptyDescription =>
+      'Deine letzte Buchung erscheint hier, sobald du sie erfasst.';
 
   @override
   String get startActiveAccountsEmpty => 'Keine aktiven Konten';

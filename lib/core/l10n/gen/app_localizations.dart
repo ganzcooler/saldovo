@@ -1165,6 +1165,18 @@ abstract class AppLocalizations {
   /// **'Notiz (optional)'**
   String get adjustmentNoteLabel;
 
+  /// No description provided for @startRunningMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Laufender Monat'**
+  String get startRunningMonth;
+
+  /// No description provided for @startLocalBadge.
+  ///
+  /// In de, this message translates to:
+  /// **'Lokal'**
+  String get startLocalBadge;
+
   /// No description provided for @startNoAccountsTitle.
   ///
   /// In de, this message translates to:
@@ -1188,6 +1200,136 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Nettovermögen'**
   String get startNetWorthTitle;
+
+  /// No description provided for @startNetWorthDelta.
+  ///
+  /// In de, this message translates to:
+  /// **'{amount} im {month}'**
+  String startNetWorthDelta(String amount, String month);
+
+  /// No description provided for @startHeroMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Im {month} bisher'**
+  String startHeroMonth(String month);
+
+  /// No description provided for @startBadgeExpenses.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgaben'**
+  String get startBadgeExpenses;
+
+  /// No description provided for @startBadgeCashflow.
+  ///
+  /// In de, this message translates to:
+  /// **'Cashflow'**
+  String get startBadgeCashflow;
+
+  /// No description provided for @startIncomeNotYetRecordedStand.
+  ///
+  /// In de, this message translates to:
+  /// **'Einnahmen noch nicht erfasst · Stand {date}'**
+  String startIncomeNotYetRecordedStand(String date);
+
+  /// No description provided for @startNoBookingsInMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Buchungen im {month}'**
+  String startNoBookingsInMonth(String month);
+
+  /// No description provided for @startNoIncomeYet.
+  ///
+  /// In de, this message translates to:
+  /// **'noch keine Einnahmen'**
+  String get startNoIncomeYet;
+
+  /// No description provided for @startIncomeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Einnahmen'**
+  String get startIncomeLabel;
+
+  /// No description provided for @startExpensesLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgaben'**
+  String get startExpensesLabel;
+
+  /// No description provided for @startHeroCashflowMeta.
+  ///
+  /// In de, this message translates to:
+  /// **'{comparison} vs. {period} · {savings}'**
+  String startHeroCashflowMeta(
+    String comparison,
+    String period,
+    String savings,
+  );
+
+  /// No description provided for @startSavingsRate.
+  ///
+  /// In de, this message translates to:
+  /// **'{value} Sparquote'**
+  String startSavingsRate(String value);
+
+  /// No description provided for @startCategoriesSubtitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgaben pro Kategorie · Vergleich: {period}'**
+  String startCategoriesSubtitle(String period);
+
+  /// No description provided for @startAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle'**
+  String get startAll;
+
+  /// No description provided for @startCategoriesEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Ausgaben'**
+  String get startCategoriesEmptyTitle;
+
+  /// No description provided for @startCategoriesEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Sobald du eine Ausgabe erfasst, siehst du hier die Top-Kategorien.'**
+  String get startCategoriesEmptyDescription;
+
+  /// No description provided for @startCategoriesEmptyAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Erste Ausgabe erfassen'**
+  String get startCategoriesEmptyAction;
+
+  /// No description provided for @startBudgetRemaining.
+  ///
+  /// In de, this message translates to:
+  /// **'{amount} übrig'**
+  String startBudgetRemaining(String amount);
+
+  /// No description provided for @startBudgetOver.
+  ///
+  /// In de, this message translates to:
+  /// **'{amount} über'**
+  String startBudgetOver(String amount);
+
+  /// No description provided for @startRecentTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Letzte Buchungen'**
+  String get startRecentTitle;
+
+  /// No description provided for @startRecentEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Buchungen'**
+  String get startRecentEmptyTitle;
+
+  /// No description provided for @startRecentEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Deine letzte Buchung erscheint hier, sobald du sie erfasst.'**
+  String get startRecentEmptyDescription;
 
   /// No description provided for @startActiveAccountsEmpty.
   ///

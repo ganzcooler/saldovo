@@ -75,6 +75,12 @@ abstract final class AppFormats {
     return DateFormat('MMMM yyyy', locale).format(value);
   }
 
+  /// Formats a German month name such as `Dezember`.
+  static String monthName(DateTime value) {
+    _ensureInitialized();
+    return DateFormat('MMMM', locale).format(value);
+  }
+
   /// Formats a day and month such as `18. Dezember`.
   static String dayMonth(DateTime value) {
     _ensureInitialized();

@@ -8,9 +8,12 @@ part of 'start_overview_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Aggregate start-page snapshot for the local date [date] (`YYYY-MM-DD`).
 
 @ProviderFor(startOverview)
-final startOverviewProvider = StartOverviewProvider._();
+final startOverviewProvider = StartOverviewFamily._();
+
+/// Aggregate start-page snapshot for the local date [date] (`YYYY-MM-DD`).
 
 final class StartOverviewProvider
     extends
@@ -20,19 +23,27 @@ final class StartOverviewProvider
           FutureOr<StartOverview>
         >
     with $FutureModifier<StartOverview>, $FutureProvider<StartOverview> {
-  StartOverviewProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: _noRetry,
-        name: r'startOverviewProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  /// Aggregate start-page snapshot for the local date [date] (`YYYY-MM-DD`).
+  StartOverviewProvider._({
+    required StartOverviewFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'startOverviewProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$startOverviewHash();
+
+  @override
+  String toString() {
+    return r'startOverviewProvider'
+        ''
+        '($argument)';
+  }
 
   @$internal
   @override
@@ -42,8 +53,41 @@ final class StartOverviewProvider
 
   @override
   FutureOr<StartOverview> create(Ref ref) {
-    return startOverview(ref);
+    final argument = this.argument as String;
+    return startOverview(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is StartOverviewProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
   }
 }
 
-String _$startOverviewHash() => r'c4912c7c90447b21f3c76342c313a40a2b79c961';
+String _$startOverviewHash() => r'84a2d9695b9133327b5bb4d836ca6387d0c073f3';
+
+/// Aggregate start-page snapshot for the local date [date] (`YYYY-MM-DD`).
+
+final class StartOverviewFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<StartOverview>, String> {
+  StartOverviewFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'startOverviewProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Aggregate start-page snapshot for the local date [date] (`YYYY-MM-DD`).
+
+  StartOverviewProvider call(String date) =>
+      StartOverviewProvider._(argument: date, from: this);
+
+  @override
+  String toString() => r'startOverviewProvider';
+}

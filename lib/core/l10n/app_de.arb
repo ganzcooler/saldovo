@@ -201,10 +201,81 @@
   "adjustmentDateInvalid": "Bitte wähle ein Datum bis heute.",
   "adjustmentNoteLabel": "Notiz (optional)",
 
+  "startRunningMonth": "Laufender Monat",
+  "startLocalBadge": "Lokal",
   "startNoAccountsTitle": "Noch keine Konten",
   "startNoAccountsDescription": "Lege dein erstes Konto an, um Buchungen zu erfassen.",
   "startAccountsSection": "Konten",
   "startNetWorthTitle": "Nettovermögen",
+  "startNetWorthDelta": "{amount} im {month}",
+  "@startNetWorthDelta": {
+    "placeholders": {
+      "amount": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "startHeroMonth": "Im {month} bisher",
+  "@startHeroMonth": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "startBadgeExpenses": "Ausgaben",
+  "startBadgeCashflow": "Cashflow",
+  "startIncomeNotYetRecordedStand": "Einnahmen noch nicht erfasst · Stand {date}",
+  "@startIncomeNotYetRecordedStand": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "startNoBookingsInMonth": "Noch keine Buchungen im {month}",
+  "@startNoBookingsInMonth": {
+    "placeholders": {
+      "month": { "type": "String" }
+    }
+  },
+  "startNoIncomeYet": "noch keine Einnahmen",
+  "startIncomeLabel": "Einnahmen",
+  "startExpensesLabel": "Ausgaben",
+  "startHeroCashflowMeta": "{comparison} vs. {period} · {savings}",
+  "@startHeroCashflowMeta": {
+    "placeholders": {
+      "comparison": { "type": "String" },
+      "period": { "type": "String" },
+      "savings": { "type": "String" }
+    }
+  },
+  "startSavingsRate": "{value} Sparquote",
+  "@startSavingsRate": {
+    "placeholders": {
+      "value": { "type": "String" }
+    }
+  },
+  "startCategoriesSubtitle": "Ausgaben pro Kategorie · Vergleich: {period}",
+  "@startCategoriesSubtitle": {
+    "placeholders": {
+      "period": { "type": "String" }
+    }
+  },
+  "startAll": "Alle",
+  "startCategoriesEmptyTitle": "Noch keine Ausgaben",
+  "startCategoriesEmptyDescription": "Sobald du eine Ausgabe erfasst, siehst du hier die Top-Kategorien.",
+  "startCategoriesEmptyAction": "Erste Ausgabe erfassen",
+  "startBudgetRemaining": "{amount} übrig",
+  "@startBudgetRemaining": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "startBudgetOver": "{amount} über",
+  "@startBudgetOver": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "startRecentTitle": "Letzte Buchungen",
+  "startRecentEmptyTitle": "Noch keine Buchungen",
+  "startRecentEmptyDescription": "Deine letzte Buchung erscheint hier, sobald du sie erfasst.",
   "startActiveAccountsEmpty": "Keine aktiven Konten",
   "startActiveAccountsEmptyDescription": "Archivierte Konten zählen weiter zum Nettovermögen.",
   "startLoadError": "Daten konnten nicht geladen werden.",

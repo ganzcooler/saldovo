@@ -479,6 +479,76 @@ ORDER BY t.occurred_at, t.id, r.account_id''';
   }
 
   @override
+  Future<TransactionPeriodTotals> periodTotals({
+    required String fromDate,
+    required String toDate,
+  }) {
+    if (!WallClock.isValidDate(fromDate) || !WallClock.isValidDate(toDate)) {
+      return Future<TransactionPeriodTotals>.error(const ValidationFailure());
+    }
+    return guardStorage(() async {
+      final QueryRow row = await _db
+          .customSelect(
+            'SELECT '
+            "  COALESCE(SUM(CASE WHEN type = 'income' "
+            '    THEN amount_cents ELSE 0 END), 0) AS income_cents, '
+            "  COALESCE(SUM(CASE WHEN type = 'expense' "
+            '    THEN amount_cents ELSE 0 END), 0) AS expense_cents, '
+            "  COALESCE(SUM(CASE WHEN type = 'adjustment' "
+            '    THEN amount_cents ELSE 0 END), 0) AS adjustment_cents, '
+            '  COUNT(*) AS transaction_count '
+            'FROM transactions INDEXED BY idx_tx_occurred '
+            'WHERE deleted_at IS NULL '
+            'AND occurred_at >= ? AND occurred_at <= ?',
+            variables: <Variable<Object>>[
+              Variable<String>('${fromDate}T00:00'),
+              Variable<String>('${toDate}T23:59'),
+            ],
+          )
+          .getSingle();
+      return TransactionPeriodTotals(
+        incomeCents: row.read<int>('income_cents'),
+        expenseCents: row.read<int>('expense_cents'),
+        adjustmentCents: row.read<int>('adjustment_cents'),
+        count: row.read<int>('transaction_count'),
+      );
+    });
+  }
+
+  @override
+  Future<Map<String, int>> categoryNetExpenses({
+    required String fromDate,
+    required String toDate,
+  }) {
+    if (!WallClock.isValidDate(fromDate) || !WallClock.isValidDate(toDate)) {
+      return Future<Map<String, int>>.error(const ValidationFailure());
+    }
+    return guardStorage(() async {
+      final List<QueryRow> rows = await _db
+          .customSelect(
+            'SELECT category_id, '
+            "  SUM(CASE WHEN type = 'expense' "
+            '    THEN amount_cents ELSE -amount_cents END) AS net_cents '
+            'FROM transactions INDEXED BY idx_tx_occurred '
+            'WHERE deleted_at IS NULL '
+            "AND type IN ('expense', 'income') "
+            'AND category_id IS NOT NULL '
+            'AND occurred_at >= ? AND occurred_at <= ? '
+            'GROUP BY category_id',
+            variables: <Variable<Object>>[
+              Variable<String>('${fromDate}T00:00'),
+              Variable<String>('${toDate}T23:59'),
+            ],
+          )
+          .get();
+      return <String, int>{
+        for (final QueryRow row in rows)
+          row.read<String>('category_id'): row.read<int>('net_cents'),
+      };
+    });
+  }
+
+  @override
   Future<List<CaptureHistoryEntry>> captureHistory() {
     return guardStorage(() async {
       final List<QueryRow> rows = await _db.customSelect('''

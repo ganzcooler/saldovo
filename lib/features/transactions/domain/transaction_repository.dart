@@ -1,8 +1,10 @@
 import 'capture_suggestions.dart';
 import 'transaction.dart';
 import 'transaction_filter.dart';
+import 'transaction_statistics.dart';
 
 export 'transaction_filter.dart';
+export 'transaction_statistics.dart';
 
 final class TransactionCursor {
   const TransactionCursor({required this.occurredAt, required this.id});
@@ -79,6 +81,21 @@ abstract interface class TransactionRepository {
   Future<List<RunningBalance>> runningBalancesForPage(
     List<String> transactionIds, {
     String? accountFilter,
+  });
+
+  /// Aggregate income, expenses, adjustments and count for the inclusive
+  /// local date range (`fromDate`/`toDate` as `YYYY-MM-DD`).
+  Future<TransactionPeriodTotals> periodTotals({
+    required String fromDate,
+    required String toDate,
+  });
+
+  /// Net category expenses (expenses minus income) for the inclusive local
+  /// date range. Categories without expense/income bookings are absent;
+  /// uncategorized, transfer and adjustment bookings are excluded.
+  Future<Map<String, int>> categoryNetExpenses({
+    required String fromDate,
+    required String toDate,
   });
 
   /// Active non-adjustment booking history aggregated per type and title for
