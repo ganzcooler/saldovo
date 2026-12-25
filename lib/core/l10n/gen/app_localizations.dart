@@ -4202,6 +4202,18 @@ abstract class AppLocalizations {
   /// **'Ordne mindestens Datum, Betrag und eine Bezeichnungsquelle zu.'**
   String get importMappingRequiredHint;
 
+  /// No description provided for @importMappingHashWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Geänderte Zuordnung: Der Text-Hash ändert sich, frühere Importe werden dadurch möglicherweise nicht mehr als Duplikate erkannt.'**
+  String get importMappingHashWarning;
+
+  /// No description provided for @importStoragePreflightError.
+  ///
+  /// In de, this message translates to:
+  /// **'Speicher voll – nicht genug Platz für den Import. Gib Gerätespeicher frei und versuche es erneut.'**
+  String get importStoragePreflightError;
+
   /// No description provided for @importReviewLoading.
   ///
   /// In de, this message translates to:

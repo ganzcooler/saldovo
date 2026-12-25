@@ -2316,6 +2316,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ordne mindestens Datum, Betrag und eine Bezeichnungsquelle zu.';
 
   @override
+  String get importMappingHashWarning =>
+      'Geänderte Zuordnung: Der Text-Hash ändert sich, frühere Importe werden dadurch möglicherweise nicht mehr als Duplikate erkannt.';
+
+  @override
+  String get importStoragePreflightError =>
+      'Speicher voll – nicht genug Platz für den Import. Gib Gerätespeicher frei und versuche es erneut.';
+
+  @override
   String get importReviewLoading => 'Zeilen werden geprüft…';
 
   @override

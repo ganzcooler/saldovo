@@ -109,7 +109,12 @@ const List<String> _categorySynonyms = <String>['kategorie', 'category'];
 
 const List<String> _currencySynonyms = <String>['waehrung', 'currency'];
 
-const List<String> _statusSynonyms = <String>['status', 'info', 'state'];
+const List<String> _statusSynonyms = <String>[
+  'status',
+  'info',
+  'state',
+  'gekennzeichneter umsatz',
+];
 
 const List<String> _directionSynonyms = <String>[
   'umsatztyp',
@@ -138,7 +143,6 @@ const List<String> _knownOtherSynonyms = <String>[
   'mandatsreferenz',
   'glaeubiger id',
   'transaction id',
-  'gekennzeichneter umsatz',
 ];
 
 final Set<String> _allKnownSynonymSet = <String>{
@@ -308,22 +312,15 @@ CsvHeaderDetection detectHeaderRecord(List<CsvRecord> records) {
   );
 }
 
-int? _findColumn(List<CsvColumn> columns, List<String> synonyms) {
-  for (final String synonym in synonyms) {
-    for (final CsvColumn column in columns) {
-      if (normalizeHeaderName(column.rawName) == synonym) {
-        return column.index;
-      }
-    }
-  }
-  return null;
-}
-
-int? _findColumnContains(List<CsvColumn> columns, List<String> synonyms) {
+int? _findColumn(
+  List<CsvColumn> columns,
+  List<String> synonyms, {
+  bool contains = false,
+}) {
   for (final String synonym in synonyms) {
     for (final CsvColumn column in columns) {
       final String normalized = normalizeHeaderName(column.rawName);
-      if (normalized == synonym || normalized.contains(synonym)) {
+      if (normalized == synonym || (contains && normalized.contains(synonym))) {
         return column.index;
       }
     }
@@ -395,9 +392,10 @@ CsvImportMapping autoMapCsvColumns(List<CsvColumn> columns) {
     amountColumn: amount,
     debitColumn: split ? debit : null,
     creditColumn: split ? credit : null,
-    additionalAmountColumn: _findColumnContains(
+    additionalAmountColumn: _findColumn(
       columns,
       _additionalAmountSynonyms,
+      contains: true,
     ),
     title: titleMapping,
     payee: payeeMapping,

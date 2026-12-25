@@ -961,6 +961,112 @@ void main() {
       expect(resolved.rows.single.amountCents, 123400);
     });
 
+    test('non-EUR header/amount/additional currency is skipped instead of imported', () {
+      final CsvValidationResult headerUsd = validate(
+        columns: <CsvColumn>[
+          col(0, 'Datum'),
+          col(1, 'Betrag (USD)'),
+          col(2, 'Bezeichnung'),
+        ],
+        rows: CsvRows.parse('01.12.2026;-4,50;Test\n'),
+        mapping: const CsvImportMapping(
+          dateColumn: 0,
+          amountColumn: 1,
+          title: DirectionalColumnMapping(single: 2),
+        ),
+      );
+      expect(headerUsd.rows.single.state, CsvRowState.skipped);
+      expect(headerUsd.rows.single.problems.single.code, 'currencyNotEur');
+      expect(headerUsd.rows.single.problems.single.message, contains('USD'));
+
+      final CsvValidationResult headerEur = validate(
+        columns: <CsvColumn>[
+          col(0, 'Datum'),
+          col(1, 'Betrag (EUR)'),
+          col(2, 'Bezeichnung'),
+        ],
+        rows: CsvRows.parse('01.12.2026;-4,50;Test\n'),
+        mapping: const CsvImportMapping(
+          dateColumn: 0,
+          amountColumn: 1,
+          title: DirectionalColumnMapping(single: 2),
+        ),
+      );
+      expect(headerEur.rows.single.state, CsvRowState.valid);
+      expect(headerEur.rows.single.amountCents, 450);
+
+      final CsvValidationResult splitAdditionalUsd = validate(
+        columns: <CsvColumn>[
+          col(0, 'Datum'),
+          col(1, 'Soll'),
+          col(2, 'Haben'),
+          col(3, 'Zusatz'),
+          col(4, 'Bezeichnung'),
+        ],
+        rows: CsvRows.parse('01.12.2026;-10,00;;-2,00 USD;Test\n'),
+        mapping: const CsvImportMapping(
+          dateColumn: 0,
+          debitColumn: 1,
+          creditColumn: 2,
+          additionalAmountColumn: 3,
+          title: DirectionalColumnMapping(single: 4),
+        ),
+      );
+      expect(splitAdditionalUsd.rows.single.state, CsvRowState.skipped);
+      expect(
+        splitAdditionalUsd.rows.single.problems.single.code,
+        'currencyNotEur',
+      );
+    });
+
+    test('directional columns with mapped but empty direction fall back or warn instead of guessing from sign', () {
+      final CsvValidationResult result = validate(
+        columns: <CsvColumn>[
+          col(0, 'Datum'),
+          col(1, 'Betrag'),
+          col(2, 'Eingang'),
+          col(3, 'Ausgang'),
+          col(4, 'Richtung'),
+          col(5, 'Notiz'),
+        ],
+        rows: CsvRows.parse('01.12.2026;-4,50;Income;Expense;;\n'),
+        mapping: const CsvImportMapping(
+          dateColumn: 0,
+          amountColumn: 1,
+          title: DirectionalColumnMapping(income: 2, expense: 3),
+          directionColumn: 4,
+          noteColumn: 5,
+        ),
+      );
+      expect(result.rows.single.state, CsvRowState.error);
+      expect(result.rows.single.title, isNull);
+      expect(
+        result.rows.single.problems.map((CsvRowProblem p) => p.code),
+        contains('directionMissingForColumns'),
+      );
+      expect(
+        result.rows.single.problems.map((CsvRowProblem p) => p.code),
+        contains('titleMissing'),
+      );
+    });
+
+    test('gekennzeichneter Umsatz header maps to status', () {
+      final CsvParsedLayout layout = buildCsvParsedLayout(
+        Uint8List.fromList(
+          utf8.encode(
+            'Datum;Betrag;Bezeichnung;Gekennzeichneter Umsatz\n'
+            '01.12.2026;-4,50;Kaffee;\n',
+          ),
+        ),
+        const CsvParseConfig(),
+      );
+      final CsvImportMapping mapping = autoMapCsvColumns(layout.columns);
+      expect(
+        layout.columns[mapping.statusColumn!].label,
+        'Gekennzeichneter Umsatz',
+      );
+    });
+
     test('builds transactions and problems for importable rows', () {
       final List<CsvColumn> columns = <CsvColumn>[
         col(0, 'Datum'),

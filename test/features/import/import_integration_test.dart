@@ -91,6 +91,8 @@ Future<_Outcome> _importCsv({
       headerless: !layout.hasHeader,
       headerLineNumber: layout.hasHeader ? layout.headerLineNumber : null,
       columns: layout.columns,
+      resolvedDateFormat: validation.dateFormat,
+      resolvedNumberFormat: validation.numberFormat,
     ),
     rowsTotal: summary.rowsTotal,
     rowsImported: summary.importable,
@@ -159,6 +161,11 @@ void main() {
       csv: csv,
     );
     expect(first.validation.summary.importable, 2);
+    final ImportSnapshotView snapshot = ImportSnapshotView.parse(
+      first.batch.mappingSnapshot,
+    );
+    expect(snapshot.dateFormat, 'ddMMyyyy');
+    expect(snapshot.numberFormat, 'decimalComma');
     expect((await transactionRepo.listPage()).items, hasLength(2));
 
     final _Outcome second = await _importCsv(

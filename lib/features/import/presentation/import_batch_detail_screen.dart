@@ -412,11 +412,11 @@ class _MappingSnapshotCard extends StatelessWidget {
           _DetailRow(label: l10n.importHeaderRowLabel, value: headerValue),
           _DetailRow(
             label: l10n.importDateFormatLabel,
-            value: dateFormatDisplayLabel(view.dateFormat),
+            value: dateFormatLabel(view.dateFormat),
           ),
           _DetailRow(
             label: l10n.importNumberFormatLabel,
-            value: numberFormatDisplayLabel(view.numberFormat),
+            value: numberFormatLabel(view.numberFormat),
           ),
           _DetailRow(
             label: l10n.importInvertSignLabel,
@@ -525,12 +525,7 @@ class _ProblemRow extends StatelessWidget {
               child: AppIcon(
                 importProblemSeverityIcon(problem.severity),
                 size: SaldovoSizes.iconSmall,
-                color: switch (problem.severity) {
-                  ImportProblemSeverity.error => colors.negative,
-                  ImportProblemSeverity.warning => colors.accentText,
-                  ImportProblemSeverity.duplicate => colors.muted,
-                  ImportProblemSeverity.skipped => colors.muted,
-                },
+                color: importProblemSeverityColor(problem.severity, colors),
               ),
             ),
             const SizedBox(width: SaldovoSpacing.sm),

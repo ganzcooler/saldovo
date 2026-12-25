@@ -19,6 +19,7 @@ import '../../../core/widgets/app_modal.dart';
 import '../../../core/widgets/app_progress.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/app_tappable.dart';
+import '../../../core/widgets/delayed_skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/section_heading.dart';
@@ -32,6 +33,7 @@ import '../../transactions/presentation/ledger_refresh.dart';
 import '../data/csv_file_picker_provider.dart';
 import '../data/csv_import_engine_provider.dart';
 import '../data/import_repository_provider.dart';
+import '../data/import_storage_preflight_provider.dart';
 import '../domain/csv_amount_parser.dart';
 import '../domain/csv_date_parser.dart';
 import '../domain/csv_encoding.dart';
@@ -45,6 +47,7 @@ import '../domain/csv_validation.dart';
 import '../domain/import_hash.dart';
 import '../domain/import_models.dart';
 import '../domain/import_snapshot.dart';
+import '../domain/import_storage_preflight.dart';
 import 'import_pending_file.dart';
 import 'import_presentation.dart';
 import 'import_queries.dart';
@@ -75,12 +78,14 @@ class ImportWizardScreen extends ConsumerStatefulWidget {
     this.clock,
     this.engine,
     this.filePicker,
+    this.storagePreflight,
   });
 
   final CsvPickedFile? initialFile;
   final DateTime Function()? clock;
   final CsvImportEngine? engine;
   final CsvFilePicker? filePicker;
+  final ImportStoragePreflight? storagePreflight;
 
   @override
   ConsumerState<ImportWizardScreen> createState() => _ImportWizardScreenState();
@@ -90,6 +95,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
     with SingleTickerProviderStateMixin {
   late final CsvImportEngine _engine;
   late final CsvFilePicker _filePicker;
+  late final ImportStoragePreflight _storagePreflight;
   late final DateTime Function() _clock;
   late final TabController _filterTabController;
 
@@ -102,6 +108,9 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
   bool _titleDirectional = false;
   bool _payeeDirectional = false;
   bool _showAdvanced = false;
+  bool _mappingChangedFromAuto = false;
+  bool _storagePreflightBlocked = false;
+  bool _commitPreflightRunning = false;
 
   bool _loadingReference = true;
   bool _referenceLoaded = false;
@@ -153,6 +162,8 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
     super.initState();
     _engine = widget.engine ?? ref.read(csvImportEngineProvider);
     _filePicker = widget.filePicker ?? ref.read(csvFilePickerProvider);
+    _storagePreflight =
+        widget.storagePreflight ?? ref.read(importStoragePreflightProvider);
     _clock = widget.clock ?? DateTime.now;
     _filterTabController = TabController(length: 6, vsync: this);
     _filterTabController.addListener(_handleTabChanged);
@@ -270,6 +281,8 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       _previewResult = null;
       _previewError = null;
       _previewLoading = false;
+      _mappingChangedFromAuto = false;
+      _storagePreflightBlocked = false;
       _reviewResult = null;
       _reviewError = null;
       _reviewLoading = false;
@@ -360,6 +373,8 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         _loadingLayout = false;
         _layoutToken = null;
         _mapping = mapping;
+        _mappingChangedFromAuto = false;
+        _storagePreflightBlocked = false;
         _titleDirectional = mapping.title.hasDirectionalSources;
         _payeeDirectional = mapping.payee.hasDirectionalSources;
         _previewResult = null;
@@ -404,9 +419,12 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
   void _updateConfig(CsvParseConfig next, {bool affectsLayout = true}) {
     setState(() {
       _config = next;
-      _previewResult = null;
+      if (affectsLayout) {
+        _previewResult = null;
+      }
       _previewError = null;
       _reviewResult = null;
+      _storagePreflightBlocked = false;
     });
     if (affectsLayout) {
       unawaited(_runLayout());
@@ -418,9 +436,10 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
   void _updateMapping(CsvImportMapping next) {
     setState(() {
       _mapping = next;
-      _previewResult = null;
+      _mappingChangedFromAuto = true;
       _previewError = null;
       _reviewResult = null;
+      _storagePreflightBlocked = false;
       _categoryOverrides.clear();
       _lastCorrectedRecordIndex = null;
     });
@@ -455,6 +474,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       _previewResult = null;
       _previewError = null;
       _reviewResult = null;
+      _storagePreflightBlocked = false;
       _categoryOverrides.clear();
       _lastCorrectedRecordIndex = null;
     });
@@ -469,6 +489,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       _previewResult = null;
       _previewError = null;
       _reviewResult = null;
+      _storagePreflightBlocked = false;
       _categoryOverrides.clear();
       _lastCorrectedRecordIndex = null;
     });
@@ -690,11 +711,31 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
     final CsvPickedFile? file = _file;
     final String? accountId = _accountId;
     if (_committing ||
+        _commitPreflightRunning ||
         result == null ||
         layout == null ||
         file == null ||
         accountId == null ||
         !result.canImport) {
+      return;
+    }
+    setState(() => _commitPreflightRunning = true);
+    bool preflightAllowed = true;
+    try {
+      final ImportStoragePreflightResult preflight = await _storagePreflight
+          .check(estimatedBytes: estimateImportRequiredBytes(file.size));
+      preflightAllowed = preflight.allowed;
+    } on Object {
+      // Preflight is best-effort; SQLite rollback remains the safety net.
+    }
+    if (!mounted) {
+      return;
+    }
+    if (!preflightAllowed) {
+      setState(() {
+        _storagePreflightBlocked = true;
+        _commitPreflightRunning = false;
+      });
       return;
     }
     final ProviderContainer container = ProviderScope.containerOf(
@@ -705,6 +746,8 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
     final CsvValidationSummary summary = result.summary;
     setState(() {
       _step = _ImportStep.result;
+      _storagePreflightBlocked = false;
+      _commitPreflightRunning = false;
       _committing = true;
       _commitProcessed = 0;
       _commitTotal = summary.importable;
@@ -723,6 +766,8 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       headerless: !layout.hasHeader,
       headerLineNumber: layout.hasHeader ? layout.headerLineNumber : null,
       columns: layout.columns,
+      resolvedDateFormat: result.dateFormat,
+      resolvedNumberFormat: result.numberFormat,
     );
     final ImportBatch batch = ImportBatch(
       id: batchId,
@@ -796,6 +841,33 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         _committedBatch = null;
         _committedValidation = result;
       });
+    }
+  }
+
+  Future<void> _openResultDetails() async {
+    final ImportBatch? batch = _committedBatch;
+    if (batch == null) {
+      return;
+    }
+    await ImportBatchDetailRoute(batchId: batch.id).push<void>(context);
+    if (!mounted) {
+      return;
+    }
+    try {
+      final ImportBatch? current = await ref
+          .read(importRepositoryProvider)
+          .getBatch(batch.id);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _resultUndone = current?.status == ImportBatchStatus.undone;
+        if (current?.status == ImportBatchStatus.undone) {
+          _resultUndoError = null;
+        }
+      });
+    } on Object {
+      // Keep the last known result state if the refresh fails.
     }
   }
 
@@ -2030,18 +2102,44 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
           ),
         ),
       ),
+      if (_mappingChangedFromAuto) ...<Widget>[
+        const SizedBox(height: SaldovoSpacing.md),
+        Container(
+          key: const ValueKey<String>('import-mapping-hash-warning'),
+          padding: const EdgeInsets.all(SaldovoSpacing.sm),
+          decoration: BoxDecoration(
+            color: colors.surface2,
+            borderRadius: BorderRadius.circular(SaldovoRadii.field),
+            border: Border.all(color: colors.line),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: AppIcon(
+                  Icons.warning_amber_rounded,
+                  size: 18,
+                  color: colors.accentText,
+                ),
+              ),
+              const SizedBox(width: SaldovoSpacing.xs),
+              Expanded(
+                child: Text(
+                  l10n.importMappingHashWarning,
+                  style: SaldovoTypography.rowDetail.copyWith(
+                    color: colors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
       const SizedBox(height: SaldovoSpacing.lg),
       SectionHeading(l10n.importPreviewTitle),
       const SizedBox(height: SaldovoSpacing.xs),
     ];
-    if (_previewLoading) {
-      children.add(
-        const LinearProgressIndicator(
-          key: ValueKey<String>('import-preview-loading'),
-          minHeight: 2,
-        ),
-      );
-    }
     if (_previewError != null) {
       children.add(
         ErrorBanner(
@@ -2091,6 +2189,13 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
           ),
         );
       }
+    } else if (_previewLoading) {
+      children.add(
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: SaldovoSpacing.xs),
+          child: DelayedSkeleton(child: SkeletonBox(width: 220, height: 14)),
+        ),
+      );
     }
     return _scrollStep(
       context: context,
@@ -2226,13 +2331,10 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
                     child: AppIcon(
                       importProblemSeverityIcon(problem.severity),
                       size: 16,
-                      color: importRowStateColor(switch (problem.severity) {
-                        ImportProblemSeverity.error => CsvRowState.error,
-                        ImportProblemSeverity.warning => CsvRowState.warning,
-                        ImportProblemSeverity.duplicate =>
-                          CsvRowState.duplicate,
-                        ImportProblemSeverity.skipped => CsvRowState.skipped,
-                      }, colors),
+                      color: importProblemSeverityColor(
+                        problem.severity,
+                        colors,
+                      ),
                     ),
                   ),
                   const SizedBox(width: SaldovoSpacing.xxs),
@@ -2406,6 +2508,14 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
                 ),
               ] else
                 ImportSummaryCard(summary: summary),
+              if (_storagePreflightBlocked) ...<Widget>[
+                const SizedBox(height: SaldovoSpacing.sm),
+                ErrorBanner(
+                  key: const ValueKey<String>('import-storage-preflight-error'),
+                  message: l10n.importStoragePreflightError,
+                  onRetry: () => unawaited(_startCommit()),
+                ),
+              ],
               if (correctedRow != null &&
                   correctedRow.categoryKey != null) ...<Widget>[
                 const SizedBox(height: SaldovoSpacing.sm),
@@ -2662,9 +2772,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
               ),
             OutlinedButton(
               key: const ValueKey<String>('import-result-details'),
-              onPressed: () => unawaited(
-                ImportBatchDetailRoute(batchId: batch.id).push<void>(context),
-              ),
+              onPressed: () => unawaited(_openResultDetails()),
               child: Text(l10n.importOpenDetails),
             ),
             FilledButton(

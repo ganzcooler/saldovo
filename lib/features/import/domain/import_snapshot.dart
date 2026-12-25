@@ -15,6 +15,8 @@ String encodeImportSnapshot({
   required bool headerless,
   required int? headerLineNumber,
   required List<CsvColumn> columns,
+  CsvDateFormat? resolvedDateFormat,
+  CsvNumberFormat? resolvedNumberFormat,
 }) {
   final Map<String, Object?> data = <String, Object?>{
     'formatVersion': 1,
@@ -22,8 +24,8 @@ String encodeImportSnapshot({
     'delimiter': delimiter.name,
     'headerline': headerless ? null : headerLineNumber,
     'headerless': headerless,
-    'dateFormat': config.dateFormatOverride?.name,
-    'numberFormat': config.numberFormatOverride?.name,
+    'dateFormat': (config.dateFormatOverride ?? resolvedDateFormat)?.name,
+    'numberFormat': (config.numberFormatOverride ?? resolvedNumberFormat)?.name,
     'columns': columns.map((CsvColumn c) => c.label).toList(growable: false),
     'mapping': <String, Object?>{
       'date': mapping.dateColumn,
@@ -147,7 +149,7 @@ String delimiterLabelFromName(String name) {
 
 String dateFormatLabel(String? name) {
   if (name == null) {
-    return 'automatisch';
+    return '—';
   }
   for (final CsvDateFormat value in CsvDateFormat.values) {
     if (value.name == name) {
@@ -159,7 +161,7 @@ String dateFormatLabel(String? name) {
 
 String numberFormatLabel(String? name) {
   if (name == null) {
-    return 'automatisch';
+    return '—';
   }
   for (final CsvNumberFormat value in CsvNumberFormat.values) {
     if (value.name == name) {

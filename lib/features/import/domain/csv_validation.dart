@@ -118,10 +118,19 @@ class CsvValidationSummary {
 }
 
 class CsvValidationResult {
-  const CsvValidationResult({required this.rows, required this.blockingIssues});
+  const CsvValidationResult({
+    required this.rows,
+    required this.blockingIssues,
+    this.dateFormat,
+    this.numberFormat,
+  });
 
   final List<CsvValidatedRow> rows;
   final List<CsvBlockingIssue> blockingIssues;
+
+  /// Formats actually used for parsing (override or auto-detected).
+  final CsvDateFormat? dateFormat;
+  final CsvNumberFormat? numberFormat;
 
   bool get hasBlockingIssues => blockingIssues.isNotEmpty;
 
@@ -365,17 +374,39 @@ String _statusSkipMessage(String status) {
   return 'Status nicht gebucht – nicht importiert.';
 }
 
-String _isoDateFromParts(int year, int month, int day) {
-  return '${year.toString().padLeft(4, '0')}-'
-      '${month.toString().padLeft(2, '0')}-'
-      '${day.toString().padLeft(2, '0')}';
-}
-
 CsvValidationResult _blockedResult(List<CsvBlockingIssue> issues) {
   return CsvValidationResult(
     rows: const <CsvValidatedRow>[],
     blockingIssues: issues,
   );
+}
+
+String? _columnCurrencyCode(List<CsvColumn> columns, int? index) {
+  if (index == null || index < 0 || index >= columns.length) {
+    return null;
+  }
+  final CsvColumn column = columns[index];
+  return headerCurrencyCode(column.rawName) ?? headerCurrencyCode(column.label);
+}
+
+String? _nonEurHeaderCurrency(
+  CsvImportMapping mapping,
+  List<CsvColumn> columns,
+) {
+  final List<int?> columnsToCheck = <int?>[
+    mapping.amountColumn,
+    mapping.debitColumn,
+    mapping.creditColumn,
+    mapping.additionalAmountColumn,
+  ];
+  String? found;
+  for (final int? index in columnsToCheck) {
+    final String? code = _columnCurrencyCode(columns, index);
+    if (code != null && code != 'EUR') {
+      found ??= code;
+    }
+  }
+  return found;
 }
 
 /// Validates all (or the first [CsvValidationRequest.maxRows]) data records.
@@ -481,6 +512,10 @@ CsvValidationResult validateCsvRows(
 
   final List<CsvValidatedRow> results = <CsvValidatedRow>[];
   final Map<String, int> occurrenceByHash = <String, int>{};
+  final String? headerCurrencyCode = _nonEurHeaderCurrency(
+    mapping,
+    request.columns,
+  );
   onProgress?.call(0, rows.length);
 
   for (int rowIndex = 0; rowIndex < rows.length; rowIndex++) {
@@ -495,6 +530,7 @@ CsvValidationResult validateCsvRows(
         accountId: request.accountId,
         dateFormat: dateFormat,
         numberFormat: numberFormat,
+        headerCurrencyCode: headerCurrencyCode,
         activeByNameKey: activeByNameKey,
         activeByIdName: activeByIdName,
         activeById: activeById,
@@ -512,6 +548,8 @@ CsvValidationResult validateCsvRows(
   return CsvValidationResult(
     rows: results,
     blockingIssues: const <CsvBlockingIssue>[],
+    dateFormat: dateFormat,
+    numberFormat: numberFormat,
   );
 }
 
@@ -524,6 +562,7 @@ CsvValidatedRow _validateRecord({
   required String accountId,
   required CsvDateFormat? dateFormat,
   required CsvNumberFormat numberFormat,
+  required String? headerCurrencyCode,
   required Map<String, String> activeByNameKey,
   required Map<String, String> activeByIdName,
   required Map<String, CsvCategoryOption> activeById,
@@ -536,7 +575,6 @@ CsvValidatedRow _validateRecord({
   final String rawExcerpt = truncateRawExcerpt(record.raw);
   CsvValidatedRow build({
     required CsvRowState state,
-    List<CsvRowProblem>? withProblems,
     String? date,
     TransactionType? type,
     int? amountCents,
@@ -554,7 +592,7 @@ CsvValidatedRow _validateRecord({
       rowNumber: record.lineNumber,
       rawExcerpt: rawExcerpt,
       state: state,
-      problems: List<CsvRowProblem>.unmodifiable(withProblems ?? problems),
+      problems: List<CsvRowProblem>.unmodifiable(problems),
       date: date,
       type: type,
       amountCents: amountCents,
@@ -649,6 +687,7 @@ CsvValidatedRow _validateRecord({
         today: today,
         dateFormat: dateFormat,
         numberFormat: numberFormat,
+        headerCurrencyCode: headerCurrencyCode,
         activeByNameKey: activeByNameKey,
         activeByIdName: activeByIdName,
         activeById: activeById,
@@ -683,6 +722,7 @@ CsvValidatedRow _validateRecord({
     today: today,
     dateFormat: dateFormat,
     numberFormat: numberFormat,
+    headerCurrencyCode: headerCurrencyCode,
     activeByNameKey: activeByNameKey,
     activeByIdName: activeByIdName,
     activeById: activeById,
@@ -791,6 +831,7 @@ CsvValidatedRow _parseRowContent({
   required String today,
   required CsvDateFormat? dateFormat,
   required CsvNumberFormat numberFormat,
+  required String? headerCurrencyCode,
   required Map<String, String> activeByNameKey,
   required Map<String, String> activeByIdName,
   required Map<String, CsvCategoryOption> activeById,
@@ -803,19 +844,6 @@ CsvValidatedRow _parseRowContent({
   required List<CsvRowProblem> problems,
 }) {
   void addProblem(ImportProblemSeverity severity, String code, String message) {
-    if (skipOnly) {
-      return;
-    }
-    if (severity == ImportProblemSeverity.error && skipOnly) {
-      return;
-    }
-    problems.add(
-      CsvRowProblem(severity: severity, code: code, message: message),
-    );
-  }
-
-  // Not-booked rows are already skipped; skipOnly suppresses warnings too.
-  void warn(ImportProblemSeverity severity, String code, String message) {
     if (skipOnly) {
       return;
     }
@@ -876,22 +904,22 @@ CsvValidatedRow _parseRowContent({
     );
   }
   if (usedValueDate && date != null) {
-    warn(
+    addProblem(
       ImportProblemSeverity.warning,
       'valueDateUsed',
       'Wertstellung statt Buchungstag verwendet.',
     );
   }
   if (statusUnknown) {
-    warn(
+    addProblem(
       ImportProblemSeverity.warning,
       'statusUnknown',
       'Status unbekannt – wird importiert.',
     );
   }
 
-  // Currency column check before amount parsing.
-  String? currencyColumnValue;
+  // Currency column/header check before amount parsing.
+  String? currencySkipCode;
   if (mapping.currencyColumn != null) {
     final String raw = _cell(record, mapping.currencyColumn).trim();
     if (raw.isNotEmpty) {
@@ -900,18 +928,23 @@ CsvValidatedRow _parseRowContent({
           .replaceAll(' ', '')
           .toUpperCase();
       if (normalized.isNotEmpty && normalized != 'EUR') {
-        currencyColumnValue = normalized;
+        currencySkipCode = normalized;
       }
     }
   }
-  if (currencyColumnValue != null) {
-    problems.add(
-      CsvRowProblem(
-        severity: ImportProblemSeverity.skipped,
-        code: 'currencyNotEur',
-        message: 'Nicht-EUR ($currencyColumnValue) wird nicht importiert.',
-      ),
-    );
+  if (headerCurrencyCode != null && headerCurrencyCode != 'EUR') {
+    currencySkipCode ??= headerCurrencyCode;
+  }
+  if (currencySkipCode != null) {
+    if (!skipOnly) {
+      problems.add(
+        CsvRowProblem(
+          severity: ImportProblemSeverity.skipped,
+          code: 'currencyNotEur',
+          message: 'Nicht-EUR ($currencySkipCode) wird nicht importiert.',
+        ),
+      );
+    }
     return CsvValidatedRow(
       recordIndex: 0,
       rowNumber: record.lineNumber,
@@ -935,7 +968,7 @@ CsvValidatedRow _parseRowContent({
     } else if (_incomeDirectionMarkers.contains(directionMarker)) {
       directionMarkerIncome = true;
     } else {
-      warn(
+      addProblem(
         ImportProblemSeverity.warning,
         'directionUnknown',
         'Richtung unbekannt – Vorzeichen entscheidet.',
@@ -947,6 +980,51 @@ CsvValidatedRow _parseRowContent({
   int? amountCents;
   String? rowCurrencyCode;
 
+  void reportAmountError(CsvAmountParseResult result) {
+    final String code = result.errorCode ?? 'amountInvalid';
+    addProblem(ImportProblemSeverity.error, code, _amountErrorMessage(code));
+  }
+
+  void captureAmountCurrency(CsvAmountParseResult result) {
+    if (result.currencyCode != null && result.currencyCode != 'EUR') {
+      rowCurrencyCode ??= result.currencyCode;
+    }
+  }
+
+  int addAdditionalAmount(int baseCents) {
+    final int? column = mapping.additionalAmountColumn;
+    if (column == null) {
+      return baseCents;
+    }
+    final String cell = _trim(_cell(record, column));
+    if (cell.isEmpty) {
+      return baseCents;
+    }
+    final CsvAmountParseResult additional = parseCsvAmount(
+      cell,
+      format: numberFormat,
+    );
+    captureAmountCurrency(additional);
+    if (!additional.isValid) {
+      reportAmountError(additional);
+      return baseCents;
+    }
+    return baseCents + additional.cents!;
+  }
+
+  void skipZeroAmount() {
+    if (skipOnly) {
+      return;
+    }
+    problems.add(
+      const CsvRowProblem(
+        severity: ImportProblemSeverity.skipped,
+        code: 'zeroAmount',
+        message: 'Kein Umsatz (0,00).',
+      ),
+    );
+  }
+
   if (mapping.amountColumn != null) {
     final String amountCell = _trim(_cell(record, mapping.amountColumn));
     if (amountCell.isEmpty) {
@@ -956,55 +1034,21 @@ CsvValidatedRow _parseRowContent({
         amountCell,
         format: numberFormat,
       );
-      if (result.currencyCode != null && result.currencyCode != 'EUR') {
-        rowCurrencyCode ??= result.currencyCode;
-      }
+      captureAmountCurrency(result);
       if (!result.isValid) {
-        addProblem(
-          ImportProblemSeverity.error,
-          result.errorCode ?? 'amountInvalid',
-          _amountErrorMessage(result.errorCode ?? 'amountInvalid'),
-        );
+        reportAmountError(result);
       } else {
-        int signedSum = result.cents!;
-        final String additionalCell = mapping.additionalAmountColumn == null
-            ? ''
-            : _trim(_cell(record, mapping.additionalAmountColumn));
-        if (additionalCell.isNotEmpty) {
-          final CsvAmountParseResult additional = parseCsvAmount(
-            additionalCell,
-            format: numberFormat,
-          );
-          if (additional.currencyCode != null &&
-              additional.currencyCode != 'EUR') {
-            rowCurrencyCode ??= additional.currencyCode;
-          }
-          if (!additional.isValid) {
-            addProblem(
-              ImportProblemSeverity.error,
-              additional.errorCode ?? 'amountInvalid',
-              _amountErrorMessage(additional.errorCode ?? 'amountInvalid'),
-            );
-          } else {
-            signedSum += additional.cents!;
-          }
-        }
+        int signedSum = addAdditionalAmount(result.cents!);
         if (mapping.invertSign) {
           signedSum = -signedSum;
         }
         if (signedSum == 0) {
-          problems.add(
-            const CsvRowProblem(
-              severity: ImportProblemSeverity.skipped,
-              code: 'zeroAmount',
-              message: 'Kein Umsatz (0,00).',
-            ),
-          );
+          skipZeroAmount();
         } else {
           if (directionMarkerIncome != null) {
             final bool signSaysIncome = signedSum > 0;
             if (signSaysIncome != directionMarkerIncome) {
-              warn(
+              addProblem(
                 ImportProblemSeverity.warning,
                 'directionContradictsSign',
                 'Richtung widerspricht dem Vorzeichen – Richtung gilt.',
@@ -1032,28 +1076,16 @@ CsvValidatedRow _parseRowContent({
       CsvAmountParseResult? creditResult;
       if (debitCell.isNotEmpty) {
         debitResult = parseCsvAmount(debitCell, format: numberFormat);
+        captureAmountCurrency(debitResult);
         if (!debitResult.isValid) {
-          addProblem(
-            ImportProblemSeverity.error,
-            debitResult.errorCode ?? 'amountInvalid',
-            _amountErrorMessage(debitResult.errorCode ?? 'amountInvalid'),
-          );
-        } else if (debitResult.currencyCode != null &&
-            debitResult.currencyCode != 'EUR') {
-          rowCurrencyCode ??= debitResult.currencyCode;
+          reportAmountError(debitResult);
         }
       }
       if (creditCell.isNotEmpty) {
         creditResult = parseCsvAmount(creditCell, format: numberFormat);
+        captureAmountCurrency(creditResult);
         if (!creditResult.isValid) {
-          addProblem(
-            ImportProblemSeverity.error,
-            creditResult.errorCode ?? 'amountInvalid',
-            _amountErrorMessage(creditResult.errorCode ?? 'amountInvalid'),
-          );
-        } else if (creditResult.currencyCode != null &&
-            creditResult.currencyCode != 'EUR') {
-          rowCurrencyCode ??= creditResult.currencyCode;
+          reportAmountError(creditResult);
         }
       }
       if (debitResult != null &&
@@ -1067,97 +1099,46 @@ CsvValidatedRow _parseRowContent({
           'bothDebitCredit',
           'Soll und Haben sind gleichzeitig gefüllt.',
         );
-      } else if (debitResult?.isValid == true &&
-          debitResult!.cents != 0 &&
-          creditResult?.isValid != false) {
-        final int base = debitResult.cents!;
-        int signedSum = base;
-        final String additionalCell = mapping.additionalAmountColumn == null
-            ? ''
-            : _trim(_cell(record, mapping.additionalAmountColumn));
-        if (additionalCell.isNotEmpty) {
-          final CsvAmountParseResult additional = parseCsvAmount(
-            additionalCell,
-            format: numberFormat,
-          );
-          if (!additional.isValid) {
-            addProblem(
-              ImportProblemSeverity.error,
-              additional.errorCode ?? 'amountInvalid',
-              _amountErrorMessage(additional.errorCode ?? 'amountInvalid'),
-            );
+      } else {
+        int? baseCents;
+        TransactionType? splitType;
+        if (debitResult?.isValid == true &&
+            debitResult!.cents != 0 &&
+            creditResult?.isValid != false) {
+          baseCents = debitResult.cents;
+          splitType = TransactionType.expense;
+        } else if (creditResult?.isValid == true &&
+            creditResult!.cents != 0 &&
+            debitResult?.isValid != false) {
+          baseCents = creditResult.cents;
+          splitType = TransactionType.income;
+        } else if ((debitResult?.isValid == true && debitResult!.cents == 0) ||
+            (creditResult?.isValid == true && creditResult!.cents == 0)) {
+          skipZeroAmount();
+        }
+        if (baseCents != null) {
+          final int signedSum = addAdditionalAmount(baseCents);
+          if (signedSum == 0) {
+            skipZeroAmount();
           } else {
-            signedSum += additional.cents!;
+            type = splitType;
+            amountCents = signedSum.abs();
           }
         }
-        if (signedSum == 0) {
-          problems.add(
-            const CsvRowProblem(
-              severity: ImportProblemSeverity.skipped,
-              code: 'zeroAmount',
-              message: 'Kein Umsatz (0,00).',
-            ),
-          );
-        } else {
-          type = TransactionType.expense;
-          amountCents = signedSum.abs();
-        }
-      } else if (creditResult?.isValid == true &&
-          creditResult!.cents != 0 &&
-          debitResult?.isValid != false) {
-        final int base = creditResult.cents!;
-        int signedSum = base;
-        final String additionalCell = mapping.additionalAmountColumn == null
-            ? ''
-            : _trim(_cell(record, mapping.additionalAmountColumn));
-        if (additionalCell.isNotEmpty) {
-          final CsvAmountParseResult additional = parseCsvAmount(
-            additionalCell,
-            format: numberFormat,
-          );
-          if (!additional.isValid) {
-            addProblem(
-              ImportProblemSeverity.error,
-              additional.errorCode ?? 'amountInvalid',
-              _amountErrorMessage(additional.errorCode ?? 'amountInvalid'),
-            );
-          } else {
-            signedSum += additional.cents!;
-          }
-        }
-        if (signedSum == 0) {
-          problems.add(
-            const CsvRowProblem(
-              severity: ImportProblemSeverity.skipped,
-              code: 'zeroAmount',
-              message: 'Kein Umsatz (0,00).',
-            ),
-          );
-        } else {
-          type = TransactionType.income;
-          amountCents = signedSum.abs();
-        }
-      } else if ((debitResult?.isValid == true && debitResult!.cents == 0) ||
-          (creditResult?.isValid == true && creditResult!.cents == 0)) {
-        problems.add(
-          const CsvRowProblem(
-            severity: ImportProblemSeverity.skipped,
-            code: 'zeroAmount',
-            message: 'Kein Umsatz (0,00).',
-          ),
-        );
       }
     }
   }
 
   if (rowCurrencyCode != null) {
-    problems.add(
-      CsvRowProblem(
-        severity: ImportProblemSeverity.skipped,
-        code: 'currencyNotEur',
-        message: 'Nicht-EUR ($rowCurrencyCode) wird nicht importiert.',
-      ),
-    );
+    if (!skipOnly) {
+      problems.add(
+        CsvRowProblem(
+          severity: ImportProblemSeverity.skipped,
+          code: 'currencyNotEur',
+          message: 'Nicht-EUR ($rowCurrencyCode) wird nicht importiert.',
+        ),
+      );
+    }
     return CsvValidatedRow(
       recordIndex: 0,
       rowNumber: record.lineNumber,
@@ -1187,7 +1168,7 @@ CsvValidatedRow _parseRowContent({
     if (fallback.isNotEmpty) {
       return fallback;
     }
-    if (type != null) {
+    if (mapping.directionColumn == null && type != null) {
       final int? column = type == TransactionType.income
           ? columnMapping.income
           : columnMapping.expense;
@@ -1196,7 +1177,7 @@ CsvValidatedRow _parseRowContent({
         return directional;
       }
     }
-    warn(
+    addProblem(
       ImportProblemSeverity.warning,
       'directionMissingForColumns',
       'Richtung fehlt – $fieldName bleibt leer.',
@@ -1220,14 +1201,14 @@ CsvValidatedRow _parseRowContent({
   if (title.isEmpty) {
     if (payee != null) {
       title = payee;
-      warn(
+      addProblem(
         ImportProblemSeverity.warning,
         'titleFromPayee',
         'Bezeichnung aus Empfänger übernommen.',
       );
     } else if (note != null) {
       title = note;
-      warn(
+      addProblem(
         ImportProblemSeverity.warning,
         'titleFromNote',
         'Bezeichnung aus Notiz übernommen.',
@@ -1251,7 +1232,7 @@ CsvValidatedRow _parseRowContent({
       categoryId = found;
       categorySource = 'csv';
     } else {
-      warn(
+      addProblem(
         ImportProblemSeverity.warning,
         'categoryUnknown',
         'Kategorie „$csvCategory“ existiert nicht – wird ignoriert.',
@@ -1371,16 +1352,6 @@ List<ImportProblem> buildImportProblems({
   return problems;
 }
 
-String formatImportDateRange(String? min, String? max) {
-  if (min == null || max == null) {
-    return '—';
-  }
-  if (min == max) {
-    return min;
-  }
-  return '$min – $max';
-}
-
 String activeCategoryLabel(
   String? categoryId,
   Map<String, CsvCategoryOption> categories,
@@ -1395,14 +1366,4 @@ String resolvedCategoryIdFor(CsvValidatedRow row, Map<int, String?> overrides) {
   return overrides.containsKey(row.recordIndex)
       ? (overrides[row.recordIndex] ?? '')
       : (row.categoryId ?? '');
-}
-
-String isoDateAddDays(String isoDate, int days) {
-  final DateTime parsed = DateTime.parse(isoDate);
-  final DateTime shifted = DateTime(
-    parsed.year,
-    parsed.month,
-    parsed.day + days,
-  );
-  return _isoDateFromParts(shifted.year, shifted.month, shifted.day);
 }

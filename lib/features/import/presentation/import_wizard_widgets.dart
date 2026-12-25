@@ -284,38 +284,13 @@ class ImportSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
-    final List<({String label, int count, IconData icon, Color color})> items =
-        <({String label, int count, IconData icon, Color color})>[
-          (
-            label: l10n.importFilterValid,
-            count: summary.valid,
-            icon: Icons.check_circle_outline,
-            color: colors.primary,
-          ),
-          (
-            label: l10n.importFilterDuplicate,
-            count: summary.duplicate,
-            icon: Icons.content_copy,
-            color: colors.muted,
-          ),
-          (
-            label: l10n.importFilterWarning,
-            count: summary.warning,
-            icon: Icons.warning_amber_rounded,
-            color: colors.accentText,
-          ),
-          (
-            label: l10n.importFilterError,
-            count: summary.error,
-            icon: Icons.error_outline,
-            color: colors.negative,
-          ),
-          (
-            label: l10n.importFilterSkipped,
-            count: summary.skipped,
-            icon: Icons.remove_circle_outline,
-            color: colors.muted,
-          ),
+    final List<({CsvRowState state, int count})> states =
+        <({CsvRowState state, int count})>[
+          (state: CsvRowState.valid, count: summary.valid),
+          (state: CsvRowState.duplicate, count: summary.duplicate),
+          (state: CsvRowState.warning, count: summary.warning),
+          (state: CsvRowState.error, count: summary.error),
+          (state: CsvRowState.skipped, count: summary.skipped),
         ];
     return Container(
       padding: const EdgeInsets.all(SaldovoSpacing.md),
@@ -336,14 +311,19 @@ class ImportSummaryCard extends StatelessWidget {
             spacing: SaldovoSpacing.md,
             runSpacing: SaldovoSpacing.xs,
             children: <Widget>[
-              for (final item in items)
+              for (final item in states)
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    AppIcon(item.icon, size: 16, color: item.color),
+                    AppIcon(
+                      importRowStateIcon(item.state),
+                      size: 16,
+                      color: importRowStateColor(item.state, colors),
+                    ),
                     const SizedBox(width: SaldovoSpacing.xxs),
                     Text(
-                      '${item.label}: ${item.count}',
+                      '${importRowStateLabel(item.state, l10n)}: '
+                      '${item.count}',
                       style: SaldovoTypography.body.copyWith(color: colors.ink),
                     ),
                   ],

@@ -94,10 +94,3 @@ Future<ImportBatchDetailData?> importBatchDetail(
     },
   );
 }
-
-/// Resolves accounts/categories for the wizard account and mapping steps.
-@Riverpod(keepAlive: true, retry: _noRetry)
-Future<({List<Account> accounts})> importWizardAccounts(Ref ref) async {
-  final List<Account> accounts = await ref.watch(activeAccountsProvider.future);
-  return (accounts: accounts);
-}

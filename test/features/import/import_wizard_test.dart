@@ -16,6 +16,7 @@ import 'package:saldovo/features/import/data/drift_import_repository.dart';
 import 'package:saldovo/features/import/data/import_repository_provider.dart';
 import 'package:saldovo/features/import/domain/csv_layout.dart';
 import 'package:saldovo/features/import/domain/csv_models.dart';
+import 'package:saldovo/features/import/domain/import_storage_preflight.dart';
 import 'package:saldovo/features/import/presentation/import_batch_detail_screen.dart';
 import 'package:saldovo/features/import/presentation/import_history_screen.dart';
 import 'package:saldovo/features/import/presentation/import_wizard_screen.dart';
@@ -60,11 +61,29 @@ class _WizardHarness {
   final List<Override> overrides;
 }
 
+class _FakeStoragePreflight implements ImportStoragePreflight {
+  bool allowed = true;
+  int calls = 0;
+
+  @override
+  Future<ImportStoragePreflightResult> check({
+    required int estimatedBytes,
+  }) async {
+    calls++;
+    return ImportStoragePreflightResult(
+      allowed: allowed,
+      availableBytes: allowed ? estimatedBytes + 1 : 0,
+      requiredBytes: estimatedBytes,
+    );
+  }
+}
+
 Future<_WizardHarness> _pumpWizard(
   WidgetTester tester,
   AppDatabase db, {
   CsvPickedFile? file,
   ControllableImportRepository? controllable,
+  ImportStoragePreflight? storagePreflight,
   double textScale = 1,
   Size? surfaceSize,
 }) async {
@@ -84,7 +103,12 @@ Future<_WizardHarness> _pumpWizard(
   ];
   await pumpTestApp(
     tester,
-    ImportWizardScreen(initialFile: file, clock: _fixedNow, filePicker: picker),
+    ImportWizardScreen(
+      initialFile: file,
+      clock: _fixedNow,
+      filePicker: picker,
+      storagePreflight: storagePreflight,
+    ),
     textScale: textScale,
     surfaceSize: surfaceSize,
     overrides: overrides,
@@ -287,13 +311,38 @@ void main() {
         find.byKey(const ValueKey<String>('import-import-button')),
       );
       expect(find.text(l10n.importResultTitle), findsOneWidget);
+      // Open detail from result, undo there, return and verify result refreshed.
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-result-details')),
+      );
+      expect(find.byType(ImportBatchDetailScreen), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-undo-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-undo-confirm')),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('import-undo-button')),
+        findsNothing,
+      );
+      await _tap(tester, find.bySemanticsLabel(l10n.actionBack));
+      expect(find.byType(ImportWizardScreen), findsOneWidget);
+      expect(find.text(l10n.importUndoneResult), findsWidgets);
+      expect(
+        find.byKey(const ValueKey<String>('import-result-undo')),
+        findsNothing,
+      );
       await _tap(
         tester,
         find.byKey(const ValueKey<String>('import-result-finish')),
       );
       expect(find.byType(ImportHistoryScreen), findsOneWidget);
       expect(find.text('konto.csv'), findsOneWidget);
-      expect(find.text(l10n.importStatusCommitted), findsOneWidget);
+      expect(find.text(l10n.importStatusUndone), findsOneWidget);
       expect(find.text(l10n.importHistoryCounters(1, 0, 0)), findsOneWidget);
 
       await _tap(tester, find.text('konto.csv'));
@@ -406,6 +455,10 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey<String>('import-map-title')));
     await _tap(tester, find.text((await _l10n()).importMappingNone).last);
     expect(find.text((await _l10n()).importMappingBlocked), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('import-mapping-hash-warning')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('import-interpreted-preview-table')),
       findsNothing,
@@ -535,6 +588,42 @@ void main() {
       expect((await transactions.listPage()).items, hasLength(1));
     },
   );
+
+  testWidgets('storage preflight blocks before commit and retry succeeds', (
+    WidgetTester tester,
+  ) async {
+    final AppLocalizations l10n = await _l10n();
+    final _FakeStoragePreflight preflight = _FakeStoragePreflight()
+      ..allowed = false;
+    final _WizardHarness harness = await _pumpWizard(
+      tester,
+      db,
+      file: _file('Datum;Betrag;Bezeichnung\n01.12.2026;-4,50;Kaffee\n'),
+      storagePreflight: preflight,
+    );
+    await _advanceToReview(tester);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-import-button')),
+    );
+    expect(preflight.calls, 1);
+    expect(
+      find.byKey(const ValueKey<String>('import-storage-preflight-error')),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.importStoragePreflightError), findsOneWidget);
+    expect((await harness.transactions.listPage()).items, isEmpty);
+    expect(
+      find.text(l10n.importStepTitle(4, l10n.importStepReview)),
+      findsOneWidget,
+    );
+
+    preflight.allowed = true;
+    await _tap(tester, find.text(l10n.actionRetry));
+    expect(preflight.calls, 2);
+    expect(find.text(l10n.importResultTitle), findsOneWidget);
+    expect((await harness.transactions.listPage()).items, hasLength(1));
+  });
 
   testWidgets('oversized file is blocked and abort confirms discard', (
     WidgetTester tester,

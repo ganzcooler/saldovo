@@ -3,10 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/l10n/app_formats.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../transactions/domain/transaction.dart';
 import '../domain/csv_validation.dart';
 import '../domain/import_models.dart';
-import '../domain/import_snapshot.dart';
-import '../../transactions/domain/transaction.dart';
 
 String importBatchStatusLabel(ImportBatchStatus status, AppLocalizations l10n) {
   return switch (status) {
@@ -83,6 +82,22 @@ Color importRowStateColor(CsvRowState state, SaldovoColors colors) {
   };
 }
 
+CsvRowState importRowStateForSeverity(ImportProblemSeverity severity) {
+  return switch (severity) {
+    ImportProblemSeverity.error => CsvRowState.error,
+    ImportProblemSeverity.warning => CsvRowState.warning,
+    ImportProblemSeverity.duplicate => CsvRowState.duplicate,
+    ImportProblemSeverity.skipped => CsvRowState.skipped,
+  };
+}
+
+Color importProblemSeverityColor(
+  ImportProblemSeverity severity,
+  SaldovoColors colors,
+) {
+  return importRowStateColor(importRowStateForSeverity(severity), colors);
+}
+
 String importTypeShortLabel(TransactionType? type, AppLocalizations l10n) {
   return switch (type) {
     TransactionType.expense => l10n.transactionTypeExpense,
@@ -94,13 +109,10 @@ String importTypeShortLabel(TransactionType? type, AppLocalizations l10n) {
 }
 
 String importSignedAmount(CsvValidatedRow row) {
-  if (row.amountCents == null) {
+  if (row.amountCents == null || row.type == null) {
     return '—';
   }
-  final int signed = row.type == TransactionType.expense
-      ? -row.amountCents!
-      : row.amountCents!;
-  return AppFormats.currencyCents(signed);
+  return AppFormats.currencyCents(row.signedAmountCents);
 }
 
 String importSummaryDateRange(String? dateMin, String? dateMax) {
@@ -116,16 +128,4 @@ String importSummaryDateRange(String? dateMin, String? dateMax) {
     return format(dateMin);
   }
   return '${format(dateMin)} – ${format(dateMax)}';
-}
-
-String importSnapshotColumnOrDash(ImportSnapshotView view, String key) {
-  return view.mappingColumn(key);
-}
-
-String dateFormatDisplayLabel(String? name) {
-  return dateFormatLabel(name);
-}
-
-String numberFormatDisplayLabel(String? name) {
-  return numberFormatLabel(name);
 }

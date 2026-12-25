@@ -283,10 +283,6 @@ CsvAmountParseResult _parseCleaned(
   _CleanedAmount cleaned,
   CsvNumberFormat format,
 ) {
-  if (cleaned.currencyCode != null) {
-    // Still parse the numeric part when possible so the UI can show the row,
-    // but callers must skip non-EUR rows.
-  }
   final String decSep = format == CsvNumberFormat.decimalComma ? ',' : '.';
   final String groupingSep = format == CsvNumberFormat.decimalComma ? '.' : ',';
   final String core = cleaned.core;
@@ -461,6 +457,66 @@ CsvAmountParseResult parseCsvAmount(String input, {CsvNumberFormat? format}) {
   return _parseCleaned(cleaned, CsvNumberFormat.decimalComma);
 }
 
-String? extractAmountCurrencyCode(String input) {
-  return _cleanAmount(input).currencyCode;
+const Set<String> _knownCurrencyCodes = <String>{
+  'EUR',
+  'USD',
+  'CHF',
+  'GBP',
+  'JPY',
+  'CAD',
+  'AUD',
+  'NZD',
+  'SEK',
+  'NOK',
+  'DKK',
+  'PLN',
+  'CZK',
+  'HUF',
+  'RON',
+  'BGN',
+  'TRY',
+  'RUB',
+  'INR',
+  'CNY',
+  'HKD',
+  'SGD',
+  'ZAR',
+  'BRL',
+  'MXN',
+  'KRW',
+  'ILS',
+  'AED',
+  'SAR',
+  'THB',
+  'MYR',
+  'IDR',
+  'PHP',
+  'VND',
+  'UAH',
+};
+
+final RegExp _headerCurrencyCodePattern = RegExp(r'\b([A-Z]{3})\b');
+
+/// Extracts a EUR/non-EUR currency hint from an amount column header such as
+/// `Betrag (USD)`, `Amount (EUR)` or `Betrag (€)`.
+String? headerCurrencyCode(String header) {
+  if (header.contains('€')) {
+    return 'EUR';
+  }
+  if (header.contains(r'$')) {
+    return 'USD';
+  }
+  if (header.contains('£')) {
+    return 'GBP';
+  }
+  final String upper = header.toUpperCase();
+  for (final RegExpMatch match in _headerCurrencyCodePattern.allMatches(
+    upper,
+  )) {
+    final String code = match.group(1)!;
+    if (_knownCurrencyCodes.contains(code)) {
+      return code;
+    }
+  }
+  return null;
 }

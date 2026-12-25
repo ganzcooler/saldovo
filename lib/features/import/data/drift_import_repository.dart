@@ -193,10 +193,7 @@ class DriftImportRepository implements ImportRepository {
         );
         final int total = transactions.length;
         await _db.transaction(() async {
-          await _db.into(_db.importBatches).insert(batch.toCompanion());
-          for (final ImportProblem problem in problems) {
-            await _db.into(_db.importProblems).insert(problem.toCompanion());
-          }
+          await _insertBatchWithProblems(batch, problems);
           const int chunkSize = 500;
           int processed = 0;
           onProgress?.call(0, total);
@@ -275,6 +272,16 @@ class DriftImportRepository implements ImportRepository {
     }
   }
 
+  Future<void> _insertBatchWithProblems(
+    ImportBatch batch,
+    List<ImportProblem> problems,
+  ) async {
+    await _db.into(_db.importBatches).insert(batch.toCompanion());
+    for (final ImportProblem problem in problems) {
+      await _db.into(_db.importProblems).insert(problem.toCompanion());
+    }
+  }
+
   Future<void> _recordFailedBatch(
     ImportBatch batch,
     List<ImportProblem> problems,
@@ -287,14 +294,9 @@ class DriftImportRepository implements ImportRepository {
         sumIncomeCents: 0,
         undoneAt: null,
       );
-      await guardStorage(() async {
-        await _db.transaction(() async {
-          await _db.into(_db.importBatches).insert(failed.toCompanion());
-          for (final ImportProblem problem in problems) {
-            await _db.into(_db.importProblems).insert(problem.toCompanion());
-          }
-        });
-      });
+      await guardStorage(
+        () => _db.transaction(() => _insertBatchWithProblems(failed, problems)),
+      );
     } on Object catch (error, stackTrace) {
       _logger.warning(
         'import.record_failed_batch_failed',

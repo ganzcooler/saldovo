@@ -1079,6 +1079,8 @@
   "importMappingPreviewLoadError": "Vorschau konnte nicht erstellt werden.",
   "importMappingBlocked": "Zuordnung unvollständig",
   "importMappingRequiredHint": "Ordne mindestens Datum, Betrag und eine Bezeichnungsquelle zu.",
+  "importMappingHashWarning": "Geänderte Zuordnung: Der Text-Hash ändert sich, frühere Importe werden dadurch möglicherweise nicht mehr als Duplikate erkannt.",
+  "importStoragePreflightError": "Speicher voll – nicht genug Platz für den Import. Gib Gerätespeicher frei und versuche es erneut.",
   "importReviewLoading": "Zeilen werden geprüft…",
   "importReviewProgress": "{processed} von {total}",
   "@importReviewProgress": {
