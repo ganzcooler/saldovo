@@ -194,6 +194,50 @@ WHERE r.row_id IN (?, ?)
     );
   });
 
+  test('partial indexes use deleted_at IS NULL for active ledgers', () async {
+    final List<QueryRow> rows = await db
+        .customSelect(
+          "SELECT name, sql FROM sqlite_master WHERE type = 'index' "
+          "AND name IN ('idx_tx_occurred', 'idx_tx_account_running', "
+          "'idx_tx_target_running', 'idx_tx_category_occurred', "
+          "'idx_tx_type_occurred', 'idx_tx_import_dedupe', "
+          "'idx_tx_import_batch', 'idx_budget_category_month')",
+        )
+        .get();
+    expect(rows, hasLength(8));
+    for (final QueryRow row in rows) {
+      expect(
+        row.read<String>('sql'),
+        contains('WHERE deleted_at IS NULL'),
+        reason: row.read<String>('name'),
+      );
+    }
+  });
+
+  test(
+    'category and type filtered lists use their partial covering indexes',
+    () async {
+      final List<String> category = await plan(
+        'SELECT t.* FROM transactions t WHERE t.deleted_at IS NULL '
+        'AND t.category_id = ? '
+        'ORDER BY t.occurred_at DESC, t.id DESC LIMIT 51',
+        <Variable<Object>>[const Variable<String>('category')],
+      );
+      final String categoryPlan = category.join('\n');
+      expect(categoryPlan, contains('idx_tx_category_occurred'));
+      expect(categoryPlan, isNot(contains('SCAN transactions')));
+
+      final List<String> type = await plan(
+        "SELECT t.* FROM transactions t WHERE t.deleted_at IS NULL "
+        "AND t.type = 'expense' "
+        'ORDER BY t.occurred_at DESC, t.id DESC LIMIT 51',
+      );
+      final String typePlan = type.join('\n');
+      expect(typePlan, contains('idx_tx_type_occurred'));
+      expect(typePlan, isNot(contains('SCAN transactions')));
+    },
+  );
+
   test('FTS join uses the FTS virtual table and integer primary key', () async {
     final List<String> lines = await plan(
       'SELECT t.* FROM transactions t JOIN transactions_fts '

@@ -79,29 +79,35 @@ class AppDialog extends StatelessWidget {
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(SaldovoSpacing.lg),
-      child: FocusTraversalGroup(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(SaldovoSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              AppFocusTitle(
-                text: title,
-                style: SaldovoTypography.title.copyWith(color: colors.ink),
-              ),
-              const SizedBox(height: SaldovoSpacing.sm),
-              content,
-              if (actions.isNotEmpty) ...<Widget>[
-                const SizedBox(height: SaldovoSpacing.lg),
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: SaldovoSpacing.xs,
-                  runSpacing: SaldovoSpacing.xs,
-                  children: actions,
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              Navigator.of(context).maybePop(),
+        },
+        child: FocusTraversalGroup(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(SaldovoSpacing.xl),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                AppFocusTitle(
+                  text: title,
+                  style: SaldovoTypography.title.copyWith(color: colors.ink),
                 ),
+                const SizedBox(height: SaldovoSpacing.sm),
+                content,
+                if (actions.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: SaldovoSpacing.lg),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: SaldovoSpacing.xs,
+                    runSpacing: SaldovoSpacing.xs,
+                    children: actions,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

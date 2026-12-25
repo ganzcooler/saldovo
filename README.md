@@ -22,8 +22,10 @@ fvm flutter run
 There is **no hosted CI**. Everything runs locally:
 
 ```sh
-tool/ci.sh fast   # format check, flutter analyze (incl. riverpod_lint), unit + widget tests
-tool/ci.sh full   # fast + E2E on connected Android device + release APK + no-INTERNET manifest check
+tool/ci.sh fast     # format check, flutter analyze (strict + riverpod_lint), unit/widget/golden tests
+tool/ci.sh smoke    # fast + smoke E2E journeys 2, 10, 11 on a connected Android device
+tool/ci.sh full     # fast + all 12 E2E journeys + release APK + no-INTERNET manifest check
+tool/ci.sh release  # release APK build + package/label/no-INTERNET manifest check (host only)
 ```
 
 Enable the pre-push hook once per clone:
@@ -32,9 +34,16 @@ Enable the pre-push hook once per clone:
 git config core.hooksPath .githooks
 ```
 
-`.githooks/pre-push` runs `tool/ci.sh fast`. Run `tool/ci.sh full` manually before
-merge/release on a machine with a connected physical Android device. Never push
-directly to `main`.
+`.githooks/pre-push` runs `tool/ci.sh smoke` (always `fast` plus the smoke E2E
+journeys 2, 10 and 11) and rejects direct pushes to `main`/`master`. Run
+`tool/ci.sh full` manually before merge/release on a machine with a connected
+physical Android device. Never push directly to `main`.
+
+Golden tests use bundled test-only fonts from `test/fixtures/fonts/` (Roboto and
+Material Icons, copied from the pinned Flutter SDK; not app font assets).
+Performance gates and the reproducible host benchmark live in
+`test/performance/`, `tool/benchmark.sh`, `docs/measurements.md`,
+`docs/accessibility-matrix.md` and `docs/release-checklist.md`.
 
 ## Code generation
 

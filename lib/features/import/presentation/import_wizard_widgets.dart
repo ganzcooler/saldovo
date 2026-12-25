@@ -143,24 +143,34 @@ class ImportRawPreviewTable extends StatelessWidget {
     final List<CsvRecord> records = layout.records
         .take(15)
         .toList(growable: false);
-    final List<DataColumn> dataColumns = <DataColumn>[
-      DataColumn(label: Text(l10n.importLineLabel)),
+    final List<String> headers = <String>[
+      l10n.importLineLabel,
       for (int i = 0; i < columnCount; i++)
-        DataColumn(
-          label: Text(
-            i < columns.length
-                ? columns[i].label
-                : l10n.importColumnLabel(i + 1),
-          ),
-        ),
+        i < columns.length ? columns[i].label : l10n.importColumnLabel(i + 1),
     ];
+    final List<DataColumn> dataColumns = <DataColumn>[
+      for (final String header in headers) DataColumn(label: Text(header)),
+    ];
+    Widget cell(String header, String value) {
+      return Semantics(
+        label: '$header: $value',
+        excludeSemantics: true,
+        child: Text(value),
+      );
+    }
+
     final List<DataRow> dataRows = <DataRow>[
       for (final CsvRecord record in records)
         DataRow(
           cells: <DataCell>[
-            DataCell(Text('${record.lineNumber}')),
+            DataCell(cell(headers[0], '${record.lineNumber}')),
             for (int i = 0; i < columnCount; i++)
-              DataCell(Text(i < record.fields.length ? record.fields[i] : '')),
+              DataCell(
+                cell(
+                  headers[i + 1],
+                  i < record.fields.length ? record.fields[i] : '',
+                ),
+              ),
           ],
         ),
     ];
@@ -209,26 +219,38 @@ class ImportInterpretedPreviewTable extends StatelessWidget {
             ),
         };
     final List<CsvValidatedRow> preview = rows.take(10).toList(growable: false);
-    final List<DataColumn> columns = <DataColumn>[
-      DataColumn(label: Text(l10n.importPreviewDate)),
-      DataColumn(label: Text(l10n.importPreviewAmount)),
-      DataColumn(label: Text(l10n.importPreviewType)),
-      DataColumn(label: Text(l10n.importPreviewTitleColumn)),
-      DataColumn(label: Text(l10n.importPreviewPayee)),
-      DataColumn(label: Text(l10n.importPreviewCategory)),
+    final List<String> headers = <String>[
+      l10n.importPreviewDate,
+      l10n.importPreviewAmount,
+      l10n.importPreviewType,
+      l10n.importPreviewTitleColumn,
+      l10n.importPreviewPayee,
+      l10n.importPreviewCategory,
     ];
+    final List<DataColumn> dataColumns = <DataColumn>[
+      for (final String header in headers) DataColumn(label: Text(header)),
+    ];
+    Widget cell(String header, String value) {
+      return Semantics(
+        label: '$header: $value',
+        excludeSemantics: true,
+        child: Text(value),
+      );
+    }
+
     final List<DataRow> dataRows = <DataRow>[
       for (final CsvValidatedRow row in preview)
         DataRow(
           key: ValueKey<String>('import-preview-row-${row.recordIndex}'),
           cells: <DataCell>[
-            DataCell(Text(row.date ?? '—')),
-            DataCell(Text(importSignedAmount(row))),
-            DataCell(Text(importTypeShortLabel(row.type, l10n))),
-            DataCell(Text(row.title ?? _problemSummary(row, l10n))),
-            DataCell(Text(row.payee ?? '—')),
+            DataCell(cell(headers[0], row.date ?? '—')),
+            DataCell(cell(headers[1], importSignedAmount(row))),
+            DataCell(cell(headers[2], importTypeShortLabel(row.type, l10n))),
+            DataCell(cell(headers[3], row.title ?? _problemSummary(row, l10n))),
+            DataCell(cell(headers[4], row.payee ?? '—')),
             DataCell(
-              Text(
+              cell(
+                headers[5],
                 categoryOverrides.containsKey(row.recordIndex)
                     ? activeCategoryLabel(
                         categoryOverrides[row.recordIndex],
@@ -259,7 +281,7 @@ class ImportInterpretedPreviewTable extends StatelessWidget {
         columnSpacing: SaldovoSpacing.md,
         headingTextStyle: SaldovoTypography.label.copyWith(color: colors.muted),
         dataTextStyle: SaldovoTypography.rowDetail.copyWith(color: colors.ink),
-        columns: columns,
+        columns: dataColumns,
         rows: dataRows,
       ),
     );

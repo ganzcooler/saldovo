@@ -8,5 +8,8 @@ if [[ "$branch" == "main" || "$branch" == "master" ]]; then
   exit 1
 fi
 
-# Smoke E2E journeys 2/10/11 are added with Ticket 21.
-exec tool/ci.sh fast
+# Pre-push always runs fast (format, analyze, unit/widget/golden tests) plus
+# the smoke E2E journeys 2, 10 and 11 on the connected Android device.
+# The complete suite, release APK and manifest check run manually via
+# `tool/ci.sh full` before merge/release.
+exec tool/ci.sh smoke

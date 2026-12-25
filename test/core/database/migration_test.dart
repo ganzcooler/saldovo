@@ -59,6 +59,28 @@ void main() {
       verify.close();
     });
 
+    test('has a checked-in schema snapshot for every released version', () {
+      for (
+        int version = 1;
+        version <= AppDatabase.currentSchemaVersion;
+        version++
+      ) {
+        expect(
+          File(
+            p.join(
+              'lib',
+              'core',
+              'database',
+              'schemas',
+              'drift_schema_v$version.json',
+            ),
+          ).existsSync(),
+          isTrue,
+          reason: 'schema snapshot v$version',
+        );
+      }
+    });
+
     test('handles 50k transactions with foreign_key_check, FTS rebuild and '
         'integrity checks', () async {
       final File file = File(p.join(temp.path, 'saldovo-50k.sqlite'));

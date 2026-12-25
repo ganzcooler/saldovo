@@ -30,13 +30,18 @@ import 'budget_sheets.dart';
 
 DateTime _systemNow() => DateTime.now();
 
+/// Local clock for budget management; overridable in tests/E2E journeys.
+final Provider<DateTime Function()> budgetsClockProvider =
+    Provider<DateTime Function()>((Ref ref) => _systemNow);
+
 enum _BudgetRowAction { delete }
 
 /// Budget management for the running month with no month selector.
 class BudgetsScreen extends ConsumerStatefulWidget {
-  const BudgetsScreen({super.key, this.clock = _systemNow});
+  const BudgetsScreen({super.key, this.clock});
 
-  final DateTime Function() clock;
+  /// Optional clock override; defaults to [budgetsClockProvider].
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<BudgetsScreen> createState() => _BudgetsScreenState();
@@ -47,7 +52,12 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   Object? _deleteError;
   Future<void> Function()? _retryDelete;
 
-  String get _month => WallClock.formatMonth(widget.clock());
+  DateTime _now() {
+    final DateTime Function()? override = widget.clock;
+    return override != null ? override() : ref.read(budgetsClockProvider)();
+  }
+
+  String get _month => WallClock.formatMonth(_now());
 
   void _refreshBudgetData(ProviderContainer container, String month) {
     container.invalidate(budgetManagementDataProvider(month));
@@ -71,7 +81,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       activeCategories: data.activeCategories,
       availableCategories: data.availableCategories,
       repository: ref.read(budgetRepositoryProvider),
-      clock: widget.clock,
+      clock: _now,
     );
     if (outcome == BudgetSheetOutcome.saved) {
       _refreshBudgetData(container, month);
@@ -95,7 +105,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       context: context,
       overview: overview,
       repository: ref.read(budgetRepositoryProvider),
-      clock: widget.clock,
+      clock: _now,
     );
     if (outcome == BudgetSheetOutcome.saved) {
       _refreshBudgetData(container, month);
@@ -107,7 +117,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     return _runDelete(() async {
       await repository.softDeleteVersions(
         categoryId: overview.categoryId,
-        deletedAt: widget.clock().toUtc(),
+        deletedAt: _now().toUtc(),
       );
     });
   }

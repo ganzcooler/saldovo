@@ -218,6 +218,14 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('01.12.26;-4,50;Kaffee'), findsOneWidget);
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      expect(
+        find.bySemanticsLabel(
+          RegExp('Wertstellung statt Buchungstag.*01\\.12\\.26;-4,50;Kaffee'),
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
       expect(
         find.byKey(const ValueKey<String>('import-undo-button')),
         findsOneWidget,

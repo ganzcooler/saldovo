@@ -12,6 +12,7 @@ Future<void> pumpTestApp(
   ThemeData? theme,
   ThemeMode themeMode = ThemeMode.light,
   double textScale = 1,
+  TextScaler? textScaler,
   bool disableAnimations = false,
   Size? surfaceSize,
   List<Override> overrides = const <Override>[],
@@ -35,7 +36,7 @@ Future<void> pumpTestApp(
           final MediaQueryData data = MediaQuery.of(context);
           return MediaQuery(
             data: data.copyWith(
-              textScaler: TextScaler.linear(textScale),
+              textScaler: textScaler ?? TextScaler.linear(textScale),
               disableAnimations: disableAnimations,
             ),
             child: child ?? const SizedBox.shrink(),

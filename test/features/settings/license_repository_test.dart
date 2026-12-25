@@ -29,10 +29,15 @@ void main() {
       final List<AppLicenseEntry> entries =
           await const FlutterLicenseRepository().loadLicenses();
 
-      expect(entries, hasLength(2));
+      expect(entries, hasLength(3));
       expect(entries.first.packages, <String>['alpha_pkg']);
       expect(entries.first.text, 'Alpha license');
       expect(entries.last.packages, <String>['zeta_pkg']);
+      final AppLicenseEntry appEntry = entries.firstWhere(
+        (AppLicenseEntry entry) => entry.packages.contains('Saldovo'),
+      );
+      expect(appEntry.text, contains('GNU GENERAL PUBLIC LICENSE'));
+      expect(appEntry.text, contains('Version 3'));
     },
   );
 

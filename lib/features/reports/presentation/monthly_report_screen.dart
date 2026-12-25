@@ -31,12 +31,17 @@ import 'report_formatting.dart';
 
 DateTime _systemNow() => DateTime.now();
 
+/// Local clock for the monthly report; overridable in tests/E2E journeys.
+final Provider<DateTime Function()> monthlyReportClockProvider =
+    Provider<DateTime Function()>((Ref ref) => _systemNow);
+
 /// Monthly report for a completed calendar month: cashflow, categories,
 /// budgets, wealth with 12-month trend/forecast and largest expenses.
 class MonthlyReportScreen extends ConsumerStatefulWidget {
-  const MonthlyReportScreen({super.key, this.clock = _systemNow});
+  const MonthlyReportScreen({super.key, this.clock});
 
-  final DateTime Function() clock;
+  /// Optional clock override; defaults to [monthlyReportClockProvider].
+  final DateTime Function()? clock;
 
   @override
   ConsumerState<MonthlyReportScreen> createState() =>
@@ -44,6 +49,7 @@ class MonthlyReportScreen extends ConsumerStatefulWidget {
 }
 
 class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
+  late final DateTime Function() _clock;
   late DateTime _today;
   late String _month;
   MonthlyReport? _lastReport;
@@ -59,7 +65,8 @@ class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
   @override
   void initState() {
     super.initState();
-    _today = WallClock.dateOnly(widget.clock());
+    _clock = widget.clock ?? ref.read(monthlyReportClockProvider);
+    _today = WallClock.dateOnly(_clock());
     _month = lastCompletedReportMonth(_today);
   }
 
@@ -111,7 +118,7 @@ class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
       context: context,
       ref: ref,
       transactionId: transactionId,
-      clock: widget.clock,
+      clock: _clock,
     );
   }
 
@@ -889,20 +896,20 @@ class _CategoryRowItem extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       ExcludeSemantics(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.start,
+                          spacing: SaldovoSpacing.xs,
+                          runSpacing: 2,
                           children: <Widget>[
-                            Expanded(
-                              child: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: SaldovoTypography.rowTitle.copyWith(
-                                  color: colors.ink,
-                                ),
+                            Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: SaldovoTypography.rowTitle.copyWith(
+                                color: colors.ink,
                               ),
                             ),
-                            const SizedBox(width: SaldovoSpacing.xs),
                             Text(
                               amountText,
                               key: ValueKey<String>('report-category-net-$id'),
@@ -1712,6 +1719,33 @@ class _LargestExpenseRow extends StatelessWidget {
       categoryName,
       AppFormats.semanticCurrencyCents(-transaction.amountCents),
     ].join(', ');
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
+    final Widget date = SizedBox(
+      width: 42,
+      child: Text(
+        dateText,
+        key: ValueKey<String>('report-largest-date-$id'),
+        style: SaldovoTypography.label.copyWith(color: colors.muted),
+      ),
+    );
+    final Widget title = Text(
+      transaction.title,
+      maxLines: largeText ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
+    );
+    final Widget category = Text(
+      categoryName,
+      key: ValueKey<String>('report-largest-category-$id'),
+      maxLines: largeText ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: SaldovoTypography.rowDetail.copyWith(color: colors.muted),
+    );
+    final Widget amount = Text(
+      amountText,
+      key: ValueKey<String>('report-largest-amount-$id'),
+      style: SaldovoTypography.amount.copyWith(color: colors.negative),
+    );
     return AppTappable(
       key: ValueKey<String>('report-largest-$id'),
       semanticsLabel: semanticsLabel,
@@ -1723,52 +1757,47 @@ class _LargestExpenseRow extends StatelessWidget {
           horizontal: SaldovoSpacing.sm,
           vertical: SaldovoSpacing.sm,
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            SizedBox(
-              width: 42,
-              child: Text(
-                dateText,
-                key: ValueKey<String>('report-largest-date-$id'),
-                style: SaldovoTypography.label.copyWith(color: colors.muted),
-              ),
-            ),
-            const SizedBox(width: SaldovoSpacing.xs),
-            Expanded(
-              child: Column(
+        child: largeText
+            ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    transaction.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SaldovoTypography.rowTitle.copyWith(
-                      color: colors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    categoryName,
-                    key: ValueKey<String>('report-largest-category-$id'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SaldovoTypography.rowDetail.copyWith(
-                      color: colors.muted,
+                  date,
+                  const SizedBox(width: SaldovoSpacing.xs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        title,
+                        const SizedBox(height: 2),
+                        category,
+                        const SizedBox(height: SaldovoSpacing.xxs),
+                        amount,
+                      ],
                     ),
                   ),
                 ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  date,
+                  const SizedBox(width: SaldovoSpacing.xs),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        title,
+                        const SizedBox(height: 2),
+                        category,
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: SaldovoSpacing.xs),
+                  amount,
+                ],
               ),
-            ),
-            const SizedBox(width: SaldovoSpacing.xs),
-            Text(
-              amountText,
-              key: ValueKey<String>('report-largest-amount-$id'),
-              style: SaldovoTypography.amount.copyWith(color: colors.negative),
-            ),
-          ],
-        ),
       ),
     );
   }

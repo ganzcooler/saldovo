@@ -194,7 +194,7 @@ void main() {
     final File hook = File('.githooks/pre-push');
     expect(hook.existsSync(), isTrue);
     final String hookContent = hook.readAsStringSync();
-    expect(hookContent, contains('tool/ci.sh fast'));
+    expect(hookContent, contains('tool/ci.sh smoke'));
     expect(hookContent, contains('main'));
     expect(hook.statSync().mode & 0x49, isNonZero);
 
@@ -202,15 +202,77 @@ void main() {
     expect(script.existsSync(), isTrue);
     final String content = script.readAsStringSync();
     expect(content, contains('fast)'));
+    expect(content, contains('smoke)'));
     expect(content, contains('full)'));
+    expect(content, contains('release)'));
     expect(content, contains('.fvmrc'));
     expect(content, contains('frameworkVersion'));
     expect(content, contains('--set-exit-if-changed'));
     expect(content, contains('format'));
     expect(content, contains('analyze --fatal-infos --fatal-warnings'));
     expect(content, contains('test integration_test'));
+    expect(content, contains('journey_02_capture_expense_test.dart'));
+    expect(content, contains('journey_10_backup_restore_test.dart'));
+    expect(content, contains('journey_11_recurring_test.dart'));
     expect(content, contains('build apk --release'));
     expect(content, contains('android.permission.INTERNET'));
+    expect(content, contains('de.saldovo.app'));
     expect(script.statSync().mode & 0x49, isNonZero);
+
+    final File benchmark = File('tool/benchmark.sh');
+    expect(benchmark.existsSync(), isTrue);
+    expect(benchmark.readAsStringSync(), contains('SALDO_BENCHMARK_OUT'));
+    expect(benchmark.statSync().mode & 0x49, isNonZero);
   });
+
+  test(
+    '12 separate E2E journeys, bundled golden fonts and golden PNGs exist',
+    () {
+      final List<File> journeys =
+          Directory('integration_test/journeys')
+              .listSync()
+              .whereType<File>()
+              .where((File file) => file.path.endsWith('_test.dart'))
+              .toList()
+            ..sort((File a, File b) => a.path.compareTo(b.path));
+      expect(journeys, hasLength(12));
+      for (int i = 1; i <= 12; i++) {
+        final String prefix = i.toString().padLeft(2, '0');
+        expect(
+          journeys.any((File file) => file.path.contains('journey_${prefix}_')),
+          isTrue,
+          reason: 'journey $prefix',
+        );
+      }
+      expect(File('integration_test/app_test.dart').existsSync(), isFalse);
+      for (final String font in <String>[
+        'Roboto-Regular.ttf',
+        'Roboto-Medium.ttf',
+        'Roboto-Bold.ttf',
+        'MaterialIcons-Regular.otf',
+        'Roboto_LICENSE.txt',
+        'MaterialIcons_LICENSE.txt',
+      ]) {
+        expect(
+          File('test/fixtures/fonts/$font').existsSync(),
+          isTrue,
+          reason: font,
+        );
+      }
+      for (final String golden in <String>[
+        'design_system_light.png',
+        'design_system_dark.png',
+        'empty_state_full.png',
+        'start_page_light.png',
+        'capture_light.png',
+        'monthly_report_light.png',
+      ]) {
+        expect(
+          File('test/goldens/$golden').existsSync(),
+          isTrue,
+          reason: golden,
+        );
+      }
+    },
+  );
 }

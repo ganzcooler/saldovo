@@ -56,3 +56,4 @@ flutter:
   generate: true
   assets:
     - assets/branding/saldovo_app_icon.png
+    - assets/licenses/GPL-3.0.txt

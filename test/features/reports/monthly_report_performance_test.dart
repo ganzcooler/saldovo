@@ -7,6 +7,7 @@ import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/database/database_providers.dart';
 import 'package:saldovo/features/reports/presentation/monthly_report_provider.dart';
 
+import '../../helpers/benchmark_metrics.dart';
 import '../../helpers/database_fixture.dart';
 
 Future<void> _seed50k(AppDatabase db, {required bool worstCase}) async {
@@ -73,7 +74,11 @@ Future<void> _seed50k(AppDatabase db, {required bool worstCase}) async {
   });
 }
 
-Future<int> _medianReportMillis(AppDatabase db, String month) async {
+Future<int> _medianReportMillis(
+  AppDatabase db,
+  String month, {
+  required String metricName,
+}) async {
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[appDatabaseProvider.overrideWithValue(db)],
   );
@@ -94,7 +99,9 @@ Future<int> _medianReportMillis(AppDatabase db, String month) async {
     elapsed.add(stopwatch.elapsedMilliseconds);
   }
   elapsed.sort();
-  return elapsed[1];
+  final int median = elapsed[1];
+  recordMetric(metricName, median);
+  return median;
 }
 
 void main() {
@@ -106,7 +113,11 @@ void main() {
       await db.ensureReady();
       await _seed50k(db, worstCase: false);
 
-      final int millis = await _medianReportMillis(db, '2026-11');
+      final int millis = await _medianReportMillis(
+        db,
+        '2026-11',
+        metricName: 'monthly_report_normal_median_ms',
+      );
       expect(millis, lessThan(300));
     },
     timeout: const Timeout(Duration(minutes: 3)),
@@ -120,7 +131,11 @@ void main() {
       await db.ensureReady();
       await _seed50k(db, worstCase: true);
 
-      final int millis = await _medianReportMillis(db, '2026-11');
+      final int millis = await _medianReportMillis(
+        db,
+        '2026-11',
+        metricName: 'monthly_report_worst_case_median_ms',
+      );
       expect(millis, lessThan(300));
     },
     timeout: const Timeout(Duration(minutes: 3)),

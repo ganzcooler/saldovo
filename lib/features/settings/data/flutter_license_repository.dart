@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../../../core/errors/app_failure.dart';
 import '../domain/app_license.dart';
@@ -26,6 +27,7 @@ class FlutterLicenseRepository implements AppLicenseRepository {
         }
         entries.add(appEntry);
       }
+      entries.add(await _loadAppLicense());
       entries.sort(
         (AppLicenseEntry a, AppLicenseEntry b) => a.packageLabel
             .toLowerCase()
@@ -37,5 +39,23 @@ class FlutterLicenseRepository implements AppLicenseRepository {
     } on Object {
       throw const StorageFailure(kind: StorageFailureKind.read);
     }
+  }
+
+  Future<AppLicenseEntry> _loadAppLicense() async {
+    final String text = await rootBundle.loadString(
+      'assets/licenses/GPL-3.0.txt',
+    );
+    final List<AppLicenseParagraph> paragraphs = text
+        .trim()
+        .split(RegExp(r'\n\s*\n'))
+        .map(
+          (String paragraph) =>
+              AppLicenseParagraph(text: paragraph.replaceAll('\r\n', '\n')),
+        )
+        .toList(growable: false);
+    return AppLicenseEntry(
+      packages: const <String>['Saldovo'],
+      paragraphs: List<AppLicenseParagraph>.unmodifiable(paragraphs),
+    );
   }
 }

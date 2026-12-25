@@ -992,34 +992,34 @@ class _CategoryRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.start,
+                        spacing: SaldovoSpacing.xs,
+                        runSpacing: SaldovoSpacing.xxs,
                         children: <Widget>[
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                CategoryNameWithBadge(
-                                  name: category.name,
-                                  archived: archived,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              CategoryNameWithBadge(
+                                name: category.name,
+                                archived: archived,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                comparisonText,
+                                key: ValueKey<String>(
+                                  'start-category-comparison-${category.id}',
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  comparisonText,
-                                  key: ValueKey<String>(
-                                    'start-category-comparison-${category.id}',
-                                  ),
-                                  style: SaldovoTypography.rowDetail.copyWith(
-                                    fontSize: 11,
-                                    color: colors.muted,
-                                    fontFeatures:
-                                        SaldovoTypography.tabularFigures,
-                                  ),
+                                style: SaldovoTypography.rowDetail.copyWith(
+                                  fontSize: 11,
+                                  color: colors.muted,
+                                  fontFeatures:
+                                      SaldovoTypography.tabularFigures,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: SaldovoSpacing.xs),
                           Text(
                             actualText,
                             style: SaldovoTypography.amountSmall.copyWith(
@@ -1030,9 +1030,10 @@ class _CategoryRow extends StatelessWidget {
                       ),
                       if (row.hasBudget) ...<Widget>[
                         const SizedBox(height: SaldovoSpacing.xs),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
+                        Wrap(
+                          spacing: SaldovoSpacing.xxs,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: <Widget>[
                             Text(
                               l10n.budgetsBudgetLabel,
@@ -1040,7 +1041,6 @@ class _CategoryRow extends StatelessWidget {
                                 color: colors.muted,
                               ),
                             ),
-                            const SizedBox(width: SaldovoSpacing.xxs),
                             Text(
                               budgetText!,
                               key: ValueKey<String>(
@@ -1053,7 +1053,11 @@ class _CategoryRow extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Row(
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: SaldovoSpacing.xs,
+                          runSpacing: 2,
                           children: <Widget>[
                             Text(
                               percentText!,
@@ -1064,20 +1068,15 @@ class _CategoryRow extends StatelessWidget {
                                 color: budgetColor,
                               ),
                             ),
-                            const Expanded(child: SizedBox.shrink()),
-                            Flexible(
-                              child: Text(
-                                remainingText!,
-                                key: ValueKey<String>(
-                                  'start-budget-remaining-${category.id}',
-                                ),
-                                textAlign: TextAlign.end,
-                                overflow: TextOverflow.ellipsis,
-                                style: SaldovoTypography.rowDetail.copyWith(
-                                  color: budgetColor,
-                                  fontFeatures:
-                                      SaldovoTypography.tabularFigures,
-                                ),
+                            Text(
+                              remainingText!,
+                              key: ValueKey<String>(
+                                'start-budget-remaining-${category.id}',
+                              ),
+                              textAlign: TextAlign.end,
+                              style: SaldovoTypography.rowDetail.copyWith(
+                                color: budgetColor,
+                                fontFeatures: SaldovoTypography.tabularFigures,
                               ),
                             ),
                           ],
