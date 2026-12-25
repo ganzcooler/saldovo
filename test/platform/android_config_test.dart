@@ -36,6 +36,30 @@ void main() {
     expect(debug, contains('android.permission.INTERNET'));
   });
 
+  test('App Lock Android prerequisites are configured', () {
+    final String manifest = _read('android/app/src/main/AndroidManifest.xml');
+    expect(manifest, contains('android.permission.USE_BIOMETRIC'));
+
+    for (final String styles in <String>[
+      'android/app/src/main/res/values/styles.xml',
+      'android/app/src/main/res/values-night/styles.xml',
+    ]) {
+      final String content = _read(styles);
+      expect(
+        content,
+        contains('name="LaunchTheme" parent="Theme.AppCompat.'),
+        reason: styles,
+      );
+    }
+    expect(
+      _read('android/app/build.gradle.kts'),
+      contains('androidx.appcompat:appcompat'),
+    );
+    final String pubspec = _read('pubspec.yaml');
+    expect(pubspec, contains('local_auth: 3.0.2'));
+    expect(pubspec, contains('shared_preferences:'));
+  });
+
   test('FLAG_SECURE is applied app-wide', () {
     final String mainActivity = _read(
       'android/app/src/main/kotlin/de/saldovo/app/MainActivity.kt',

@@ -1816,6 +1816,101 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bootstrapDiagnosticsExported => 'Diagnose wurde exportiert.';
 
   @override
+  String get appLockNotEncryptionNote =>
+      'Die App-Sperre schützt den Zugriff auf die App, verschlüsselt aber nicht die gespeicherten Daten.';
+
+  @override
+  String get appLockEnableDetail =>
+      'Beim Öffnen der App und nach der gewählten Zeit im Hintergrund wird deine Gerätesperre abgefragt.';
+
+  @override
+  String get appLockCheckingAvailability => 'Gerätesperre wird geprüft…';
+
+  @override
+  String get appLockAuthenticating => 'Authentifizierung läuft…';
+
+  @override
+  String get appLockSaving => 'Wird gespeichert…';
+
+  @override
+  String get appLockAvailabilityError =>
+      'Gerätesperre konnte nicht geprüft werden.';
+
+  @override
+  String get appLockNoDeviceLockTitle => 'Keine Gerätesperre eingerichtet';
+
+  @override
+  String get appLockNoDeviceLockDescription =>
+      'Richte in den Android-Sicherheitseinstellungen (Einstellungen → Sicherheit → Bildschirmsperre) eine PIN, ein Muster, ein Passwort oder Biometrie ein. Danach kannst du die App-Sperre aktivieren.';
+
+  @override
+  String get appLockTimeoutTitle => 'Sperren nach';
+
+  @override
+  String get appLockTimeoutDetail =>
+      'Nach dieser Zeit im Hintergrund wird die App beim Zurückkehren gesperrt.';
+
+  @override
+  String get appLockTimeoutImmediate => 'Sofort';
+
+  @override
+  String get appLockTimeout30Seconds => '30 s';
+
+  @override
+  String get appLockTimeout1Minute => '1 min';
+
+  @override
+  String get appLockTimeout5Minutes => '5 min';
+
+  @override
+  String get appLockAuthReasonUnlock => 'Saldovo entsperren';
+
+  @override
+  String get appLockAuthReasonEnable => 'App-Sperre aktivieren';
+
+  @override
+  String get appLockAuthReasonDisable => 'App-Sperre deaktivieren';
+
+  @override
+  String get appLockLockedTitle => 'App gesperrt';
+
+  @override
+  String get appLockLockedDescription =>
+      'Die App ist gesperrt. Entsperre sie mit Biometrie oder deiner Gerätesperre.';
+
+  @override
+  String get appLockUnlock => 'Entsperren';
+
+  @override
+  String get appLockUnlockDeviceCredential => 'Mit Geräte-PIN entsperren';
+
+  @override
+  String get appLockRetryDeviceCredential => 'Mit Geräte-PIN versuchen';
+
+  @override
+  String get appLockUnlocking => 'Wird entsperrt…';
+
+  @override
+  String get appLockLockoutMessage =>
+      'Zu viele Fehlversuche. Nutze deine Geräte-PIN, dein Muster oder dein Passwort.';
+
+  @override
+  String get appLockNoBiometricHardwareMessage =>
+      'Biometrie ist auf diesem Gerät nicht verfügbar. Nutze deine Geräte-PIN, dein Muster oder dein Passwort.';
+
+  @override
+  String get appLockNoDeviceCredentialMessage =>
+      'Auf diesem Gerät ist keine Bildschirmsperre eingerichtet. Richte sie in den Android-Sicherheitseinstellungen ein und versuche es erneut.';
+
+  @override
+  String get appLockAuthFailedMessage =>
+      'Entsperren war nicht möglich. Bitte versuche es erneut.';
+
+  @override
+  String get appLockSettingsAuthFailedMessage =>
+      'Authentifizierung war nicht möglich. Bitte versuche es erneut.';
+
+  @override
   String get diagnosticsExportTitle => 'Saldovo Diagnose';
 
   @override

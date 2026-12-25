@@ -5,6 +5,7 @@ import '../../features/accounts/presentation/account_create_screen.dart';
 import '../../features/accounts/presentation/account_detail_screen.dart';
 import '../../features/accounts/presentation/account_edit_screen.dart';
 import '../../features/accounts/presentation/accounts_screen.dart';
+import '../../features/app_lock/presentation/app_lock_settings_screen.dart';
 import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/categories/presentation/categories_screen.dart';
 import '../../features/categories/presentation/category_create_screen.dart';
@@ -305,6 +306,9 @@ class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
     }
     if (entry == MoreEntry.appearance) {
       return const AppearanceScreen();
+    }
+    if (entry == MoreEntry.appLock) {
+      return const AppLockSettingsScreen();
     }
     return MorePlaceholderScreen(entry: entry);
   }

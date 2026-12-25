@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../database/app_database.dart';
 import '../errors/app_failure.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../lifecycle/system_surface_guard.dart';
 
 part 'diagnostics_exporter.g.dart';
 
@@ -19,6 +20,11 @@ abstract interface class DiagnosticsExporter {
 }
 
 class FileDiagnosticsExporter implements DiagnosticsExporter {
+  FileDiagnosticsExporter({SystemSurfaceGuard? surfaceGuard})
+    : _surfaceGuard = surfaceGuard ?? SystemSurfaceGuard();
+
+  final SystemSurfaceGuard _surfaceGuard;
+
   @override
   Future<String> export({Object? lastError}) async {
     try {
@@ -73,10 +79,12 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
         p.join(temp.path, 'saldovo-diagnostics-$stamp.txt'),
       );
       await exportFile.writeAsString(contents.toString(), flush: true);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: <XFile>[XFile(exportFile.path, mimeType: 'text/plain')],
-          title: l10n.diagnosticsExportTitle,
+      await _surfaceGuard.run(
+        () => SharePlus.instance.share(
+          ShareParams(
+            files: <XFile>[XFile(exportFile.path, mimeType: 'text/plain')],
+            title: l10n.diagnosticsExportTitle,
+          ),
         ),
       );
       return exportFile.path;
@@ -88,5 +96,7 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
 
 @Riverpod(keepAlive: true)
 DiagnosticsExporter diagnosticsExporter(Ref ref) {
-  return FileDiagnosticsExporter();
+  return FileDiagnosticsExporter(
+    surfaceGuard: ref.watch(systemSurfaceGuardProvider),
+  );
 }

@@ -11,6 +11,7 @@ import '../core/l10n/l10n.dart';
 import '../core/router/router.dart';
 import '../core/theme/app_text_scaler.dart';
 import '../core/theme/app_theme.dart';
+import '../features/app_lock/presentation/app_lock_controller.dart';
 import '../features/onboarding/presentation/onboarding_welcome_screen.dart';
 import '../features/recurring/presentation/recurring_catchup_controller.dart';
 import '../features/settings/domain/user_preferences.dart';
@@ -52,7 +53,21 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed || !mounted) {
+    if (!mounted) {
+      return;
+    }
+    final AppLockController appLock = ref.read(
+      appLockControllerProvider.notifier,
+    );
+    if (state == AppLifecycleState.paused) {
+      appLock.onPaused();
+      return;
+    }
+    if (state != AppLifecycleState.resumed) {
+      return;
+    }
+    final bool lockedNow = appLock.onResumed();
+    if (lockedNow) {
       return;
     }
     final BootstrapState bootstrap = ref.read(bootstrapControllerProvider);

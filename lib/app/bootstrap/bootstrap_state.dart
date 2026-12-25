@@ -8,20 +8,23 @@ class BootstrapState {
   const BootstrapState.starting()
     : stage = BootstrapStage.starting,
       error = null,
-      onboardingCompleted = false;
+      onboardingCompleted = false,
+      awaitingUnlock = false;
 
-  const BootstrapState.locked()
+  const BootstrapState.locked({this.awaitingUnlock = false})
     : stage = BootstrapStage.locked,
       error = null,
       onboardingCompleted = false;
 
   const BootstrapState.ready({this.onboardingCompleted = false})
     : stage = BootstrapStage.ready,
-      error = null;
+      error = null,
+      awaitingUnlock = false;
 
   const BootstrapState.failure(this.error)
     : stage = BootstrapStage.failure,
-      onboardingCompleted = false;
+      onboardingCompleted = false,
+      awaitingUnlock = false;
 
   final BootstrapStage stage;
 
@@ -31,6 +34,10 @@ class BootstrapState {
   /// Persisted preference read when bootstrap reaches [BootstrapStage.ready].
   final bool onboardingCompleted;
 
+  /// Whether [BootstrapStage.locked] is waiting for the App Lock gate rather
+  /// than preparing data during startup.
+  final bool awaitingUnlock;
+
   bool get isReady => stage == BootstrapStage.ready;
 
   @override
@@ -38,9 +45,11 @@ class BootstrapState {
     return other is BootstrapState &&
         other.stage == stage &&
         other.error == error &&
-        other.onboardingCompleted == onboardingCompleted;
+        other.onboardingCompleted == onboardingCompleted &&
+        other.awaitingUnlock == awaitingUnlock;
   }
 
   @override
-  int get hashCode => Object.hash(stage, error, onboardingCompleted);
+  int get hashCode =>
+      Object.hash(stage, error, onboardingCompleted, awaitingUnlock);
 }

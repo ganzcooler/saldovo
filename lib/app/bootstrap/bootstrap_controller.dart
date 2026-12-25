@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../core/database/database_providers.dart';
 import '../../core/logging/app_logger.dart';
+import '../../features/app_lock/presentation/app_lock_controller.dart';
 import '../../features/recurring/presentation/recurring_catchup_controller.dart';
 import '../../features/settings/data/user_preferences_repository_provider.dart';
 import '../../features/settings/presentation/appearance_controller.dart';
@@ -17,9 +18,11 @@ part 'bootstrap_controller.g.dart';
 @Riverpod(keepAlive: true)
 class BootstrapController extends _$BootstrapController {
   final AppLogger _logger = AppLogger('bootstrap');
+  bool _onboardingCompleted = false;
 
   @override
   BootstrapState build() {
+    ref.listen<AppLockState>(appLockControllerProvider, _handleAppLockChanged);
     Future<void>.microtask(_start);
     return const BootstrapState.starting();
   }
@@ -29,6 +32,7 @@ class BootstrapController extends _$BootstrapController {
   /// Switches the ready app from onboarding to the shell after completion.
   void markOnboardingCompleted() {
     if (state.isReady && !state.onboardingCompleted) {
+      _onboardingCompleted = true;
       state = const BootstrapState.ready(onboardingCompleted: true);
     }
   }
@@ -38,6 +42,24 @@ class BootstrapController extends _$BootstrapController {
       return;
     }
     await ref.read(recurringCatchUpControllerProvider.notifier).catchUp();
+  }
+
+  void _handleAppLockChanged(AppLockState? previous, AppLockState next) {
+    final bool wasLocked = previous?.locked ?? false;
+    if (!wasLocked && next.locked) {
+      if (state.stage == BootstrapStage.ready) {
+        state = const BootstrapState.locked(awaitingUnlock: true);
+      }
+      return;
+    }
+    if (wasLocked && !next.locked) {
+      if (state.stage == BootstrapStage.locked && state.awaitingUnlock) {
+        state = BootstrapState.ready(onboardingCompleted: _onboardingCompleted);
+        unawaited(_catchUpRecurring());
+      } else if (state.stage == BootstrapStage.ready) {
+        unawaited(_catchUpRecurring());
+      }
+    }
   }
 
   Future<void> _start() async {
@@ -59,6 +81,17 @@ class BootstrapController extends _$BootstrapController {
         return;
       }
       ref.read(appearanceControllerProvider.notifier).hydrateFrom(preferences);
+      final bool locked = await ref
+          .read(appLockControllerProvider.notifier)
+          .initializeForColdStart();
+      if (!ref.mounted) {
+        return;
+      }
+      _onboardingCompleted = preferences.onboardingCompleted;
+      if (locked) {
+        state = const BootstrapState.locked(awaitingUnlock: true);
+        return;
+      }
       state = BootstrapState.ready(
         onboardingCompleted: preferences.onboardingCompleted,
       );

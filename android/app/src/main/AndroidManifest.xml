@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Release builds declare no INTERNET permission. Only debug/profile manifests
          add it for Flutter tooling (hot reload, debugger). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"

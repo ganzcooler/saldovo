@@ -3272,6 +3272,174 @@ abstract class AppLocalizations {
   /// **'Diagnose wurde exportiert.'**
   String get bootstrapDiagnosticsExported;
 
+  /// No description provided for @appLockNotEncryptionNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Die App-Sperre schützt den Zugriff auf die App, verschlüsselt aber nicht die gespeicherten Daten.'**
+  String get appLockNotEncryptionNote;
+
+  /// No description provided for @appLockEnableDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'Beim Öffnen der App und nach der gewählten Zeit im Hintergrund wird deine Gerätesperre abgefragt.'**
+  String get appLockEnableDetail;
+
+  /// No description provided for @appLockCheckingAvailability.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerätesperre wird geprüft…'**
+  String get appLockCheckingAvailability;
+
+  /// No description provided for @appLockAuthenticating.
+  ///
+  /// In de, this message translates to:
+  /// **'Authentifizierung läuft…'**
+  String get appLockAuthenticating;
+
+  /// No description provided for @appLockSaving.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird gespeichert…'**
+  String get appLockSaving;
+
+  /// No description provided for @appLockAvailabilityError.
+  ///
+  /// In de, this message translates to:
+  /// **'Gerätesperre konnte nicht geprüft werden.'**
+  String get appLockAvailabilityError;
+
+  /// No description provided for @appLockNoDeviceLockTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Gerätesperre eingerichtet'**
+  String get appLockNoDeviceLockTitle;
+
+  /// No description provided for @appLockNoDeviceLockDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Richte in den Android-Sicherheitseinstellungen (Einstellungen → Sicherheit → Bildschirmsperre) eine PIN, ein Muster, ein Passwort oder Biometrie ein. Danach kannst du die App-Sperre aktivieren.'**
+  String get appLockNoDeviceLockDescription;
+
+  /// No description provided for @appLockTimeoutTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Sperren nach'**
+  String get appLockTimeoutTitle;
+
+  /// No description provided for @appLockTimeoutDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach dieser Zeit im Hintergrund wird die App beim Zurückkehren gesperrt.'**
+  String get appLockTimeoutDetail;
+
+  /// No description provided for @appLockTimeoutImmediate.
+  ///
+  /// In de, this message translates to:
+  /// **'Sofort'**
+  String get appLockTimeoutImmediate;
+
+  /// No description provided for @appLockTimeout30Seconds.
+  ///
+  /// In de, this message translates to:
+  /// **'30 s'**
+  String get appLockTimeout30Seconds;
+
+  /// No description provided for @appLockTimeout1Minute.
+  ///
+  /// In de, this message translates to:
+  /// **'1 min'**
+  String get appLockTimeout1Minute;
+
+  /// No description provided for @appLockTimeout5Minutes.
+  ///
+  /// In de, this message translates to:
+  /// **'5 min'**
+  String get appLockTimeout5Minutes;
+
+  /// No description provided for @appLockAuthReasonUnlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldovo entsperren'**
+  String get appLockAuthReasonUnlock;
+
+  /// No description provided for @appLockAuthReasonEnable.
+  ///
+  /// In de, this message translates to:
+  /// **'App-Sperre aktivieren'**
+  String get appLockAuthReasonEnable;
+
+  /// No description provided for @appLockAuthReasonDisable.
+  ///
+  /// In de, this message translates to:
+  /// **'App-Sperre deaktivieren'**
+  String get appLockAuthReasonDisable;
+
+  /// No description provided for @appLockLockedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'App gesperrt'**
+  String get appLockLockedTitle;
+
+  /// No description provided for @appLockLockedDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Die App ist gesperrt. Entsperre sie mit Biometrie oder deiner Gerätesperre.'**
+  String get appLockLockedDescription;
+
+  /// No description provided for @appLockUnlock.
+  ///
+  /// In de, this message translates to:
+  /// **'Entsperren'**
+  String get appLockUnlock;
+
+  /// No description provided for @appLockUnlockDeviceCredential.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Geräte-PIN entsperren'**
+  String get appLockUnlockDeviceCredential;
+
+  /// No description provided for @appLockRetryDeviceCredential.
+  ///
+  /// In de, this message translates to:
+  /// **'Mit Geräte-PIN versuchen'**
+  String get appLockRetryDeviceCredential;
+
+  /// No description provided for @appLockUnlocking.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird entsperrt…'**
+  String get appLockUnlocking;
+
+  /// No description provided for @appLockLockoutMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu viele Fehlversuche. Nutze deine Geräte-PIN, dein Muster oder dein Passwort.'**
+  String get appLockLockoutMessage;
+
+  /// No description provided for @appLockNoBiometricHardwareMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Biometrie ist auf diesem Gerät nicht verfügbar. Nutze deine Geräte-PIN, dein Muster oder dein Passwort.'**
+  String get appLockNoBiometricHardwareMessage;
+
+  /// No description provided for @appLockNoDeviceCredentialMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Auf diesem Gerät ist keine Bildschirmsperre eingerichtet. Richte sie in den Android-Sicherheitseinstellungen ein und versuche es erneut.'**
+  String get appLockNoDeviceCredentialMessage;
+
+  /// No description provided for @appLockAuthFailedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Entsperren war nicht möglich. Bitte versuche es erneut.'**
+  String get appLockAuthFailedMessage;
+
+  /// No description provided for @appLockSettingsAuthFailedMessage.
+  ///
+  /// In de, this message translates to:
+  /// **'Authentifizierung war nicht möglich. Bitte versuche es erneut.'**
+  String get appLockSettingsAuthFailedMessage;
+
   /// No description provided for @diagnosticsExportTitle.
   ///
   /// In de, this message translates to:

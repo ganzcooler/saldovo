@@ -10,6 +10,7 @@ import 'package:saldovo/core/router/router.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_text_scaler.dart';
 import 'package:saldovo/features/accounts/presentation/accounts_screen.dart';
+import 'package:saldovo/features/app_lock/presentation/app_lock_settings_screen.dart';
 import 'package:saldovo/features/budgets/presentation/budgets_screen.dart';
 import 'package:saldovo/features/categories/presentation/categories_screen.dart';
 import 'package:saldovo/features/import/presentation/import_history_screen.dart';
@@ -221,6 +222,9 @@ void main() {
       } else if (entry == MoreEntry.appearance) {
         expect(find.byType(AppearanceScreen), findsOneWidget);
         expect(find.text(l10n.appearanceTitle), findsOneWidget);
+      } else if (entry == MoreEntry.appLock) {
+        expect(find.byType(AppLockSettingsScreen), findsOneWidget);
+        expect(find.text(l10n.moreAppLock), findsWidgets);
       } else {
         expect(find.text(l10n.placeholderTitle), findsOneWidget);
       }
