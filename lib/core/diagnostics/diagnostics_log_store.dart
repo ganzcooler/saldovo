@@ -1,13 +1,12 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../errors/app_failure.dart';
 import '../errors/storage_guard.dart';
 import '../storage/app_storage_paths.dart';
+import '../storage/device_directories.dart';
 
 part 'diagnostics_log_store.g.dart';
 
@@ -33,6 +32,7 @@ class DiagnosticsLogSummary {
   /// Technical error type parsed from the newest log entry with an error.
   final String? lastErrorType;
 
+  /// True when no log entries remain; whitespace-only files are empty.
   bool get isEmpty => entryCount == 0;
 }
 
@@ -70,18 +70,10 @@ class DeviceDiagnosticsLogStore implements DiagnosticsLogStore {
   }
 
   static Future<Directory> _defaultSupportDirectory() async {
-    if (Platform.environment['FLUTTER_TEST'] == 'true') {
-      return Directory.systemTemp.createTempSync(
-        'saldovo-diagnostics-support-',
-      );
-    }
-    try {
-      return await getApplicationSupportDirectory();
-    } on MissingPluginException {
-      return Directory.systemTemp.createTempSync(
-        'saldovo-diagnostics-support-',
-      );
-    }
+    return resolveDeviceDirectory(
+      kind: DeviceDirectoryKind.applicationSupport,
+      fallbackPrefix: 'saldovo-diagnostics-support-',
+    );
   }
 
   Future<Directory> _support() async {
@@ -126,6 +118,9 @@ class DeviceDiagnosticsLogStore implements DiagnosticsLogStore {
       String? lastErrorType;
       for (final File file in logFiles) {
         final String content = file.readAsStringSync();
+        if (content.trim().isEmpty) {
+          continue;
+        }
         files.add(
           DiagnosticsLogFile(name: p.basename(file.path), content: content),
         );
@@ -159,27 +154,68 @@ class DeviceDiagnosticsLogStore implements DiagnosticsLogStore {
       if (!logsDirectory.existsSync()) {
         return;
       }
-      final Directory trash = Directory(
-        '${logsDirectory.path}.delete-'
+      final Directory backup = Directory(
+        '${logsDirectory.path}.rollback-'
         '${DateTime.now().microsecondsSinceEpoch}',
       );
-      logsDirectory.renameSync(trash.path);
+      // Keep a full copy staged before touching the live logs. The 20 MiB
+      // log budget keeps this copy feasible and lets a mid-delete failure
+      // restore every original file and its content.
       try {
-        if (trash.existsSync()) {
-          await _deleteDirectory(trash);
-        }
+        _copyDirectory(logsDirectory, backup);
       } on Object {
-        // Put the logs back so a failed delete leaves every entry untouched.
+        _deleteDirectoryQuietly(backup);
+        throw const StorageFailure();
+      }
+      try {
+        await _deleteDirectory(logsDirectory);
+      } on Object {
+        bool restored = false;
         try {
-          if (!logsDirectory.existsSync() && trash.existsSync()) {
-            trash.renameSync(logsDirectory.path);
-          }
+          _copyDirectory(backup, logsDirectory, overwrite: true);
+          restored = true;
         } on Object {
-          // Keep the original storage failure.
+          // Keep the original storage failure; keep the staged copy for
+          // recovery when restoration itself fails.
+        }
+        if (restored) {
+          _deleteDirectoryQuietly(backup);
         }
         throw const StorageFailure();
       }
+      _deleteDirectoryQuietly(backup);
     });
+  }
+
+  static void _copyDirectory(
+    Directory source,
+    Directory target, {
+    bool overwrite = false,
+  }) {
+    target.createSync(recursive: true);
+    for (final FileSystemEntity entity in source.listSync(followLinks: false)) {
+      final String name = p.basename(entity.path);
+      final String targetPath = p.join(target.path, name);
+      if (entity is Directory) {
+        _copyDirectory(entity, Directory(targetPath), overwrite: overwrite);
+      } else if (entity is File) {
+        final File destination = File(targetPath);
+        if (overwrite && destination.existsSync()) {
+          destination.deleteSync();
+        }
+        entity.copySync(targetPath);
+      }
+    }
+  }
+
+  static void _deleteDirectoryQuietly(Directory directory) {
+    try {
+      if (directory.existsSync()) {
+        directory.deleteSync(recursive: true);
+      }
+    } on Object {
+      // Cleanup is best-effort; the live logs were already deleted/restored.
+    }
   }
 }
 

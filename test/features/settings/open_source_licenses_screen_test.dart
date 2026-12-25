@@ -3,6 +3,8 @@ import 'dart:ui' show Locale, Size;
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saldovo/core/errors/app_failure.dart';
+import 'package:saldovo/core/errors/error_messages.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/widgets/delayed_skeleton.dart';
 import 'package:saldovo/features/settings/data/license_providers.dart';
@@ -40,9 +42,7 @@ AppLicenseEntry _license(
 }) {
   return AppLicenseEntry(
     packages: packages ?? <String>[package],
-    paragraphs: <AppLicenseParagraph>[
-      AppLicenseParagraph(text: text, indent: 0),
-    ],
+    paragraphs: <AppLicenseParagraph>[AppLicenseParagraph(text: text)],
   );
 }
 
@@ -114,12 +114,11 @@ void main() {
     expect(find.text('Keine Lizenzeinträge'), findsOneWidget);
   });
 
-  testWidgets('load error shows retry that reloads licenses', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('load error shows retry that reloads licenses without auto '
+      'retry', (WidgetTester tester) async {
     final _FakeLicenseRepository repo = _FakeLicenseRepository(
       entries: <AppLicenseEntry>[_license('alpha_pkg', 'Alpha license')],
-    )..error = StateError('broken');
+    )..error = const StorageFailure(kind: StorageFailureKind.read);
     await pumpTestApp(
       tester,
       const OpenSourceLicensesScreen(),
@@ -130,6 +129,18 @@ void main() {
     await tester.pumpAndSettle();
     final AppLocalizations l10n = await _l10n();
     expect(find.text(l10n.openSourceLoadError), findsOneWidget);
+    expect(
+      find.text(
+        appErrorMessage(
+          const StorageFailure(kind: StorageFailureKind.read),
+          l10n,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(repo.calls, 1);
+
+    await tester.pump(const Duration(seconds: 1));
     expect(repo.calls, 1);
 
     repo.error = null;

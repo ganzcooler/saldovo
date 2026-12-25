@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/app/app.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/database/database_providers.dart';
+import 'package:saldovo/core/logging/app_logger.dart';
 import 'package:saldovo/core/router/router.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/theme/app_text_scaler.dart';
@@ -261,6 +262,47 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Zurück'));
     await tester.pumpAndSettle();
     expect(find.byType(StartScreen), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('last error logged before opening Diagnostics is shown there', (
+    WidgetTester tester,
+  ) async {
+    AppLogging.configureConsole(writer: (String line) {});
+    addTearDown(AppLogging.resetForTesting);
+    final AppDatabase db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await DriftUserPreferencesRepository(db).setOnboardingCompleted(true);
+    final GoRouter router = createAppRouter(initialLocation: '/start');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseOpenerProvider.overrideWithValue(() async => db),
+        ],
+        child: SaldovoApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    AppLogger('test').error(
+      'event.before.diagnostics',
+      error: Exception('Konto Geheim 123,45 €'),
+    );
+    await tester.pump();
+    router.go('/more/entry/diagnostics');
+    await tester.pumpAndSettle();
+
+    final AppLocalizations l10n = await AppLocalizations.delegate.load(
+      const Locale('de'),
+    );
+    final SemanticsHandle handle = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel('${l10n.diagnosticsLastErrorLabel}, _Exception'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Geheim'), findsNothing);
+    expect(find.textContaining('123,45'), findsNothing);
     handle.dispose();
   });
 

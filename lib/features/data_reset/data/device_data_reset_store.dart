@@ -1,13 +1,12 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/storage/app_storage_paths.dart';
+import '../../../core/storage/device_directories.dart';
 import '../domain/data_reset_store.dart';
 
 /// Local device implementation of [DataResetStore].
@@ -25,25 +24,17 @@ class DeviceDataResetStore implements DataResetStore {
   Directory? _fallbackTemp;
 
   static Future<Directory> _defaultSupportDirectory() async {
-    if (Platform.environment['FLUTTER_TEST'] == 'true') {
-      return Directory.systemTemp.createTempSync('saldovo-reset-support-');
-    }
-    try {
-      return await getApplicationSupportDirectory();
-    } on MissingPluginException {
-      return Directory.systemTemp.createTempSync('saldovo-reset-support-');
-    }
+    return resolveDeviceDirectory(
+      kind: DeviceDirectoryKind.applicationSupport,
+      fallbackPrefix: 'saldovo-reset-support-',
+    );
   }
 
   static Future<Directory> _defaultTemporaryDirectory() async {
-    if (Platform.environment['FLUTTER_TEST'] == 'true') {
-      return Directory.systemTemp.createTempSync('saldovo-reset-temp-');
-    }
-    try {
-      return await getTemporaryDirectory();
-    } on MissingPluginException {
-      return Directory.systemTemp.createTempSync('saldovo-reset-temp-');
-    }
+    return resolveDeviceDirectory(
+      kind: DeviceDirectoryKind.temporary,
+      fallbackPrefix: 'saldovo-reset-temp-',
+    );
   }
 
   Future<Directory> _support() async {

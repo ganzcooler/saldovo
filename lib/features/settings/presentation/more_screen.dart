@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_info/app_info.dart';
 import '../../../core/l10n/app_formats.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/router.dart';
@@ -10,9 +11,9 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/app_tappable.dart';
-import '../../backup/data/backup_providers.dart';
-import '../../backup/domain/backup_app_info.dart';
-import 'app_info_provider.dart';
+import '../data/app_info_provider.dart';
+import '../data/more_status_providers.dart';
+import 'app_info_labels.dart';
 import 'more_entry.dart';
 
 /// Settings hub reached from the Mehr slot.
@@ -36,14 +37,9 @@ class MoreScreen extends ConsumerWidget {
     );
   }
 
-  String _versionValue(
-    AppLocalizations l10n,
-    AsyncValue<BackupAppInfo?> appInfo,
-  ) {
+  String _versionValue(AppLocalizations l10n, AsyncValue<AppInfo?> appInfo) {
     return appInfo.when(
-      data: (BackupAppInfo? info) => info == null || info.version.trim().isEmpty
-          ? l10n.moreVersionValue
-          : l10n.moreVersionBuildValue(info.version, info.buildNumber),
+      data: (AppInfo? info) => appVersionBuildText(l10n, info),
       loading: () => l10n.moreVersionValue,
       error: (Object error, StackTrace stackTrace) => l10n.moreVersionValue,
     );
@@ -52,8 +48,10 @@ class MoreScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
-    final AsyncValue<DateTime?> lastBackup = ref.watch(lastBackupAtProvider);
-    final AsyncValue<BackupAppInfo?> appInfo = ref.watch(appInfoProvider);
+    final AsyncValue<DateTime?> lastBackup = ref.watch(
+      moreLastBackupAtProvider,
+    );
+    final AsyncValue<AppInfo?> appInfo = ref.watch(appInfoProvider);
     return AppScreenScaffold(
       title: l10n.moreTitle,
       showBackButton: true,

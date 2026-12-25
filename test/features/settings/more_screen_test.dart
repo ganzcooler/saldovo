@@ -1,16 +1,18 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saldovo/core/app_info/app_info.dart';
+import 'package:saldovo/core/app_info/app_info_providers.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/core/widgets/app_tappable.dart';
 import 'package:saldovo/core/widgets/error_banner.dart';
 import 'package:saldovo/features/accounts/presentation/accounts_screen.dart';
 import 'package:saldovo/features/backup/data/backup_providers.dart';
-import 'package:saldovo/features/backup/domain/backup_app_info.dart';
 import 'package:saldovo/features/settings/presentation/more_entry.dart';
 
 import '../../helpers/backup_fakes.dart';
@@ -19,13 +21,13 @@ import '../../helpers/router_app.dart';
 Future<AppLocalizations> _l10n() =>
     AppLocalizations.delegate.load(const Locale('de'));
 
-class _PendingAppInfoReader implements BackupAppInfoReader {
+class _PendingAppInfoReader implements AppInfoReader {
   _PendingAppInfoReader(this.completer);
 
-  final Completer<BackupAppInfo> completer;
+  final Completer<AppInfo> completer;
 
   @override
-  Future<BackupAppInfo> read() => completer.future;
+  Future<AppInfo> read() => completer.future;
 }
 
 void main() {
@@ -37,8 +39,8 @@ void main() {
     final AppDatabase db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final FakeBackupStatusRepository status = FakeBackupStatusRepository();
-    final FakeBackupAppInfoReader appInfo = FakeBackupAppInfoReader(
-      info: const BackupAppInfo(version: '2.4.1', buildNumber: 77),
+    final FakeAppInfoReader appInfo = FakeAppInfoReader(
+      info: const AppInfo(version: '2.4.1', buildNumber: 77),
     );
     await pumpRouterApp(
       tester,
@@ -46,7 +48,7 @@ void main() {
       initialLocation: '/more',
       overrides: <Override>[
         backupStatusRepositoryProvider.overrideWithValue(status),
-        backupAppInfoReaderProvider.overrideWithValue(appInfo),
+        appInfoReaderProvider.overrideWithValue(appInfo),
       ],
     );
     final AppLocalizations l10n = await _l10n();
@@ -61,6 +63,8 @@ void main() {
       expect(find.text(group), findsOneWidget);
     }
     expect(find.text('Saldovo'), findsOneWidget);
+    expect(l10n.moreOpenSource, 'Open Source');
+    expect(find.text('Open Source'), findsOneWidget);
     expect(find.text(l10n.moreVersionBuildValue('2.4.1', 77)), findsOneWidget);
     expect(find.text(l10n.moreLicenseValue), findsOneWidget);
     expect(find.text(l10n.moreLastBackupNone), findsOneWidget);
@@ -128,16 +132,14 @@ void main() {
     final AppDatabase db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final FakeBackupStatusRepository status = FakeBackupStatusRepository();
-    final Completer<BackupAppInfo> pending = Completer<BackupAppInfo>();
+    final Completer<AppInfo> pending = Completer<AppInfo>();
     await pumpRouterApp(
       tester,
       db,
       initialLocation: '/more',
       overrides: <Override>[
         backupStatusRepositoryProvider.overrideWithValue(status),
-        backupAppInfoReaderProvider.overrideWithValue(
-          _PendingAppInfoReader(pending),
-        ),
+        appInfoReaderProvider.overrideWithValue(_PendingAppInfoReader(pending)),
       ],
     );
     final AppLocalizations l10n = await _l10n();
@@ -146,7 +148,7 @@ void main() {
     await tester.tap(find.text(l10n.moreAccounts));
     await tester.pumpAndSettle();
     expect(find.byType(AccountsScreen), findsOneWidget);
-    pending.complete(const BackupAppInfo(version: '1.0.0', buildNumber: 1));
+    pending.complete(const AppInfo(version: '1.0.0', buildNumber: 1));
     semantics.dispose();
   });
 
@@ -157,15 +159,15 @@ void main() {
     final AppDatabase db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final FakeBackupStatusRepository status = FakeBackupStatusRepository();
-    final FakeBackupAppInfoReader appInfo = FakeBackupAppInfoReader()
-      ..error = Exception('package info unavailable');
+    final FakeAppInfoReader appInfo = FakeAppInfoReader()
+      ..error = MissingPluginException('package info unavailable');
     await pumpRouterApp(
       tester,
       db,
       initialLocation: '/more',
       overrides: <Override>[
         backupStatusRepositoryProvider.overrideWithValue(status),
-        backupAppInfoReaderProvider.overrideWithValue(appInfo),
+        appInfoReaderProvider.overrideWithValue(appInfo),
       ],
     );
     final AppLocalizations l10n = await _l10n();

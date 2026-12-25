@@ -1,15 +1,21 @@
-class AppLicenseParagraph {
-  const AppLicenseParagraph({required this.text, required this.indent});
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  final String text;
-  final int indent;
+part 'app_license.freezed.dart';
+
+@freezed
+abstract class AppLicenseParagraph with _$AppLicenseParagraph {
+  const factory AppLicenseParagraph({required String text}) =
+      _AppLicenseParagraph;
 }
 
-class AppLicenseEntry {
-  const AppLicenseEntry({required this.packages, required this.paragraphs});
+@freezed
+abstract class AppLicenseEntry with _$AppLicenseEntry {
+  const factory AppLicenseEntry({
+    required List<String> packages,
+    required List<AppLicenseParagraph> paragraphs,
+  }) = _AppLicenseEntry;
 
-  final List<String> packages;
-  final List<AppLicenseParagraph> paragraphs;
+  const AppLicenseEntry._();
 
   String get packageLabel {
     if (packages.isEmpty) {

@@ -180,7 +180,7 @@ void main() {
         fileActions: actions,
         statusRepository: FakeBackupStatusRepository(),
         storagePreflight: FakeBackupStoragePreflight(),
-        appInfoReader: FakeBackupAppInfoReader(),
+        appInfoReader: FakeAppInfoReader(),
         clock: () => DateTime.utc(2026, 12, 25, 10, 15),
       );
       await expectLater(

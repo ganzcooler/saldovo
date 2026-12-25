@@ -18,7 +18,7 @@ String formatLogRecord(LogRecord record) {
   if (record.error != null) {
     buffer
       ..write(' error=')
-      ..write(record.error.runtimeType);
+      ..write(technicalErrorType(record.error));
   }
   if (record.stackTrace != null) {
     buffer
@@ -26,4 +26,12 @@ String formatLogRecord(LogRecord record) {
       ..write(record.stackTrace);
   }
   return buffer.toString();
+}
+
+/// Technical type name of [error] without calling `toString()` on it.
+///
+/// Used for diagnostics and exports so exception messages (which could carry
+/// financial data) are never retained or written.
+String? technicalErrorType(Object? error) {
+  return error?.runtimeType.toString();
 }

@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:saldovo/core/app_info/app_info.dart';
 import 'package:saldovo/features/backup/data/backup_export_service.dart';
-import 'package:saldovo/features/backup/domain/backup_app_info.dart';
 import 'package:saldovo/features/backup/domain/backup_crypto_engine.dart';
 import 'package:saldovo/features/backup/domain/backup_export_models.dart';
 import 'package:saldovo/features/backup/domain/backup_file_actions.dart';
@@ -286,16 +286,16 @@ class FakeBackupStoragePreflight implements BackupStoragePreflight {
   }
 }
 
-class FakeBackupAppInfoReader implements BackupAppInfoReader {
-  FakeBackupAppInfoReader({
-    this.info = const BackupAppInfo(version: '1.0.0', buildNumber: 1),
+class FakeAppInfoReader implements AppInfoReader {
+  FakeAppInfoReader({
+    this.info = const AppInfo(version: '1.0.0', buildNumber: 1),
   });
 
-  BackupAppInfo info;
+  AppInfo info;
   Object? error;
 
   @override
-  Future<BackupAppInfo> read() async {
+  Future<AppInfo> read() async {
     if (error != null) {
       throw error!;
     }
@@ -338,7 +338,7 @@ class BackupServiceHarness {
   final FakeBackupFileActions actions = FakeBackupFileActions();
   final FakeBackupStatusRepository status = FakeBackupStatusRepository();
   final FakeBackupStoragePreflight preflight = FakeBackupStoragePreflight();
-  final FakeBackupAppInfoReader appInfo = FakeBackupAppInfoReader();
+  final FakeAppInfoReader appInfo = FakeAppInfoReader();
   DateTime now;
   late final BackupExportService service;
 }

@@ -25,6 +25,7 @@ String appErrorMessage(Object error, AppLocalizations l10n) {
     StorageFailure(kind: StorageFailureKind.full) => l10n.errorStorageFull,
     StorageFailure(kind: StorageFailureKind.corrupt) =>
       l10n.errorStorageCorrupt,
+    StorageFailure(kind: StorageFailureKind.read) => l10n.errorStorageRead,
     StorageFailure() => l10n.errorStorage,
     _ => l10n.errorUnexpected,
   };

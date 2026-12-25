@@ -2,10 +2,11 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
-import 'package:saldovo/core/diagnostics/last_error_tracker.dart';
+import 'package:saldovo/core/diagnostics/diagnostics_last_error.dart';
 import 'package:saldovo/core/errors/global_error_handlers.dart';
 import 'package:saldovo/core/logging/app_logger.dart';
 import 'package:saldovo/core/logging/log_formatter.dart';
@@ -22,20 +23,26 @@ class _CapturingSink implements LogSink {
 void main() {
   tearDown(() {
     AppLogging.resetForTesting();
-    LastErrorTracker.reset();
   });
 
   test(
     'error logging records only the technical error type for diagnostics',
-    () {
+    () async {
       AppLogging.configureForTesting(sinks: <LogSink>[]);
+      final ProviderContainer container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(diagnosticsLastErrorProvider);
       AppLogger('test').error(
         'technical.event',
         error: Exception('12,50 € groceries at Girokonto'),
       );
-      expect(LastErrorTracker.lastErrorType, '_Exception');
-      expect(LastErrorTracker.lastErrorType, isNot(contains('12,50')));
-      expect(LastErrorTracker.lastErrorType, isNot(contains('Girokonto')));
+      await Future<void>.delayed(Duration.zero);
+      final String? lastErrorType = container.read(
+        diagnosticsLastErrorProvider,
+      );
+      expect(lastErrorType, '_Exception');
+      expect(lastErrorType, isNot(contains('12,50')));
+      expect(lastErrorType, isNot(contains('Girokonto')));
     },
   );
 

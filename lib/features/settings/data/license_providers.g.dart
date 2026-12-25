@@ -74,7 +74,7 @@ final class AppLicensesProvider
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'appLicensesProvider',
         isAutoDispose: false,
         dependencies: null,
@@ -96,4 +96,4 @@ final class AppLicensesProvider
   }
 }
 
-String _$appLicensesHash() => r'fad5bdd678b2ee8a058a33bf414877ea36f91c4b';
+String _$appLicensesHash() => r'83c3c0efbdef577f971e3a3fa2ad1dc1caa114ed';

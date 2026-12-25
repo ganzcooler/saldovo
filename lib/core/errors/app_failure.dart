@@ -51,4 +51,4 @@ final class StorageFailure extends AppFailure {
   final StorageFailureKind kind;
 }
 
-enum StorageFailureKind { generic, full, corrupt }
+enum StorageFailureKind { generic, full, corrupt, read }

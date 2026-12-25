@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -40,7 +41,7 @@ class _OpenSourceLicensesScreenState
         loading: () => const _LicenseLoading(),
         error: (Object error, StackTrace stackTrace) => ScreenErrorState(
           title: l10n.openSourceLoadError,
-          description: l10n.errorUnexpected,
+          description: appErrorMessage(error, l10n),
           onRetry: () => ref.invalidate(appLicensesProvider),
         ),
         data: (List<AppLicenseEntry> entries) {

@@ -6,12 +6,12 @@ import 'package:saldovo/features/data_reset/data/data_reset_service.dart';
 
 class FakeDiagnosticsExporter implements DiagnosticsExporter {
   int calls = 0;
-  Object? lastError;
+  String? lastErrorType;
 
   @override
-  Future<String> export({Object? lastError}) async {
+  Future<String> export({String? lastErrorType}) async {
     calls++;
-    this.lastError = lastError;
+    this.lastErrorType = lastErrorType;
     return '/tmp/diagnostics.txt';
   }
 }

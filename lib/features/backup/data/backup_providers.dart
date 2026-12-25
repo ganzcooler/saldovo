@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/app_info/app_info_providers.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_providers.dart';
 import '../../../core/lifecycle/system_surface_guard.dart';
-import '../domain/backup_app_info.dart';
 import '../domain/backup_crypto_engine.dart';
 import '../domain/backup_file_actions.dart';
 import '../domain/backup_file_picker.dart';
@@ -27,7 +27,6 @@ import './drift_backup_snapshot_reader.dart';
 import './drift_restore_journal_recovery.dart';
 import './isolate_backup_crypto_engine.dart';
 import './isolate_backup_restore_engine.dart';
-import './package_info_backup_app_info_reader.dart';
 import './platform_backup_file_actions.dart';
 import './restore_file_system.dart';
 import './shared_preferences_backup_status_repository.dart';
@@ -68,11 +67,6 @@ BackupStoragePreflight backupStoragePreflight(Ref ref) {
 }
 
 @Riverpod(keepAlive: true)
-BackupAppInfoReader backupAppInfoReader(Ref ref) {
-  return const PackageInfoBackupAppInfoReader();
-}
-
-@Riverpod(keepAlive: true)
 BackupExportService backupExportService(Ref ref) {
   return BackupExportService(
     snapshotReader: ref.watch(backupSnapshotReaderProvider),
@@ -81,7 +75,7 @@ BackupExportService backupExportService(Ref ref) {
     fileActions: ref.watch(backupFileActionsProvider),
     statusRepository: ref.watch(backupStatusRepositoryProvider),
     storagePreflight: ref.watch(backupStoragePreflightProvider),
-    appInfoReader: ref.watch(backupAppInfoReaderProvider),
+    appInfoReader: ref.watch(appInfoReaderProvider),
     clock: DateTime.now,
   );
 }

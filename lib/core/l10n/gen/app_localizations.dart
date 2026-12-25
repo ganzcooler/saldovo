@@ -3221,7 +3221,7 @@ abstract class AppLocalizations {
   /// No description provided for @moreOpenSource.
   ///
   /// In de, this message translates to:
-  /// **'Open-Source-Lizenzen'**
+  /// **'Open Source'**
   String get moreOpenSource;
 
   /// No description provided for @morePrivacy.
@@ -3683,7 +3683,7 @@ abstract class AppLocalizations {
   /// No description provided for @diagnosticsCountRecurringRules.
   ///
   /// In de, this message translates to:
-  /// **'Regeln'**
+  /// **'Wiederkehrende Buchungen'**
   String get diagnosticsCountRecurringRules;
 
   /// No description provided for @diagnosticsCountImportBatches.
@@ -5586,6 +5586,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Die gespeicherten Daten konnten nicht gelesen werden. Bitte versuche es erneut.'**
   String get errorStorageCorrupt;
+
+  /// No description provided for @errorStorageRead.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Daten konnten nicht gelesen werden. Bitte versuche es erneut.'**
+  String get errorStorageRead;
 
   /// No description provided for @errorStorageFull.
   ///

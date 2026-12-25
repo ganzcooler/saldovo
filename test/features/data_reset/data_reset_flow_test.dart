@@ -285,7 +285,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(exporter.calls, 1);
-      expect(exporter.lastError, isA<StorageFailure>());
+      expect(exporter.lastErrorType, 'StorageFailure');
       expect(find.text(l10n.bootstrapDiagnosticsExported), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('data-reset-retry')));

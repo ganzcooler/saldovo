@@ -290,54 +290,6 @@ final class BackupStoragePreflightProvider
 String _$backupStoragePreflightHash() =>
     r'9d371a75405f9e9dd2a957c6ba2739cafd3d4137';
 
-@ProviderFor(backupAppInfoReader)
-final backupAppInfoReaderProvider = BackupAppInfoReaderProvider._();
-
-final class BackupAppInfoReaderProvider
-    extends
-        $FunctionalProvider<
-          BackupAppInfoReader,
-          BackupAppInfoReader,
-          BackupAppInfoReader
-        >
-    with $Provider<BackupAppInfoReader> {
-  BackupAppInfoReaderProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'backupAppInfoReaderProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$backupAppInfoReaderHash();
-
-  @$internal
-  @override
-  $ProviderElement<BackupAppInfoReader> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  BackupAppInfoReader create(Ref ref) {
-    return backupAppInfoReader(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(BackupAppInfoReader value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<BackupAppInfoReader>(value),
-    );
-  }
-}
-
-String _$backupAppInfoReaderHash() =>
-    r'6bb2a40c76d9846f0de4915dcafcd6b5517f980d';
-
 @ProviderFor(backupExportService)
 final backupExportServiceProvider = BackupExportServiceProvider._();
 
@@ -384,7 +336,7 @@ final class BackupExportServiceProvider
 }
 
 String _$backupExportServiceHash() =>
-    r'0f7c3927782416bf4110672f0e3ae57c17a6a4b5';
+    r'abf79689299e56e9e8bb827559135f441c72c759';
 
 @ProviderFor(lastBackupAt)
 final lastBackupAtProvider = LastBackupAtProvider._();

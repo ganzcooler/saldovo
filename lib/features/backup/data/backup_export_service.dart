@@ -1,7 +1,7 @@
+import '../../../core/app_info/app_info.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/logging/app_logger.dart';
-import '../domain/backup_app_info.dart';
 import '../domain/backup_crypto_engine.dart';
 import '../domain/backup_export_models.dart';
 import '../domain/backup_file_actions.dart';
@@ -33,7 +33,7 @@ class BackupExportService {
   final BackupFileActions fileActions;
   final BackupStatusRepository statusRepository;
   final BackupStoragePreflight storagePreflight;
-  final BackupAppInfoReader appInfoReader;
+  final AppInfoReader appInfoReader;
   final DateTime Function() clock;
   final int schemaVersion;
   final BackupKdfProfile kdfProfile;
@@ -60,7 +60,7 @@ class BackupExportService {
       onPhase?.call(BackupExportPhase.encrypting);
       final snapshot = await snapshotReader.readSnapshot();
       cancelToken.throwIfCancelled();
-      final BackupAppInfo appInfo = await appInfoReader.read();
+      final AppInfo appInfo = await appInfoReader.read();
       final DateTime now = clock().toUtc();
       final encrypted = await cryptoEngine.encrypt(
         BackupEncryptionRequest(

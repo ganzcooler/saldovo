@@ -6,7 +6,6 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../diagnostics/last_error_tracker.dart';
 import '../storage/app_storage_paths.dart';
 import 'log_sinks.dart';
 
@@ -24,7 +23,6 @@ class AppLogger {
   }
 
   void error(String event, {Object? error, StackTrace? stackTrace}) {
-    LastErrorTracker.record(error, event: event);
     _logger.severe(event, error, stackTrace);
   }
 }

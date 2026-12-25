@@ -8,12 +8,16 @@ import 'drift_diagnostics_counts_reader.dart';
 
 part 'diagnostics_providers.g.dart';
 
+Duration? _noRetry(int retryCount, Object error) => null;
+
 @Riverpod(keepAlive: true)
 DiagnosticsCountsReader diagnosticsCountsReader(Ref ref) {
   return DriftDiagnosticsCountsReader(ref.watch(appDatabaseProvider));
 }
 
-@Riverpod(keepAlive: true)
+/// Auto-disposed so reopening Diagnose after data mutations reloads fresh
+/// counts instead of showing the previous session's snapshot.
+@Riverpod(retry: _noRetry)
 Future<DiagnosticsCounts> diagnosticsCounts(Ref ref) {
   return ref.watch(diagnosticsCountsReaderProvider).read();
 }
@@ -21,7 +25,9 @@ Future<DiagnosticsCounts> diagnosticsCounts(Ref ref) {
 @Riverpod(keepAlive: true)
 int diagnosticsSchemaVersion(Ref ref) => AppDatabase.currentSchemaVersion;
 
-@Riverpod(keepAlive: true)
+/// Auto-disposed so reopening Diagnose after logging activity (or deleting
+/// logs) reads the current files instead of a cached snapshot.
+@Riverpod(retry: _noRetry)
 Future<DiagnosticsLogSummary> diagnosticsLogs(Ref ref) {
   return ref.watch(diagnosticsLogStoreProvider).read();
 }

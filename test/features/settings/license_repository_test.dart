@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/settings/data/flutter_license_repository.dart';
 import 'package:saldovo/features/settings/domain/app_license.dart';
 
@@ -35,7 +36,7 @@ void main() {
     },
   );
 
-  test('propagates registry stream failures for the retry state', () async {
+  test('maps registry stream failures to StorageFailure(kind: read)', () async {
     LicenseRegistry.reset();
     LicenseRegistry.addLicense(() {
       return Stream<LicenseEntry>.error(StateError('registry broken'));
@@ -43,7 +44,13 @@ void main() {
 
     await expectLater(
       const FlutterLicenseRepository().loadLicenses(),
-      throwsA(isA<StateError>()),
+      throwsA(
+        isA<StorageFailure>().having(
+          (StorageFailure failure) => failure.kind,
+          'kind',
+          StorageFailureKind.read,
+        ),
+      ),
     );
   });
 }

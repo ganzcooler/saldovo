@@ -54,12 +54,12 @@ class ControlledPreferencesRepository implements UserPreferencesRepository {
 
 class FakeDiagnosticsExporter implements DiagnosticsExporter {
   int calls = 0;
-  Object? lastError;
+  String? lastErrorType;
 
   @override
-  Future<String> export({Object? lastError}) async {
+  Future<String> export({String? lastErrorType}) async {
     calls++;
-    this.lastError = lastError;
+    this.lastErrorType = lastErrorType;
     return '/tmp/export.txt';
   }
 }
@@ -68,7 +68,7 @@ class FlakyDiagnosticsExporter implements DiagnosticsExporter {
   int calls = 0;
 
   @override
-  Future<String> export({Object? lastError}) async {
+  Future<String> export({String? lastErrorType}) async {
     calls++;
     if (calls == 1) {
       throw const StorageFailure();
@@ -213,7 +213,7 @@ void main() {
     await tester.tap(find.text(l10n.bootstrapExportDiagnostics));
     await tester.pumpAndSettle();
     expect(exporter.calls, 1);
-    expect(exporter.lastError, isNotNull);
+    expect(exporter.lastErrorType, isNotNull);
     expect(find.text(l10n.bootstrapDiagnosticsExported), findsOneWidget);
 
     await tester.tap(find.text(l10n.actionRetry));

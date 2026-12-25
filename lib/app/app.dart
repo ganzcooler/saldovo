@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'bootstrap/bootstrap_controller.dart';
 import 'bootstrap/bootstrap_screen.dart';
 import 'bootstrap/bootstrap_state.dart';
+import '../core/diagnostics/diagnostics_last_error.dart';
 import '../core/l10n/l10n.dart';
 import '../core/router/router.dart';
 import '../core/theme/app_text_scaler.dart';
@@ -129,6 +130,9 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp>
 
   @override
   Widget build(BuildContext context) {
+    // Keep the reactive last-error capture active from app start so errors
+    // logged before Diagnostics opens are still available there and for export.
+    ref.listen<String?>(diagnosticsLastErrorProvider, (_, _) {});
     ref.listen<BootstrapState>(bootstrapControllerProvider, (
       BootstrapState? previous,
       BootstrapState next,

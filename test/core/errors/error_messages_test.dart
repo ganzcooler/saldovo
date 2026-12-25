@@ -38,6 +38,13 @@ void main() {
       ),
       l10n.errorStorageCorrupt,
     );
+    expect(
+      appErrorMessage(
+        const StorageFailure(kind: StorageFailureKind.read),
+        l10n,
+      ),
+      l10n.errorStorageRead,
+    );
     expect(l10n.errorStorageFull, contains('Speicher voll'));
   });
 

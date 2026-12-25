@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/diagnostics/diagnostics_exporter.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/l10n.dart';
+import '../../../core/logging/log_formatter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
@@ -67,7 +68,9 @@ class _DataResetFailureScreenState
     try {
       await ref
           .read(diagnosticsExporterProvider)
-          .export(lastError: widget.error ?? _retryError);
+          .export(
+            lastErrorType: technicalErrorType(widget.error ?? _retryError),
+          );
       if (!mounted) {
         return;
       }

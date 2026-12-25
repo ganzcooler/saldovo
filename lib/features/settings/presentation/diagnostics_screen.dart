@@ -3,9 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_info/app_info.dart';
 import '../../../core/diagnostics/diagnostics_exporter.dart';
+import '../../../core/diagnostics/diagnostics_last_error.dart';
 import '../../../core/diagnostics/diagnostics_log_store.dart';
-import '../../../core/diagnostics/last_error_tracker.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,10 +18,14 @@ import '../../../core/widgets/delayed_skeleton.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/section_heading.dart';
-import '../../backup/domain/backup_app_info.dart';
+import '../data/app_info_provider.dart';
 import '../data/diagnostics_providers.dart';
 import '../domain/diagnostics_counts.dart';
-import 'app_info_provider.dart';
+import 'app_info_labels.dart';
+
+enum _DiagnosticsAction { export, delete }
+
+enum _DiagnosticsResult { exported, deleted }
 
 /// Mehr → Über → Diagnose.
 class DiagnosticsScreen extends ConsumerStatefulWidget {
@@ -31,12 +36,14 @@ class DiagnosticsScreen extends ConsumerStatefulWidget {
 }
 
 class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
-  bool _exporting = false;
-  bool _deleting = false;
-  bool _exported = false;
-  bool _deleted = false;
+  _DiagnosticsAction? _running;
+  _DiagnosticsResult? _result;
+  _DiagnosticsAction? _failedAction;
   Object? _actionError;
-  Future<void> Function()? _retryAction;
+
+  bool get _busy => _running != null;
+  bool get _exporting => _running == _DiagnosticsAction.export;
+  bool get _deleting => _running == _DiagnosticsAction.delete;
 
   void _reload() {
     ref.invalidate(appInfoProvider);
@@ -44,42 +51,52 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     ref.invalidate(diagnosticsLogsProvider);
   }
 
-  Future<void> _export() async {
-    if (_exporting || _deleting) {
+  Future<void> _run(_DiagnosticsAction action) async {
+    if (_busy) {
       return;
     }
     setState(() {
-      _exporting = true;
-      _exported = false;
-      _deleted = false;
+      _running = action;
+      _result = null;
+      _failedAction = null;
       _actionError = null;
-      _retryAction = _export;
     });
     try {
-      final Object? lastError = ref.read(diagnosticsLastErrorProvider);
-      await ref.read(diagnosticsExporterProvider).export(lastError: lastError);
+      if (action == _DiagnosticsAction.export) {
+        await ref
+            .read(diagnosticsExporterProvider)
+            .export(lastErrorType: ref.read(diagnosticsLastErrorProvider));
+      } else {
+        await ref.read(diagnosticsLogStoreProvider).deleteAll();
+        if (!mounted) {
+          return;
+        }
+        ref.read(diagnosticsLastErrorProvider.notifier).clear();
+        ref.invalidate(diagnosticsLogsProvider);
+      }
       if (!mounted) {
         return;
       }
       setState(() {
-        _exporting = false;
-        _exported = true;
-        _retryAction = null;
+        _running = null;
+        _result = action == _DiagnosticsAction.export
+            ? _DiagnosticsResult.exported
+            : _DiagnosticsResult.deleted;
       });
     } on Object catch (error) {
       if (!mounted) {
         return;
       }
       setState(() {
-        _exporting = false;
+        _running = null;
+        _failedAction = action;
         _actionError = error;
-        _retryAction = _export;
       });
     }
   }
 
   Future<void> _confirmDelete() async {
-    if (_exporting || _deleting) {
+    if (_busy) {
       return;
     }
     final AppLocalizations l10n = context.l10n;
@@ -112,73 +129,28 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     if (confirmed != true || !mounted) {
       return;
     }
-    await _deleteLogs();
-  }
-
-  Future<void> _deleteLogs() async {
-    if (_exporting || _deleting) {
-      return;
-    }
-    setState(() {
-      _deleting = true;
-      _exported = false;
-      _deleted = false;
-      _actionError = null;
-      _retryAction = _deleteLogs;
-    });
-    try {
-      await ref.read(diagnosticsLogStoreProvider).deleteAll();
-      if (!mounted) {
-        return;
-      }
-      LastErrorTracker.reset();
-      ref.invalidate(diagnosticsLastErrorProvider);
-      ref.invalidate(diagnosticsLogsProvider);
-      setState(() {
-        _deleting = false;
-        _deleted = true;
-        _retryAction = null;
-      });
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _deleting = false;
-        _actionError = error;
-        _retryAction = _deleteLogs;
-      });
-    }
+    await _run(_DiagnosticsAction.delete);
   }
 
   void _retry() {
-    final Future<void> Function()? action = _retryAction;
-    if (action != null) {
-      unawaited(action());
+    final _DiagnosticsAction? failed = _failedAction;
+    if (failed != null) {
+      unawaited(_run(failed));
     }
   }
 
-  String _appVersionValue(
-    AppLocalizations l10n,
-    AsyncValue<BackupAppInfo?> appInfo,
-  ) {
+  String _appVersionValue(AppLocalizations l10n, AsyncValue<AppInfo?> appInfo) {
     return appInfo.when(
-      data: (BackupAppInfo? info) => info == null || info.version.trim().isEmpty
-          ? l10n.diagnosticsUnavailable
-          : info.version,
+      data: (AppInfo? info) => appVersionText(l10n, info),
       loading: () => l10n.diagnosticsUnavailable,
       error: (Object error, StackTrace stackTrace) =>
           l10n.diagnosticsUnavailable,
     );
   }
 
-  String _appBuildValue(
-    AppLocalizations l10n,
-    AsyncValue<BackupAppInfo?> appInfo,
-  ) {
+  String _appBuildValue(AppLocalizations l10n, AsyncValue<AppInfo?> appInfo) {
     return appInfo.when(
-      data: (BackupAppInfo? info) =>
-          info == null ? l10n.diagnosticsUnavailable : '${info.buildNumber}',
+      data: (AppInfo? info) => appBuildText(l10n, info),
       loading: () => l10n.diagnosticsUnavailable,
       error: (Object error, StackTrace stackTrace) =>
           l10n.diagnosticsUnavailable,
@@ -200,11 +172,11 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
 
   String _lastErrorValue(
     AppLocalizations l10n,
-    Object? lastError,
+    String? lastErrorType,
     AsyncValue<DiagnosticsLogSummary> logs,
   ) {
-    if (lastError != null) {
-      return lastError.runtimeType.toString();
+    if (lastErrorType != null) {
+      return lastErrorType;
     }
     return logs.when(
       data: (DiagnosticsLogSummary summary) =>
@@ -219,21 +191,21 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
-    final AsyncValue<BackupAppInfo?> appInfo = ref.watch(appInfoProvider);
+    final AsyncValue<AppInfo?> appInfo = ref.watch(appInfoProvider);
     final AsyncValue<DiagnosticsCounts> counts = ref.watch(
       diagnosticsCountsProvider,
     );
     final AsyncValue<DiagnosticsLogSummary> logs = ref.watch(
       diagnosticsLogsProvider,
     );
-    final Object? lastError = ref.watch(diagnosticsLastErrorProvider);
+    final String? lastErrorType = ref.watch(diagnosticsLastErrorProvider);
     final int schemaVersion = ref.watch(diagnosticsSchemaVersionProvider);
     final DiagnosticsLogSummary? logSummary = logs.when(
       data: (DiagnosticsLogSummary summary) => summary,
       loading: () => null,
       error: (Object error, StackTrace stackTrace) => null,
     );
-    final bool busy = _exporting || _deleting;
+    final bool busy = _busy;
     final bool hasLogs = logSummary != null && !logSummary.isEmpty && !busy;
     final bool hasLoadError = counts.hasError || logs.hasError;
 
@@ -284,7 +256,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
                 ),
                 _DiagnosticsInfoRow(
                   label: l10n.diagnosticsLastErrorLabel,
-                  value: _lastErrorValue(l10n, lastError, logs),
+                  value: _lastErrorValue(l10n, lastErrorType, logs),
                 ),
               ],
             ),
@@ -387,7 +359,9 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
             const SizedBox(height: SaldovoSpacing.md),
             FilledButton(
               key: const ValueKey<String>('diagnostics-export-button'),
-              onPressed: hasLogs ? () => unawaited(_export()) : null,
+              onPressed: hasLogs
+                  ? () => unawaited(_run(_DiagnosticsAction.export))
+                  : null,
               child: _exporting
                   ? Row(
                       mainAxisSize: MainAxisSize.min,
@@ -422,7 +396,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
                     )
                   : Text(l10n.diagnosticsDeleteLogs),
             ),
-            if (_exported) ...<Widget>[
+            if (_result == _DiagnosticsResult.exported) ...<Widget>[
               const SizedBox(height: SaldovoSpacing.md),
               Semantics(
                 liveRegion: true,
@@ -434,7 +408,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
                 ),
               ),
             ],
-            if (_deleted) ...<Widget>[
+            if (_result == _DiagnosticsResult.deleted) ...<Widget>[
               const SizedBox(height: SaldovoSpacing.md),
               Semantics(
                 liveRegion: true,

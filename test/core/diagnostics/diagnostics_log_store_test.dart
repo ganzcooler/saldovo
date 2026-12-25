@@ -97,6 +97,93 @@ void main() {
   );
 
   test(
+    'mid-delete failure restores every deleted file and its content',
+    () async {
+      final Directory support = await Directory.systemTemp.createTemp(
+        'saldovo_diag_delete_mid_fail',
+      );
+      addTearDown(() => support.delete(recursive: true));
+      final Directory logsDirectory = Directory(p.join(support.path, 'logs'))
+        ..createSync(recursive: true);
+      final File first = File(p.join(logsDirectory.path, 'saldovo-0.log'))
+        ..writeAsStringSync(
+          '2026-12-25T10:00:00.000Z [SEVERE] saldovo.test first '
+          'error=StorageFailure\n',
+        );
+      final File second = File(p.join(logsDirectory.path, 'saldovo-1.log'))
+        ..writeAsStringSync(
+          '2026-12-25T10:01:00.000Z [SEVERE] saldovo.test second\n',
+        );
+      var deleteCalls = 0;
+      final DeviceDiagnosticsLogStore store = DeviceDiagnosticsLogStore(
+        supportDirectory: () async => support,
+        deleteDirectory: (Directory directory) async {
+          deleteCalls++;
+          final List<File> files =
+              directory.listSync().whereType<File>().toList()
+                ..sort((File a, File b) => a.path.compareTo(b.path));
+          // Simulate partial deletion before the filesystem fails.
+          files.first.deleteSync();
+          throw const FileSystemException('mid-delete failure');
+        },
+      );
+
+      await expectLater(store.deleteAll(), throwsA(isA<StorageFailure>()));
+      expect(deleteCalls, 1);
+      expect(first.existsSync(), isTrue);
+      expect(second.existsSync(), isTrue);
+      expect(first.readAsStringSync(), contains('first'));
+      expect(second.readAsStringSync(), contains('second'));
+      final DiagnosticsLogSummary summary = await store.read();
+      expect(summary.entryCount, 2);
+      expect(summary.isEmpty, isFalse);
+      expect(summary.files, hasLength(2));
+      expect(summary.lastErrorType, 'StorageFailure');
+      expect(
+        support.listSync().map((FileSystemEntity e) => p.basename(e.path)),
+        containsAll(<String>['logs']),
+      );
+    },
+  );
+
+  test(
+    'whitespace-only log files count as empty in store and export',
+    () async {
+      final Directory temp = await Directory.systemTemp.createTemp(
+        'saldovo_diag_ws_export_temp',
+      );
+      final Directory support = await Directory.systemTemp.createTemp(
+        'saldovo_diag_ws_export_support',
+      );
+      addTearDown(() async {
+        await temp.delete(recursive: true);
+        await support.delete(recursive: true);
+      });
+      final Directory logsDirectory = Directory(p.join(support.path, 'logs'))
+        ..createSync(recursive: true);
+      File(p.join(logsDirectory.path, 'saldovo-0.log'))
+          .writeAsStringSync('   \n\t\n  ');
+
+      final DeviceDiagnosticsLogStore store = DeviceDiagnosticsLogStore(
+        supportDirectory: () async => support,
+      );
+      final DiagnosticsLogSummary summary = await store.read();
+      expect(summary.entryCount, 0);
+      expect(summary.files, isEmpty);
+      expect(summary.isEmpty, isTrue);
+
+      final FileDiagnosticsExporter exporter = FileDiagnosticsExporter(
+        logStore: store,
+        temporaryDirectory: () async => temp,
+        share: (List<String> paths) async {},
+      );
+      final String path = await exporter.export();
+      final String contents = File(path).readAsStringSync();
+      expect(contents, contains('Keine Logdateien vorhanden.'));
+    },
+  );
+
+  test(
     'exports a technical bundle using the log store and injected share',
     () async {
       final Directory temp = await Directory.systemTemp.createTemp(
@@ -127,7 +214,7 @@ void main() {
       );
 
       final String path = await exporter.export(
-        lastError: const StorageFailure(),
+        lastErrorType: 'StorageFailure',
       );
 
       expect(path, sharedPath);

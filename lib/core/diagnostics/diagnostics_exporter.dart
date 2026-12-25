@@ -21,7 +21,7 @@ typedef DiagnosticsShare = Future<void> Function(List<String> paths);
 abstract interface class DiagnosticsExporter {
   /// Writes a technical diagnostics bundle without financial data and opens
   /// the system share sheet for the exported file. Returns the exported path.
-  Future<String> export({Object? lastError});
+  Future<String> export({String? lastErrorType});
 }
 
 class FileDiagnosticsExporter implements DiagnosticsExporter {
@@ -38,7 +38,7 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
   final DiagnosticsShare? share;
 
   @override
-  Future<String> export({Object? lastError}) async {
+  Future<String> export({String? lastErrorType}) async {
     try {
       final AppLocalizations l10n = await AppLocalizations.delegate.load(
         const Locale('de'),
@@ -54,16 +54,14 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
           '${l10n.diagnosticsExportSchema}: '
           '${AppDatabase.currentSchemaVersion}',
         );
-      if (lastError != null) {
-        contents.writeln(
-          '${l10n.diagnosticsExportErrorType}: ${lastError.runtimeType}',
-        );
+      if (lastErrorType != null && lastErrorType.isNotEmpty) {
+        contents.writeln('${l10n.diagnosticsExportErrorType}: $lastErrorType');
       }
 
       final DiagnosticsLogStore logStore =
           this.logStore ?? DeviceDiagnosticsLogStore();
       final DiagnosticsLogSummary summary = await logStore.read();
-      if (summary.files.isEmpty) {
+      if (summary.isEmpty) {
         contents.writeln(l10n.diagnosticsExportNoLogs);
       } else {
         for (final DiagnosticsLogFile file in summary.files) {

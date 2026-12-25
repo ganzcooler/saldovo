@@ -1791,7 +1791,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get moreLicenseValue => 'GPL-3.0';
 
   @override
-  String get moreOpenSource => 'Open-Source-Lizenzen';
+  String get moreOpenSource => 'Open Source';
 
   @override
   String get morePrivacy => 'Datenschutz';
@@ -2048,7 +2048,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get diagnosticsCountBudgets => 'Budgets';
 
   @override
-  String get diagnosticsCountRecurringRules => 'Regeln';
+  String get diagnosticsCountRecurringRules => 'Wiederkehrende Buchungen';
 
   @override
   String get diagnosticsCountImportBatches => 'Importe';
@@ -3125,6 +3125,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errorStorageCorrupt =>
       'Die gespeicherten Daten konnten nicht gelesen werden. Bitte versuche es erneut.';
+
+  @override
+  String get errorStorageRead =>
+      'Die Daten konnten nicht gelesen werden. Bitte versuche es erneut.';
 
   @override
   String get errorStorageFull =>

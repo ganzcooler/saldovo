@@ -57,8 +57,14 @@ final class DiagnosticsCountsReaderProvider
 String _$diagnosticsCountsReaderHash() =>
     r'0d902d9db7a84262471ed9e9e7c2f1c0c3652389';
 
+/// Auto-disposed so reopening Diagnose after data mutations reloads fresh
+/// counts instead of showing the previous session's snapshot.
+
 @ProviderFor(diagnosticsCounts)
 final diagnosticsCountsProvider = DiagnosticsCountsProvider._();
+
+/// Auto-disposed so reopening Diagnose after data mutations reloads fresh
+/// counts instead of showing the previous session's snapshot.
 
 final class DiagnosticsCountsProvider
     extends
@@ -70,13 +76,15 @@ final class DiagnosticsCountsProvider
     with
         $FutureModifier<DiagnosticsCounts>,
         $FutureProvider<DiagnosticsCounts> {
+  /// Auto-disposed so reopening Diagnose after data mutations reloads fresh
+  /// counts instead of showing the previous session's snapshot.
   DiagnosticsCountsProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'diagnosticsCountsProvider',
-        isAutoDispose: false,
+        isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -96,7 +104,7 @@ final class DiagnosticsCountsProvider
   }
 }
 
-String _$diagnosticsCountsHash() => r'bb924fc78e4e7a846c2774705891b1800a68dc73';
+String _$diagnosticsCountsHash() => r'4ab5dd5e82bee73bfd13cb92c252feeb7385302e';
 
 @ProviderFor(diagnosticsSchemaVersion)
 final diagnosticsSchemaVersionProvider = DiagnosticsSchemaVersionProvider._();
@@ -140,8 +148,14 @@ final class DiagnosticsSchemaVersionProvider
 String _$diagnosticsSchemaVersionHash() =>
     r'780d06c4086c7828242ef84374d146b4376fea48';
 
+/// Auto-disposed so reopening Diagnose after logging activity (or deleting
+/// logs) reads the current files instead of a cached snapshot.
+
 @ProviderFor(diagnosticsLogs)
 final diagnosticsLogsProvider = DiagnosticsLogsProvider._();
+
+/// Auto-disposed so reopening Diagnose after logging activity (or deleting
+/// logs) reads the current files instead of a cached snapshot.
 
 final class DiagnosticsLogsProvider
     extends
@@ -153,13 +167,15 @@ final class DiagnosticsLogsProvider
     with
         $FutureModifier<DiagnosticsLogSummary>,
         $FutureProvider<DiagnosticsLogSummary> {
+  /// Auto-disposed so reopening Diagnose after logging activity (or deleting
+  /// logs) reads the current files instead of a cached snapshot.
   DiagnosticsLogsProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
+        retry: _noRetry,
         name: r'diagnosticsLogsProvider',
-        isAutoDispose: false,
+        isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -179,4 +195,4 @@ final class DiagnosticsLogsProvider
   }
 }
 
-String _$diagnosticsLogsHash() => r'bda217ef3725e7edf6f4e18845d6fa80649c92e1';
+String _$diagnosticsLogsHash() => r'8950ef76fa5ebf30d617f34e839dc9fc47a58133';

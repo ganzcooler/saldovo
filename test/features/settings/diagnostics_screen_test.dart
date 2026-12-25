@@ -1,17 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saldovo/core/app_info/app_info.dart';
+import 'package:saldovo/core/app_info/app_info_providers.dart';
 import 'package:saldovo/core/diagnostics/diagnostics_exporter.dart';
 import 'package:saldovo/core/diagnostics/diagnostics_log_store.dart';
-import 'package:saldovo/core/diagnostics/last_error_tracker.dart';
 import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/core/errors/error_messages.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
+import 'package:saldovo/core/logging/app_logger.dart';
 import 'package:saldovo/core/widgets/error_banner.dart';
-import 'package:saldovo/features/backup/data/backup_providers.dart';
-import 'package:saldovo/features/backup/domain/backup_app_info.dart';
 import 'package:saldovo/features/settings/data/diagnostics_providers.dart';
 import 'package:saldovo/features/settings/domain/diagnostics_counts.dart';
 import 'package:saldovo/features/settings/presentation/diagnostics_screen.dart';
@@ -96,12 +97,12 @@ class _FakeLogStore implements DiagnosticsLogStore {
 class _FakeExporter implements DiagnosticsExporter {
   Object? error;
   int calls = 0;
-  Object? lastError;
+  String? lastErrorType;
 
   @override
-  Future<String> export({Object? lastError}) async {
+  Future<String> export({String? lastErrorType}) async {
     calls++;
-    this.lastError = lastError;
+    this.lastErrorType = lastErrorType;
     if (error != null) {
       throw error!;
     }
@@ -109,15 +110,15 @@ class _FakeExporter implements DiagnosticsExporter {
   }
 }
 
-class _ControllableAppInfoReader implements BackupAppInfoReader {
+class _ControllableAppInfoReader implements AppInfoReader {
   _ControllableAppInfoReader(this.info);
 
-  BackupAppInfo info;
+  AppInfo info;
   Object? error;
   Completer<void>? gate;
 
   @override
-  Future<BackupAppInfo> read() async {
+  Future<AppInfo> read() async {
     final Completer<void>? pending = gate;
     if (pending != null) {
       await pending.future;
@@ -143,21 +144,18 @@ List<Override> _overrides({
   required _FakeCountsReader counts,
   required _FakeLogStore logs,
   required _FakeExporter exporter,
-  required BackupAppInfoReader appInfo,
+  required AppInfoReader appInfo,
 }) {
   return <Override>[
     diagnosticsCountsReaderProvider.overrideWithValue(counts),
     diagnosticsLogStoreProvider.overrideWithValue(logs),
     diagnosticsExporterProvider.overrideWithValue(exporter),
-    backupAppInfoReaderProvider.overrideWithValue(appInfo),
+    appInfoReaderProvider.overrideWithValue(appInfo),
   ];
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  setUp(LastErrorTracker.reset);
-  tearDown(LastErrorTracker.reset);
 
   testWidgets('empty logs show Keine Logeinträge and disable export/delete', (
     WidgetTester tester,
@@ -166,7 +164,7 @@ void main() {
     final _FakeLogStore logs = _FakeLogStore();
     final _FakeExporter exporter = _FakeExporter();
     final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
-      const BackupAppInfo(version: '1.2.3', buildNumber: 42),
+      const AppInfo(version: '1.2.3', buildNumber: 42),
     );
     await pumpTestApp(
       tester,
@@ -213,6 +211,7 @@ void main() {
       find.bySemanticsLabel('${l10n.diagnosticsLastErrorLabel}, —'),
       findsOneWidget,
     );
+    expect(l10n.diagnosticsCountRecurringRules, 'Wiederkehrende Buchungen');
     for (final (String label, int value) in <(String, int)>[
       (l10n.diagnosticsCountAccounts, 2),
       (l10n.diagnosticsCountCategories, 3),
@@ -232,7 +231,6 @@ void main() {
 
   testWidgets('export is explicit and delete asks for confirmation then '
       'clears logs', (WidgetTester tester) async {
-    LastErrorTracker.record(Exception('Konto Geheim 123,45 €'));
     final _FakeCountsReader counts = _FakeCountsReader();
     final _FakeLogStore logs = _FakeLogStore(
       entryCount: 3,
@@ -240,7 +238,7 @@ void main() {
     );
     final _FakeExporter exporter = _FakeExporter();
     final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
-      const BackupAppInfo(version: '1.2.3', buildNumber: 42),
+      const AppInfo(version: '1.2.3', buildNumber: 42),
     );
     await pumpTestApp(
       tester,
@@ -253,6 +251,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    AppLogger('test')
+        .error('test.event', error: Exception('Konto Geheim 123,45 €'));
+    await tester.pump();
     final AppLocalizations l10n = await _l10n();
     final SemanticsHandle semantics = tester.ensureSemantics();
 
@@ -270,7 +271,8 @@ void main() {
     expect(tester.widget<FilledButton>(exportButton).onPressed, isNotNull);
     await _tap(tester, exportButton);
     expect(exporter.calls, 1);
-    expect(exporter.lastError, isNotNull);
+    expect(exporter.lastErrorType, '_Exception');
+    expect(exporter.lastErrorType, isNot(contains('Geheim')));
     expect(find.text(l10n.diagnosticsExported), findsOneWidget);
 
     final Finder deleteButton = find.byKey(
@@ -303,6 +305,62 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('last error reacts to later errors and stores only the type', (
+    WidgetTester tester,
+  ) async {
+    final _FakeCountsReader counts = _FakeCountsReader();
+    final _FakeLogStore logs = _FakeLogStore(entryCount: 1);
+    final _FakeExporter exporter = _FakeExporter();
+    final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
+      const AppInfo(version: '1.2.3', buildNumber: 42),
+    );
+    await pumpTestApp(
+      tester,
+      const DiagnosticsScreen(),
+      overrides: _overrides(
+        counts: counts,
+        logs: logs,
+        exporter: exporter,
+        appInfo: appInfo,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final AppLocalizations l10n = await _l10n();
+    final SemanticsHandle semantics = tester.ensureSemantics();
+
+    AppLogger('test')
+        .error('first', error: const FormatException('Konto Geheim 123,45 €'));
+    await tester.pump();
+    expect(
+      find.bySemanticsLabel(
+        '${l10n.diagnosticsLastErrorLabel}, FormatException',
+      ),
+      findsOneWidget,
+    );
+    AppLogger('test').warning('warning.only', error: StateError('ignored'));
+    await tester.pump();
+    expect(
+      find.bySemanticsLabel(
+        '${l10n.diagnosticsLastErrorLabel}, FormatException',
+      ),
+      findsOneWidget,
+    );
+    AppLogger('test').error(
+      'second',
+      error: const StorageFailure(kind: StorageFailureKind.full),
+    );
+    await tester.pump();
+    expect(
+      find.bySemanticsLabel(
+        '${l10n.diagnosticsLastErrorLabel}, StorageFailure',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Geheim'), findsNothing);
+    expect(find.textContaining('123,45'), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('delete failure leaves logs untouched and retry completes it', (
     WidgetTester tester,
   ) async {
@@ -311,7 +369,7 @@ void main() {
       ..deleteError = Exception('Konto Geheim 123,45 €');
     final _FakeExporter exporter = _FakeExporter();
     final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
-      const BackupAppInfo(version: '1.2.3', buildNumber: 42),
+      const AppInfo(version: '1.2.3', buildNumber: 42),
     );
     await pumpTestApp(
       tester,
@@ -357,7 +415,7 @@ void main() {
     final _FakeExporter exporter = _FakeExporter()
       ..error = const StorageFailure();
     final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
-      const BackupAppInfo(version: '1.0.0', buildNumber: 1),
+      const AppInfo(version: '1.0.0', buildNumber: 1),
     );
     await pumpTestApp(
       tester,
@@ -388,16 +446,15 @@ void main() {
     expect(find.byType(ErrorBanner), findsNothing);
   });
 
-  testWidgets('load error shows banner and retry while keeping values as —', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('load error shows banner and retry while keeping values as — '
+      'and does not auto-retry', (WidgetTester tester) async {
     final _FakeCountsReader counts = _FakeCountsReader()
       ..error = StateError('counts broken');
     final _FakeLogStore logs = _FakeLogStore()
       ..readError = StateError('logs broken');
     final _FakeExporter exporter = _FakeExporter();
     final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
-      const BackupAppInfo(version: '1.2.3', buildNumber: 42),
+      const AppInfo(version: '1.2.3', buildNumber: 42),
     );
     await pumpTestApp(
       tester,
@@ -428,6 +485,11 @@ void main() {
     );
     expect(logs.readCalls, 1);
 
+    await tester.pump(const Duration(seconds: 1));
+    expect(counts.calls, 1);
+    expect(logs.readCalls, 1);
+    expect(find.text(l10n.diagnosticsLoadError), findsOneWidget);
+
     counts.error = null;
     logs.readError = null;
     await _tap(tester, find.widgetWithText(TextButton, l10n.actionRetry));
@@ -449,8 +511,8 @@ void main() {
     final _FakeLogStore logs = _FakeLogStore(entryCount: 1);
     final _FakeExporter exporter = _FakeExporter();
     final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
-      const BackupAppInfo(version: '1.2.3', buildNumber: 42),
-    )..error = const StorageFailure();
+      const AppInfo(version: '1.2.3', buildNumber: 42),
+    )..error = MissingPluginException('package info unavailable');
     await pumpTestApp(
       tester,
       const DiagnosticsScreen(),
@@ -483,6 +545,65 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('reopening Diagnose reads fresh counts and logs', (
+    WidgetTester tester,
+  ) async {
+    final _FakeCountsReader counts = _FakeCountsReader();
+    final _FakeLogStore logs = _FakeLogStore(entryCount: 3);
+    final _FakeExporter exporter = _FakeExporter();
+    final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
+      const AppInfo(version: '1.2.3', buildNumber: 42),
+    );
+    final ValueNotifier<bool> open = ValueNotifier<bool>(true);
+    addTearDown(open.dispose);
+    await pumpTestApp(
+      tester,
+      ValueListenableBuilder<bool>(
+        valueListenable: open,
+        builder: (BuildContext context, bool value, Widget? child) =>
+            value ? const DiagnosticsScreen() : const SizedBox.shrink(),
+      ),
+      overrides: _overrides(
+        counts: counts,
+        logs: logs,
+        exporter: exporter,
+        appInfo: appInfo,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final AppLocalizations l10n = await _l10n();
+    expect(
+      find.bySemanticsLabel('${l10n.diagnosticsCountAccounts}, 2'),
+      findsOneWidget,
+    );
+    expect(find.text('3 Logeinträge'), findsOneWidget);
+    expect(counts.calls, 1);
+    expect(logs.readCalls, 1);
+
+    open.value = false;
+    await tester.pumpAndSettle();
+    await tester.pump();
+    counts.counts = const DiagnosticsCounts(
+      accounts: 9,
+      categories: 8,
+      transactions: 7,
+      budgets: 6,
+      recurringRules: 5,
+      importBatches: 4,
+    );
+    logs.entryCount = 1;
+
+    open.value = true;
+    await tester.pumpAndSettle();
+    expect(counts.calls, 2);
+    expect(logs.readCalls, 2);
+    expect(
+      find.bySemanticsLabel('${l10n.diagnosticsCountAccounts}, 9'),
+      findsOneWidget,
+    );
+    expect(find.text('1 Logeintrag'), findsOneWidget);
+  });
+
   testWidgets('reflows at 200 % text on a narrow screen', (
     WidgetTester tester,
   ) async {
@@ -490,7 +611,7 @@ void main() {
     final _FakeLogStore logs = _FakeLogStore(entryCount: 3);
     final _FakeExporter exporter = _FakeExporter();
     final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
-      const BackupAppInfo(version: '1.2.3', buildNumber: 42),
+      const AppInfo(version: '1.2.3', buildNumber: 42),
     );
     await pumpTestApp(
       tester,
@@ -524,7 +645,7 @@ void main() {
       ..readGate = Completer<void>();
     final _FakeExporter exporter = _FakeExporter();
     final _ControllableAppInfoReader appInfo = _ControllableAppInfoReader(
-      const BackupAppInfo(version: '1.2.3', buildNumber: 42),
+      const AppInfo(version: '1.2.3', buildNumber: 42),
     )..gate = Completer<void>();
     await pumpTestApp(
       tester,

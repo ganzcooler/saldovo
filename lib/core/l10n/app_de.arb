@@ -869,7 +869,7 @@
   },
   "moreLicense": "Lizenz",
   "moreLicenseValue": "GPL-3.0",
-  "moreOpenSource": "Open-Source-Lizenzen",
+  "moreOpenSource": "Open Source",
   "morePrivacy": "Datenschutz",
   "moreDiagnostics": "Diagnose",
 
@@ -959,7 +959,7 @@
   "diagnosticsCountCategories": "Kategorien",
   "diagnosticsCountTransactions": "Buchungen",
   "diagnosticsCountBudgets": "Budgets",
-  "diagnosticsCountRecurringRules": "Regeln",
+  "diagnosticsCountRecurringRules": "Wiederkehrende Buchungen",
   "diagnosticsCountImportBatches": "Importe",
   "diagnosticsLogsHeading": "Logs",
   "diagnosticsLogsLoading": "Logs werden geladen…",
@@ -1409,6 +1409,7 @@
   "errorImport": "Der Import konnte nicht abgeschlossen werden. Es wurden keine Buchungen gespeichert. Bitte versuche es erneut.",
   "errorStorage": "Die Daten konnten nicht gespeichert werden. Es wurden keine Änderungen übernommen. Bitte versuche es erneut.",
   "errorStorageCorrupt": "Die gespeicherten Daten konnten nicht gelesen werden. Bitte versuche es erneut.",
+  "errorStorageRead": "Die Daten konnten nicht gelesen werden. Bitte versuche es erneut.",
   "errorStorageFull": "Speicher voll – nichts wurde gespeichert. Gib Gerätespeicher frei und versuche es erneut.",
   "errorUnexpected": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
 }

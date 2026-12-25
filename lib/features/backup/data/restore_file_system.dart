@@ -1,10 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart' show MissingPluginException;
-import 'package:path_provider/path_provider.dart';
-
 import '../../../core/database/app_database.dart';
 import '../../../core/storage/app_storage_paths.dart';
+import '../../../core/storage/device_directories.dart';
 import '../domain/restore_journal.dart';
 
 export '../../../core/storage/app_storage_paths.dart' show RestorePaths;
@@ -22,20 +20,15 @@ class RestoreFileSystem {
   Directory? _fallbackDirectory;
 
   Future<Directory> _resolveSupportDirectory() async {
-    if (Platform.environment['FLUTTER_TEST'] == 'true') {
-      // Platform-channel-free widget tests have no path_provider instance.
-      // Production always resolves the real app support directory.
-      return _fallbackDirectory ??= Directory.systemTemp.createTempSync(
-        'saldovo-test-support-',
-      );
+    final Directory? existing = _fallbackDirectory;
+    if (existing != null) {
+      return existing;
     }
-    try {
-      return await getApplicationSupportDirectory();
-    } on MissingPluginException {
-      return _fallbackDirectory ??= Directory.systemTemp.createTempSync(
-        'saldovo-test-support-',
-      );
-    }
+    final Directory resolved = await resolveDeviceDirectory(
+      kind: DeviceDirectoryKind.applicationSupport,
+      fallbackPrefix: 'saldovo-test-support-',
+    );
+    return _fallbackDirectory = resolved;
   }
 
   Future<RestorePaths> paths() async {
