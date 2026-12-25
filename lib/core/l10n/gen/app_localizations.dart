@@ -3122,6 +3122,18 @@ abstract class AppLocalizations {
   /// **'Noch kein Backup'**
   String get moreLastBackupNone;
 
+  /// No description provided for @moreLastBackupUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'—'**
+  String get moreLastBackupUnavailable;
+
+  /// No description provided for @moreLastBackupValue.
+  ///
+  /// In de, this message translates to:
+  /// **'am {date}'**
+  String moreLastBackupValue(String date);
+
   /// No description provided for @moreAutoBackup.
   ///
   /// In de, this message translates to:
@@ -3133,6 +3145,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Deaktiviert'**
   String get moreAutoBackupDetail;
+
+  /// No description provided for @moreAutoBackupExplanation.
+  ///
+  /// In de, this message translates to:
+  /// **'Weder Cloud-Backup noch Geräteübertragung sichern deine Daten. Backups entstehen nur über „Backup erstellen“.'**
+  String get moreAutoBackupExplanation;
 
   /// No description provided for @moreCsvImport.
   ///
@@ -4634,6 +4652,222 @@ abstract class AppLocalizations {
   /// **'Header Zeile {row}'**
   String importFileHasHeader(int row);
 
+  /// No description provided for @backupCreateTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup erstellen'**
+  String get backupCreateTitle;
+
+  /// No description provided for @backupPassphraseLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase'**
+  String get backupPassphraseLabel;
+
+  /// No description provided for @backupPassphraseConfirmLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase bestätigen'**
+  String get backupPassphraseConfirmLabel;
+
+  /// No description provided for @backupShowPassphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase anzeigen'**
+  String get backupShowPassphrase;
+
+  /// No description provided for @backupHidePassphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase ausblenden'**
+  String get backupHidePassphrase;
+
+  /// No description provided for @backupShowConfirmation.
+  ///
+  /// In de, this message translates to:
+  /// **'Bestätigung anzeigen'**
+  String get backupShowConfirmation;
+
+  /// No description provided for @backupHideConfirmation.
+  ///
+  /// In de, this message translates to:
+  /// **'Bestätigung ausblenden'**
+  String get backupHideConfirmation;
+
+  /// No description provided for @backupPassphraseHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Mindestens 12 Zeichen. Leerzeichen am Anfang und Ende zählen mit.'**
+  String get backupPassphraseHint;
+
+  /// No description provided for @backupPassphraseRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib eine Passphrase ein.'**
+  String get backupPassphraseRequired;
+
+  /// No description provided for @backupPassphraseTooShort.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Passphrase muss mindestens 12 Zeichen lang sein.'**
+  String get backupPassphraseTooShort;
+
+  /// No description provided for @backupPassphraseTooLong.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Passphrase darf höchstens 1024 UTF-8-Bytes lang sein.'**
+  String get backupPassphraseTooLong;
+
+  /// No description provided for @backupPassphraseCommon.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Passphrase ist zu häufig und nicht sicher genug.'**
+  String get backupPassphraseCommon;
+
+  /// No description provided for @backupPassphraseWeak.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Passphrase ist zu schwach. Verwende mehr Wörter oder Zeichen.'**
+  String get backupPassphraseWeak;
+
+  /// No description provided for @backupPassphraseMismatch.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Passphrasen stimmen nicht überein.'**
+  String get backupPassphraseMismatch;
+
+  /// No description provided for @backupPassphraseStrengthLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase-Stärke'**
+  String get backupPassphraseStrengthLabel;
+
+  /// No description provided for @backupPassphraseStrengthChecking.
+  ///
+  /// In de, this message translates to:
+  /// **'Stärke wird geprüft…'**
+  String get backupPassphraseStrengthChecking;
+
+  /// No description provided for @backupPassphraseStrengthWeak.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu schwach'**
+  String get backupPassphraseStrengthWeak;
+
+  /// No description provided for @backupPassphraseStrengthFair.
+  ///
+  /// In de, this message translates to:
+  /// **'Mittlere Stärke – besser eine längere oder zufälligere Passphrase verwenden.'**
+  String get backupPassphraseStrengthFair;
+
+  /// No description provided for @backupPassphraseStrengthStrong.
+  ///
+  /// In de, this message translates to:
+  /// **'Starke Passphrase'**
+  String get backupPassphraseStrengthStrong;
+
+  /// No description provided for @backupPassphraseRecoveryHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Passphrase wird nicht gespeichert und kann nicht wiederhergestellt werden. Ohne sie ist keine Wiederherstellung möglich.'**
+  String get backupPassphraseRecoveryHint;
+
+  /// No description provided for @backupPassphrasePinHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwende nicht deine Geräte-PIN.'**
+  String get backupPassphrasePinHint;
+
+  /// No description provided for @backupIncludeDeletedHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Das Backup enthält auch gelöschte Einträge und ist verschlüsselt.'**
+  String get backupIncludeDeletedHint;
+
+  /// No description provided for @backupGeneratePassphrase.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase generieren'**
+  String get backupGeneratePassphrase;
+
+  /// No description provided for @backupGeneratedPassphraseTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Generierte Passphrase'**
+  String get backupGeneratedPassphraseTitle;
+
+  /// No description provided for @backupGeneratedPassphraseHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird nur jetzt angezeigt. Sichere sie, bevor du fortfährst.'**
+  String get backupGeneratedPassphraseHint;
+
+  /// No description provided for @backupConfirmSaved.
+  ///
+  /// In de, this message translates to:
+  /// **'Ich habe die Passphrase gesichert – ohne sie ist keine Wiederherstellung möglich'**
+  String get backupConfirmSaved;
+
+  /// No description provided for @backupShare.
+  ///
+  /// In de, this message translates to:
+  /// **'Teilen'**
+  String get backupShare;
+
+  /// No description provided for @backupSaveToFile.
+  ///
+  /// In de, this message translates to:
+  /// **'In Datei speichern'**
+  String get backupSaveToFile;
+
+  /// No description provided for @backupPhaseEncrypting.
+  ///
+  /// In de, this message translates to:
+  /// **'Verschlüsseln…'**
+  String get backupPhaseEncrypting;
+
+  /// No description provided for @backupPhasePreparingFile.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei vorbereiten…'**
+  String get backupPhasePreparingFile;
+
+  /// No description provided for @backupExportProgressLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wird erstellt'**
+  String get backupExportProgressLabel;
+
+  /// No description provided for @backupCancelExport.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get backupCancelExport;
+
+  /// No description provided for @backupSuccessTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup erstellt'**
+  String get backupSuccessTitle;
+
+  /// No description provided for @backupSuccessLastBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuletzt gesichert am {date}'**
+  String backupSuccessLastBackup(String date);
+
+  /// No description provided for @backupSuccessFileName.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei: {fileName}'**
+  String backupSuccessFileName(String fileName);
+
+  /// No description provided for @backupDone.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertig'**
+  String get backupDone;
+
   /// No description provided for @errorValidation.
   ///
   /// In de, this message translates to:
@@ -4663,6 +4897,30 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Bitte aktualisiere Saldovo, um diese Daten zu öffnen.'**
   String get errorCryptoUnsupportedVersion;
+
+  /// No description provided for @errorCryptoUnsupported.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Backup-Format wird nicht unterstützt.'**
+  String get errorCryptoUnsupported;
+
+  /// No description provided for @errorCryptoInvalidParameters.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Backup-Datei ist ungültig.'**
+  String get errorCryptoInvalidParameters;
+
+  /// No description provided for @errorCryptoFileTooLarge.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Backup-Datei ist zu groß.'**
+  String get errorCryptoFileTooLarge;
+
+  /// No description provided for @errorCryptoCorrupt.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Backup-Datei ist beschädigt.'**
+  String get errorCryptoCorrupt;
 
   /// No description provided for @errorImport.
   ///

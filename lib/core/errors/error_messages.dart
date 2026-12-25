@@ -13,6 +13,13 @@ String appErrorMessage(Object error, AppLocalizations l10n) {
       l10n.errorCryptoWrongPassphrase,
     CryptoFailure(kind: CryptoFailureKind.unsupportedVersion) =>
       l10n.errorCryptoUnsupportedVersion,
+    CryptoFailure(kind: CryptoFailureKind.unsupported) =>
+      l10n.errorCryptoUnsupported,
+    CryptoFailure(kind: CryptoFailureKind.invalidParameters) =>
+      l10n.errorCryptoInvalidParameters,
+    CryptoFailure(kind: CryptoFailureKind.fileTooLarge) =>
+      l10n.errorCryptoFileTooLarge,
+    CryptoFailure(kind: CryptoFailureKind.corrupt) => l10n.errorCryptoCorrupt,
     CryptoFailure() => l10n.errorCrypto,
     ImportFailure() => l10n.errorImport,
     StorageFailure(kind: StorageFailureKind.full) => l10n.errorStorageFull,

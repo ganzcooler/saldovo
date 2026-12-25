@@ -121,6 +121,24 @@ void main() {
     expect(extraction, isNot(contains('<include')));
   });
 
+  test('backup crypto dependencies and privacy rules are configured', () {
+    final String pubspec = _read('pubspec.yaml');
+    expect(pubspec, contains('cryptography: 2.9.0'));
+    expect(pubspec, contains('cryptography_flutter: 2.3.4'));
+    expect(pubspec, contains('package_info_plus: 10.2.2'));
+    expect(pubspec, contains('unorm_dart:'));
+    expect(pubspec, contains('share_plus:'));
+
+    final String mainDart = _read('lib/main.dart');
+    expect(mainDart, contains('FlutterCryptography.enable()'));
+
+    final String manifest = _read('android/app/src/main/AndroidManifest.xml');
+    expect(manifest, contains('android:allowBackup="false"'));
+    expect(manifest, isNot(contains('POST_NOTIFICATIONS')));
+    expect(manifest, isNot(contains('RECEIVE_BOOT_COMPLETED')));
+    expect(manifest, isNot(contains('SCHEDULE_EXACT_ALARM')));
+  });
+
   test('adaptive icon kit is integrated without legacy PNGs', () {
     const String res = 'android/app/src/main/res';
     expect(

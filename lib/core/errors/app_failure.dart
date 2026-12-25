@@ -29,7 +29,15 @@ final class CryptoFailure extends AppFailure {
   final CryptoFailureKind kind;
 }
 
-enum CryptoFailureKind { generic, wrongPassphrase, unsupportedVersion }
+enum CryptoFailureKind {
+  generic,
+  wrongPassphrase,
+  unsupportedVersion,
+  unsupported,
+  invalidParameters,
+  fileTooLarge,
+  corrupt,
+}
 
 /// CSV parsing, validation or commit failed.
 final class ImportFailure extends AppFailure {

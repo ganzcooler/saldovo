@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/storage/device_free_space.dart';
 import '../domain/import_storage_preflight.dart';
 
 /// Checks free space on the application-support volume before a large import.
@@ -19,31 +20,10 @@ class DeviceImportStoragePreflight implements ImportStoragePreflight {
     }
     try {
       final Directory directory = await getApplicationSupportDirectory();
-      final ProcessResult result = await Process.run('df', <String>[
-        '-k',
-        directory.path,
-      ]);
-      if (result.exitCode != 0) {
+      final int? availableBytes = await readAvailableBytes(directory);
+      if (availableBytes == null) {
         return const ImportStoragePreflightResult.allowed();
       }
-      final List<String> lines = result.stdout
-          .toString()
-          .trim()
-          .split('\n')
-          .where((String line) => line.trim().isNotEmpty)
-          .toList(growable: false);
-      if (lines.length < 2) {
-        return const ImportStoragePreflightResult.allowed();
-      }
-      final List<String> fields = lines.last.trim().split(RegExp(r'\s+'));
-      if (fields.length < 4) {
-        return const ImportStoragePreflightResult.allowed();
-      }
-      final int? availableKb = int.tryParse(fields[3]);
-      if (availableKb == null) {
-        return const ImportStoragePreflightResult.allowed();
-      }
-      final int availableBytes = availableKb * 1024;
       return ImportStoragePreflightResult(
         allowed: availableBytes >= estimatedBytes,
         availableBytes: availableBytes,

@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../core/database/database_providers.dart';
 import '../../core/logging/app_logger.dart';
 import '../../features/app_lock/presentation/app_lock_controller.dart';
+import '../../features/backup/data/backup_providers.dart';
 import '../../features/recurring/presentation/recurring_catchup_controller.dart';
 import '../../features/settings/data/user_preferences_repository_provider.dart';
 import '../../features/settings/presentation/appearance_controller.dart';
@@ -62,10 +63,19 @@ class BootstrapController extends _$BootstrapController {
     }
   }
 
+  Future<void> _cleanupStaleBackupTemp() async {
+    try {
+      await ref.read(backupTempStoreProvider).cleanupStale();
+    } on Object {
+      // Cache cleanup must never block startup.
+    }
+  }
+
   Future<void> _start() async {
     state = const BootstrapState.starting();
     AppDatabase? database;
     try {
+      unawaited(_cleanupStaleBackupTemp());
       database = await ref.read(appDatabaseOpenerProvider)();
       await database.ensureReady();
       if (!ref.mounted) {

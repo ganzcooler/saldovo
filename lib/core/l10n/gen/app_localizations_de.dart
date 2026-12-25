@@ -1738,10 +1738,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get moreLastBackupNone => 'Noch kein Backup';
 
   @override
+  String get moreLastBackupUnavailable => '—';
+
+  @override
+  String moreLastBackupValue(String date) {
+    return 'am $date';
+  }
+
+  @override
   String get moreAutoBackup => 'Android-Auto-Backup';
 
   @override
   String get moreAutoBackupDetail => 'Deaktiviert';
+
+  @override
+  String get moreAutoBackupExplanation =>
+      'Weder Cloud-Backup noch Geräteübertragung sichern deine Daten. Backups entstehen nur über „Backup erstellen“.';
 
   @override
   String get moreCsvImport => 'CSV-Import';
@@ -2575,6 +2587,129 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get backupCreateTitle => 'Backup erstellen';
+
+  @override
+  String get backupPassphraseLabel => 'Passphrase';
+
+  @override
+  String get backupPassphraseConfirmLabel => 'Passphrase bestätigen';
+
+  @override
+  String get backupShowPassphrase => 'Passphrase anzeigen';
+
+  @override
+  String get backupHidePassphrase => 'Passphrase ausblenden';
+
+  @override
+  String get backupShowConfirmation => 'Bestätigung anzeigen';
+
+  @override
+  String get backupHideConfirmation => 'Bestätigung ausblenden';
+
+  @override
+  String get backupPassphraseHint =>
+      'Mindestens 12 Zeichen. Leerzeichen am Anfang und Ende zählen mit.';
+
+  @override
+  String get backupPassphraseRequired => 'Bitte gib eine Passphrase ein.';
+
+  @override
+  String get backupPassphraseTooShort =>
+      'Die Passphrase muss mindestens 12 Zeichen lang sein.';
+
+  @override
+  String get backupPassphraseTooLong =>
+      'Die Passphrase darf höchstens 1024 UTF-8-Bytes lang sein.';
+
+  @override
+  String get backupPassphraseCommon =>
+      'Diese Passphrase ist zu häufig und nicht sicher genug.';
+
+  @override
+  String get backupPassphraseWeak =>
+      'Diese Passphrase ist zu schwach. Verwende mehr Wörter oder Zeichen.';
+
+  @override
+  String get backupPassphraseMismatch =>
+      'Die Passphrasen stimmen nicht überein.';
+
+  @override
+  String get backupPassphraseStrengthLabel => 'Passphrase-Stärke';
+
+  @override
+  String get backupPassphraseStrengthChecking => 'Stärke wird geprüft…';
+
+  @override
+  String get backupPassphraseStrengthWeak => 'Zu schwach';
+
+  @override
+  String get backupPassphraseStrengthFair =>
+      'Mittlere Stärke – besser eine längere oder zufälligere Passphrase verwenden.';
+
+  @override
+  String get backupPassphraseStrengthStrong => 'Starke Passphrase';
+
+  @override
+  String get backupPassphraseRecoveryHint =>
+      'Die Passphrase wird nicht gespeichert und kann nicht wiederhergestellt werden. Ohne sie ist keine Wiederherstellung möglich.';
+
+  @override
+  String get backupPassphrasePinHint => 'Verwende nicht deine Geräte-PIN.';
+
+  @override
+  String get backupIncludeDeletedHint =>
+      'Das Backup enthält auch gelöschte Einträge und ist verschlüsselt.';
+
+  @override
+  String get backupGeneratePassphrase => 'Passphrase generieren';
+
+  @override
+  String get backupGeneratedPassphraseTitle => 'Generierte Passphrase';
+
+  @override
+  String get backupGeneratedPassphraseHint =>
+      'Wird nur jetzt angezeigt. Sichere sie, bevor du fortfährst.';
+
+  @override
+  String get backupConfirmSaved =>
+      'Ich habe die Passphrase gesichert – ohne sie ist keine Wiederherstellung möglich';
+
+  @override
+  String get backupShare => 'Teilen';
+
+  @override
+  String get backupSaveToFile => 'In Datei speichern';
+
+  @override
+  String get backupPhaseEncrypting => 'Verschlüsseln…';
+
+  @override
+  String get backupPhasePreparingFile => 'Datei vorbereiten…';
+
+  @override
+  String get backupExportProgressLabel => 'Backup wird erstellt';
+
+  @override
+  String get backupCancelExport => 'Abbrechen';
+
+  @override
+  String get backupSuccessTitle => 'Backup erstellt';
+
+  @override
+  String backupSuccessLastBackup(String date) {
+    return 'Zuletzt gesichert am $date';
+  }
+
+  @override
+  String backupSuccessFileName(String fileName) {
+    return 'Datei: $fileName';
+  }
+
+  @override
+  String get backupDone => 'Fertig';
+
+  @override
   String get errorValidation =>
       'Die Eingabe ist ungültig. Bitte prüfe deine Angaben.';
 
@@ -2593,6 +2728,19 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errorCryptoUnsupportedVersion =>
       'Bitte aktualisiere Saldovo, um diese Daten zu öffnen.';
+
+  @override
+  String get errorCryptoUnsupported =>
+      'Dieses Backup-Format wird nicht unterstützt.';
+
+  @override
+  String get errorCryptoInvalidParameters => 'Die Backup-Datei ist ungültig.';
+
+  @override
+  String get errorCryptoFileTooLarge => 'Die Backup-Datei ist zu groß.';
+
+  @override
+  String get errorCryptoCorrupt => 'Die Backup-Datei ist beschädigt.';
 
   @override
   String get errorImport =>

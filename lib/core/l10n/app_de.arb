@@ -842,8 +842,16 @@
   "moreRestoreBackup": "Backup wiederherstellen",
   "moreLastBackup": "Zuletzt gesichert",
   "moreLastBackupNone": "Noch kein Backup",
+  "moreLastBackupUnavailable": "—",
+  "moreLastBackupValue": "am {date}",
+  "@moreLastBackupValue": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
   "moreAutoBackup": "Android-Auto-Backup",
   "moreAutoBackupDetail": "Deaktiviert",
+  "moreAutoBackupExplanation": "Weder Cloud-Backup noch Geräteübertragung sichern deine Daten. Backups entstehen nur über „Backup erstellen“.",
   "moreCsvImport": "CSV-Import",
   "moreDeleteAllData": "Alle Daten löschen",
   "moreAppearance": "Design & Textgröße",
@@ -1200,11 +1208,62 @@
     }
   },
 
+  "backupCreateTitle": "Backup erstellen",
+  "backupPassphraseLabel": "Passphrase",
+  "backupPassphraseConfirmLabel": "Passphrase bestätigen",
+  "backupShowPassphrase": "Passphrase anzeigen",
+  "backupHidePassphrase": "Passphrase ausblenden",
+  "backupShowConfirmation": "Bestätigung anzeigen",
+  "backupHideConfirmation": "Bestätigung ausblenden",
+  "backupPassphraseHint": "Mindestens 12 Zeichen. Leerzeichen am Anfang und Ende zählen mit.",
+  "backupPassphraseRequired": "Bitte gib eine Passphrase ein.",
+  "backupPassphraseTooShort": "Die Passphrase muss mindestens 12 Zeichen lang sein.",
+  "backupPassphraseTooLong": "Die Passphrase darf höchstens 1024 UTF-8-Bytes lang sein.",
+  "backupPassphraseCommon": "Diese Passphrase ist zu häufig und nicht sicher genug.",
+  "backupPassphraseWeak": "Diese Passphrase ist zu schwach. Verwende mehr Wörter oder Zeichen.",
+  "backupPassphraseMismatch": "Die Passphrasen stimmen nicht überein.",
+  "backupPassphraseStrengthLabel": "Passphrase-Stärke",
+  "backupPassphraseStrengthChecking": "Stärke wird geprüft…",
+  "backupPassphraseStrengthWeak": "Zu schwach",
+  "backupPassphraseStrengthFair": "Mittlere Stärke – besser eine längere oder zufälligere Passphrase verwenden.",
+  "backupPassphraseStrengthStrong": "Starke Passphrase",
+  "backupPassphraseRecoveryHint": "Die Passphrase wird nicht gespeichert und kann nicht wiederhergestellt werden. Ohne sie ist keine Wiederherstellung möglich.",
+  "backupPassphrasePinHint": "Verwende nicht deine Geräte-PIN.",
+  "backupIncludeDeletedHint": "Das Backup enthält auch gelöschte Einträge und ist verschlüsselt.",
+  "backupGeneratePassphrase": "Passphrase generieren",
+  "backupGeneratedPassphraseTitle": "Generierte Passphrase",
+  "backupGeneratedPassphraseHint": "Wird nur jetzt angezeigt. Sichere sie, bevor du fortfährst.",
+  "backupConfirmSaved": "Ich habe die Passphrase gesichert – ohne sie ist keine Wiederherstellung möglich",
+  "backupShare": "Teilen",
+  "backupSaveToFile": "In Datei speichern",
+  "backupPhaseEncrypting": "Verschlüsseln…",
+  "backupPhasePreparingFile": "Datei vorbereiten…",
+  "backupExportProgressLabel": "Backup wird erstellt",
+  "backupCancelExport": "Abbrechen",
+  "backupSuccessTitle": "Backup erstellt",
+  "backupSuccessLastBackup": "Zuletzt gesichert am {date}",
+  "@backupSuccessLastBackup": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "backupSuccessFileName": "Datei: {fileName}",
+  "@backupSuccessFileName": {
+    "placeholders": {
+      "fileName": { "type": "String" }
+    }
+  },
+  "backupDone": "Fertig",
+
   "errorValidation": "Die Eingabe ist ungültig. Bitte prüfe deine Angaben.",
   "errorNotFound": "Der Eintrag wurde nicht gefunden. Bitte kehre zurück und versuche es erneut.",
   "errorCrypto": "Die Daten konnten nicht entschlüsselt werden. Prüfe die Passphrase und versuche es erneut.",
   "errorCryptoWrongPassphrase": "Passphrase falsch oder Datei beschädigt.",
   "errorCryptoUnsupportedVersion": "Bitte aktualisiere Saldovo, um diese Daten zu öffnen.",
+  "errorCryptoUnsupported": "Dieses Backup-Format wird nicht unterstützt.",
+  "errorCryptoInvalidParameters": "Die Backup-Datei ist ungültig.",
+  "errorCryptoFileTooLarge": "Die Backup-Datei ist zu groß.",
+  "errorCryptoCorrupt": "Die Backup-Datei ist beschädigt.",
   "errorImport": "Der Import konnte nicht abgeschlossen werden. Es wurden keine Buchungen gespeichert. Bitte versuche es erneut.",
   "errorStorage": "Die Daten konnten nicht gespeichert werden. Es wurden keine Änderungen übernommen. Bitte versuche es erneut.",
   "errorStorageCorrupt": "Die gespeicherten Daten konnten nicht gelesen werden. Bitte versuche es erneut.",

@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/app_formats.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -8,18 +10,34 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/app_tappable.dart';
+import '../../backup/data/backup_providers.dart';
 import 'more_entry.dart';
 
 /// Settings hub reached from the Mehr slot.
 ///
 /// The five groups are fixed by the design system. Feature tickets replace the
 /// placeholder destinations with their real screens.
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
 
+  String _lastBackupValue(
+    AppLocalizations l10n,
+    AsyncValue<DateTime?> lastBackup,
+  ) {
+    return lastBackup.when(
+      data: (DateTime? value) => value == null
+          ? l10n.moreLastBackupNone
+          : l10n.moreLastBackupValue(AppFormats.dateTime(value.toLocal())),
+      loading: () => l10n.moreLastBackupUnavailable,
+      error: (Object error, StackTrace stackTrace) =>
+          l10n.moreLastBackupUnavailable,
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
+    final AsyncValue<DateTime?> lastBackup = ref.watch(lastBackupAtProvider);
     return AppScreenScaffold(
       title: l10n.moreTitle,
       showBackButton: true,
@@ -51,12 +69,13 @@ class MoreScreen extends StatelessWidget {
                 _MoreInfoRow(
                   icon: Icons.schedule_outlined,
                   title: l10n.moreLastBackup,
-                  value: l10n.moreLastBackupNone,
+                  value: _lastBackupValue(l10n, lastBackup),
                 ),
                 _MoreInfoRow(
                   icon: Icons.shield_outlined,
                   title: l10n.moreAutoBackup,
                   value: l10n.moreAutoBackupDetail,
+                  detail: l10n.moreAutoBackupExplanation,
                 ),
               ],
             ),
@@ -274,22 +293,28 @@ class _MoreInfoRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.value,
+    this.detail,
   });
 
   final IconData icon;
   final String title;
   final String value;
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
     final SaldovoColors colors = context.saldovoColors;
+    final String semanticsLabel = detail == null
+        ? '$title, $value'
+        : '$title, $value, $detail';
     return Semantics(
       container: true,
-      label: '$title, $value',
+      label: semanticsLabel,
       excludeSemantics: true,
       child: _RowContent(
         icon: icon,
         title: title,
+        detail: detail,
         trailing: Flexible(
           child: Text(
             value,
