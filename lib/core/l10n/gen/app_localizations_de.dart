@@ -1780,6 +1780,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get moreVersionValue => '—';
 
   @override
+  String moreVersionBuildValue(String version, int build) {
+    return '$version · Build $build';
+  }
+
+  @override
   String get moreLicense => 'Lizenz';
 
   @override
@@ -1793,6 +1798,73 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get moreDiagnostics => 'Diagnose';
+
+  @override
+  String get openSourceLoading => 'Lizenzen werden geladen…';
+
+  @override
+  String get openSourceLoadError => 'Lizenzen konnten nicht geladen werden.';
+
+  @override
+  String get openSourceEmptyTitle => 'Keine Lizenzeinträge';
+
+  @override
+  String get openSourceEmptyDescription =>
+      'Es sind keine gebündelten Lizenzeinträge vorhanden.';
+
+  @override
+  String get openSourceColumnPackage => 'Paket';
+
+  @override
+  String get openSourceColumnLicense => 'Lizenz';
+
+  @override
+  String openSourceRowSemantics(String package, String license) {
+    return 'Paket: $package, Lizenz: $license';
+  }
+
+  @override
+  String get privacyIntro =>
+      'Saldovo ist eine vollständig lokale Finanz-App. Alle Daten bleiben auf diesem Gerät.';
+
+  @override
+  String get privacyLocalTitle => 'Alle Daten bleiben lokal';
+
+  @override
+  String get privacyLocalBody =>
+      'Konten, Kategorien, Buchungen, Budgets und Einstellungen werden ausschließlich auf diesem Gerät gespeichert. Es gibt kein Konto, kein Login und keine Synchronisierung.';
+
+  @override
+  String get privacyTelemetryTitle => 'Keine Telemetrie';
+
+  @override
+  String get privacyTelemetryBody =>
+      'Saldovo sendet keine Telemetrie, keine Absturzberichte und keine Nutzungsdaten. Diagnose-Logs bleiben lokal und werden nur über das System-Teilen geteilt, wenn du sie ausdrücklich exportierst.';
+
+  @override
+  String get privacyFlagSecureTitle => 'Screenshots blockiert (FLAG_SECURE)';
+
+  @override
+  String get privacyFlagSecureBody =>
+      'Die App setzt systemweit FLAG_SECURE. Dadurch sind Screenshots und die Vorschau in den letzten Apps blockiert.';
+
+  @override
+  String get privacyBackupTitle => 'Backup-Verschlüsselung';
+
+  @override
+  String get privacyBackupBody =>
+      'Backups werden lokal mit deiner Passphrase verschlüsselt (Argon2id und AES-256-GCM). Die Passphrase wird nicht gespeichert; ohne sie ist keine Wiederherstellung möglich.';
+
+  @override
+  String get privacyCloudTitle => 'Keine Cloud';
+
+  @override
+  String get privacyCloudBody =>
+      'Es gibt keinen Cloud-Speicher, keinen Sync und keine Serververbindung. Android-Auto-Backup und Geräteübertragung sind deaktiviert; Backups entstehen nur ausdrücklich über „Backup erstellen“.';
+
+  @override
+  String get privacyOfflineNote =>
+      'Alle Inhalte sind in der App gebündelt und offline verfügbar. Es werden keine Browser- oder Netzwerkdienste aufgerufen.';
 
   @override
   String get placeholderTitle => 'Noch nicht verfügbar';
@@ -1944,6 +2016,98 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get diagnosticsExportNoLogs => 'Keine Logdateien vorhanden.';
+
+  @override
+  String get diagnosticsInfoHeading => 'System';
+
+  @override
+  String get diagnosticsBuildLabel => 'Build';
+
+  @override
+  String get diagnosticsSchemaVersionLabel => 'Schema-Version';
+
+  @override
+  String get diagnosticsLastErrorLabel => 'Letzter Fehler';
+
+  @override
+  String get diagnosticsUnavailable => '—';
+
+  @override
+  String get diagnosticsCountsHeading => 'Bestände';
+
+  @override
+  String get diagnosticsCountAccounts => 'Konten';
+
+  @override
+  String get diagnosticsCountCategories => 'Kategorien';
+
+  @override
+  String get diagnosticsCountTransactions => 'Buchungen';
+
+  @override
+  String get diagnosticsCountBudgets => 'Budgets';
+
+  @override
+  String get diagnosticsCountRecurringRules => 'Regeln';
+
+  @override
+  String get diagnosticsCountImportBatches => 'Importe';
+
+  @override
+  String get diagnosticsLogsHeading => 'Logs';
+
+  @override
+  String get diagnosticsLogsLoading => 'Logs werden geladen…';
+
+  @override
+  String diagnosticsLogEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Logeinträge',
+      one: '1 Logeintrag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get diagnosticsNoLogs => 'Keine Logeinträge';
+
+  @override
+  String get diagnosticsNoLogsDescription =>
+      'Sobald Warnungen oder Fehler protokolliert werden, erscheinen sie hier.';
+
+  @override
+  String get diagnosticsExportLogs => 'Logs exportieren/teilen';
+
+  @override
+  String get diagnosticsDeleteLogs => 'Logs löschen';
+
+  @override
+  String get diagnosticsExporting => 'Wird exportiert…';
+
+  @override
+  String get diagnosticsDeleting => 'Logs werden gelöscht…';
+
+  @override
+  String get diagnosticsExported => 'Diagnose wurde exportiert.';
+
+  @override
+  String get diagnosticsLogsDeleted => 'Logs gelöscht.';
+
+  @override
+  String get diagnosticsLoadError => 'Diagnose konnte nicht geladen werden.';
+
+  @override
+  String get diagnosticsDeleteDialogTitle => 'Logs löschen?';
+
+  @override
+  String get diagnosticsDeleteDialogBody =>
+      'Alle lokalen Logeinträge werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get diagnosticsLoggingNote =>
+      'Logs bleiben lokal. Es gibt keine Telemetrie und kein Remote-Logging.';
 
   @override
   String get appearanceTitle => 'Darstellung';

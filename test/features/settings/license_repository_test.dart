@@ -1,0 +1,49 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:saldovo/features/settings/data/flutter_license_repository.dart';
+import 'package:saldovo/features/settings/domain/app_license.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  tearDown(LicenseRegistry.reset);
+
+  test(
+    'loads bundled registry entries with packages and license text',
+    () async {
+      LicenseRegistry.reset();
+      LicenseRegistry.addLicense(() {
+        return Stream<LicenseEntry>.fromIterable(<LicenseEntry>[
+          const LicenseEntryWithLineBreaks(<String>[
+            'zeta_pkg',
+          ], 'Zeta license'),
+          const LicenseEntryWithLineBreaks(<String>[
+            'alpha_pkg',
+          ], 'Alpha license'),
+        ]);
+      });
+
+      final List<AppLicenseEntry> entries =
+          await const FlutterLicenseRepository().loadLicenses();
+
+      expect(entries, hasLength(2));
+      expect(entries.first.packages, <String>['alpha_pkg']);
+      expect(entries.first.text, 'Alpha license');
+      expect(entries.last.packages, <String>['zeta_pkg']);
+    },
+  );
+
+  test('propagates registry stream failures for the retry state', () async {
+    LicenseRegistry.reset();
+    LicenseRegistry.addLicense(() {
+      return Stream<LicenseEntry>.error(StateError('registry broken'));
+    });
+
+    await expectLater(
+      const FlutterLicenseRepository().loadLicenses(),
+      throwsA(isA<StateError>()),
+    );
+  });
+}

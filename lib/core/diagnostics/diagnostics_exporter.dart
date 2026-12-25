@@ -11,8 +11,12 @@ import '../errors/app_failure.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../lifecycle/system_surface_guard.dart';
 import '../storage/app_storage_paths.dart';
+import 'diagnostics_log_store.dart';
 
 part 'diagnostics_exporter.g.dart';
+
+/// Writes the diagnostics bundle and hands it to the system share sheet.
+typedef DiagnosticsShare = Future<void> Function(List<String> paths);
 
 abstract interface class DiagnosticsExporter {
   /// Writes a technical diagnostics bundle without financial data and opens
@@ -21,10 +25,17 @@ abstract interface class DiagnosticsExporter {
 }
 
 class FileDiagnosticsExporter implements DiagnosticsExporter {
-  FileDiagnosticsExporter({SystemSurfaceGuard? surfaceGuard})
-    : _surfaceGuard = surfaceGuard ?? SystemSurfaceGuard();
+  FileDiagnosticsExporter({
+    SystemSurfaceGuard? surfaceGuard,
+    this.logStore,
+    this.temporaryDirectory,
+    this.share,
+  }) : _surfaceGuard = surfaceGuard ?? SystemSurfaceGuard();
 
   final SystemSurfaceGuard _surfaceGuard;
+  final DiagnosticsLogStore? logStore;
+  final Future<Directory> Function()? temporaryDirectory;
+  final DiagnosticsShare? share;
 
   @override
   Future<String> export({Object? lastError}) async {
@@ -32,8 +43,8 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
       final AppLocalizations l10n = await AppLocalizations.delegate.load(
         const Locale('de'),
       );
-      final Directory temp = await getTemporaryDirectory();
-      final Directory support = await getApplicationSupportDirectory();
+      final Directory temp =
+          await (temporaryDirectory ?? getTemporaryDirectory)();
       await temp.create(recursive: true);
       final DateTime now = DateTime.now().toUtc();
       final StringBuffer contents = StringBuffer()
@@ -49,25 +60,16 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
         );
       }
 
-      final Directory logsDirectory = Directory(
-        p.join(support.path, AppStoragePaths.logsDirectoryName),
-      );
-      List<File> logFiles = const <File>[];
-      if (await logsDirectory.exists()) {
-        logFiles = await logsDirectory
-            .list()
-            .where((FileSystemEntity entity) => entity is File)
-            .cast<File>()
-            .toList();
-        logFiles.sort((File a, File b) => a.path.compareTo(b.path));
-      }
-      if (logFiles.isEmpty) {
+      final DiagnosticsLogStore logStore =
+          this.logStore ?? DeviceDiagnosticsLogStore();
+      final DiagnosticsLogSummary summary = await logStore.read();
+      if (summary.files.isEmpty) {
         contents.writeln(l10n.diagnosticsExportNoLogs);
       } else {
-        for (final File file in logFiles) {
+        for (final DiagnosticsLogFile file in summary.files) {
           contents
-            ..writeln('--- ${p.basename(file.path)} ---')
-            ..writeln(await file.readAsString());
+            ..writeln('--- ${file.name} ---')
+            ..writeln(file.content);
         }
       }
 
@@ -85,14 +87,19 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
         ),
       );
       await exportFile.writeAsString(contents.toString(), flush: true);
-      await _surfaceGuard.run(
-        () => SharePlus.instance.share(
+      await _surfaceGuard.run(() async {
+        final DiagnosticsShare? share = this.share;
+        if (share != null) {
+          await share(<String>[exportFile.path]);
+          return;
+        }
+        await SharePlus.instance.share(
           ShareParams(
             files: <XFile>[XFile(exportFile.path, mimeType: 'text/plain')],
             title: l10n.diagnosticsExportTitle,
           ),
-        ),
-      );
+        );
+      });
       return exportFile.path;
     } on Object {
       throw const StorageFailure();
@@ -104,5 +111,6 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
 DiagnosticsExporter diagnosticsExporter(Ref ref) {
   return FileDiagnosticsExporter(
     surfaceGuard: ref.watch(systemSurfaceGuardProvider),
+    logStore: ref.watch(diagnosticsLogStoreProvider),
   );
 }

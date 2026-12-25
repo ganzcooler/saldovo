@@ -860,11 +860,45 @@
   "moreColorSchemeValue": "Saldovo Grün · fest",
   "moreVersion": "Version",
   "moreVersionValue": "—",
+  "moreVersionBuildValue": "{version} · Build {build}",
+  "@moreVersionBuildValue": {
+    "placeholders": {
+      "version": { "type": "String" },
+      "build": { "type": "int" }
+    }
+  },
   "moreLicense": "Lizenz",
   "moreLicenseValue": "GPL-3.0",
   "moreOpenSource": "Open-Source-Lizenzen",
   "morePrivacy": "Datenschutz",
   "moreDiagnostics": "Diagnose",
+
+  "openSourceLoading": "Lizenzen werden geladen…",
+  "openSourceLoadError": "Lizenzen konnten nicht geladen werden.",
+  "openSourceEmptyTitle": "Keine Lizenzeinträge",
+  "openSourceEmptyDescription": "Es sind keine gebündelten Lizenzeinträge vorhanden.",
+  "openSourceColumnPackage": "Paket",
+  "openSourceColumnLicense": "Lizenz",
+  "openSourceRowSemantics": "Paket: {package}, Lizenz: {license}",
+  "@openSourceRowSemantics": {
+    "placeholders": {
+      "package": { "type": "String" },
+      "license": { "type": "String" }
+    }
+  },
+
+  "privacyIntro": "Saldovo ist eine vollständig lokale Finanz-App. Alle Daten bleiben auf diesem Gerät.",
+  "privacyLocalTitle": "Alle Daten bleiben lokal",
+  "privacyLocalBody": "Konten, Kategorien, Buchungen, Budgets und Einstellungen werden ausschließlich auf diesem Gerät gespeichert. Es gibt kein Konto, kein Login und keine Synchronisierung.",
+  "privacyTelemetryTitle": "Keine Telemetrie",
+  "privacyTelemetryBody": "Saldovo sendet keine Telemetrie, keine Absturzberichte und keine Nutzungsdaten. Diagnose-Logs bleiben lokal und werden nur über das System-Teilen geteilt, wenn du sie ausdrücklich exportierst.",
+  "privacyFlagSecureTitle": "Screenshots blockiert (FLAG_SECURE)",
+  "privacyFlagSecureBody": "Die App setzt systemweit FLAG_SECURE. Dadurch sind Screenshots und die Vorschau in den letzten Apps blockiert.",
+  "privacyBackupTitle": "Backup-Verschlüsselung",
+  "privacyBackupBody": "Backups werden lokal mit deiner Passphrase verschlüsselt (Argon2id und AES-256-GCM). Die Passphrase wird nicht gespeichert; ohne sie ist keine Wiederherstellung möglich.",
+  "privacyCloudTitle": "Keine Cloud",
+  "privacyCloudBody": "Es gibt keinen Cloud-Speicher, keinen Sync und keine Serververbindung. Android-Auto-Backup und Geräteübertragung sind deaktiviert; Backups entstehen nur ausdrücklich über „Backup erstellen“.",
+  "privacyOfflineNote": "Alle Inhalte sind in der App gebündelt und offline verfügbar. Es werden keine Browser- oder Netzwerkdienste aufgerufen.",
 
   "placeholderTitle": "Noch nicht verfügbar",
   "placeholderDescription": "Dieser Bereich wird in einem späteren Schritt ergänzt.",
@@ -914,6 +948,39 @@
   "diagnosticsExportSchema": "Schema",
   "diagnosticsExportErrorType": "Fehlertyp",
   "diagnosticsExportNoLogs": "Keine Logdateien vorhanden.",
+
+  "diagnosticsInfoHeading": "System",
+  "diagnosticsBuildLabel": "Build",
+  "diagnosticsSchemaVersionLabel": "Schema-Version",
+  "diagnosticsLastErrorLabel": "Letzter Fehler",
+  "diagnosticsUnavailable": "—",
+  "diagnosticsCountsHeading": "Bestände",
+  "diagnosticsCountAccounts": "Konten",
+  "diagnosticsCountCategories": "Kategorien",
+  "diagnosticsCountTransactions": "Buchungen",
+  "diagnosticsCountBudgets": "Budgets",
+  "diagnosticsCountRecurringRules": "Regeln",
+  "diagnosticsCountImportBatches": "Importe",
+  "diagnosticsLogsHeading": "Logs",
+  "diagnosticsLogsLoading": "Logs werden geladen…",
+  "diagnosticsLogEntryCount": "{count, plural, =1{1 Logeintrag} other{{count} Logeinträge}}",
+  "@diagnosticsLogEntryCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "diagnosticsNoLogs": "Keine Logeinträge",
+  "diagnosticsNoLogsDescription": "Sobald Warnungen oder Fehler protokolliert werden, erscheinen sie hier.",
+  "diagnosticsExportLogs": "Logs exportieren/teilen",
+  "diagnosticsDeleteLogs": "Logs löschen",
+  "diagnosticsExporting": "Wird exportiert…",
+  "diagnosticsDeleting": "Logs werden gelöscht…",
+  "diagnosticsExported": "Diagnose wurde exportiert.",
+  "diagnosticsLogsDeleted": "Logs gelöscht.",
+  "diagnosticsLoadError": "Diagnose konnte nicht geladen werden.",
+  "diagnosticsDeleteDialogTitle": "Logs löschen?",
+  "diagnosticsDeleteDialogBody": "Alle lokalen Logeinträge werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
+  "diagnosticsLoggingNote": "Logs bleiben lokal. Es gibt keine Telemetrie und kein Remote-Logging.",
 
   "appearanceTitle": "Darstellung",
   "appearanceThemeSection": "Design",

@@ -23,8 +23,11 @@ import 'package:saldovo/features/settings/domain/user_preferences.dart';
 import 'package:saldovo/features/settings/presentation/appearance_controller.dart';
 import 'package:saldovo/features/reports/presentation/reports_screen.dart';
 import 'package:saldovo/features/settings/presentation/appearance_screen.dart';
+import 'package:saldovo/features/settings/presentation/diagnostics_screen.dart';
 import 'package:saldovo/features/settings/presentation/more_entry.dart';
 import 'package:saldovo/features/settings/presentation/more_screen.dart';
+import 'package:saldovo/features/settings/presentation/open_source_licenses_screen.dart';
+import 'package:saldovo/features/settings/presentation/privacy_screen.dart';
 import 'package:saldovo/core/widgets/app_screen_scaffold.dart';
 import 'package:saldovo/core/widgets/saldovo_dock.dart';
 import 'package:saldovo/features/start/presentation/start_screen.dart';
@@ -237,6 +240,15 @@ void main() {
       } else if (entry == MoreEntry.deleteAllData) {
         expect(find.byType(DataResetScreen), findsOneWidget);
         expect(find.text(l10n.dataResetTitle), findsWidgets);
+      } else if (entry == MoreEntry.openSource) {
+        expect(find.byType(OpenSourceLicensesScreen), findsOneWidget);
+        expect(find.text(l10n.moreOpenSource), findsWidgets);
+      } else if (entry == MoreEntry.privacy) {
+        expect(find.byType(PrivacyScreen), findsOneWidget);
+        expect(find.text(l10n.morePrivacy), findsWidgets);
+      } else if (entry == MoreEntry.diagnostics) {
+        expect(find.byType(DiagnosticsScreen), findsOneWidget);
+        expect(find.text(l10n.moreDiagnostics), findsWidgets);
       } else {
         expect(find.text(l10n.placeholderTitle), findsOneWidget);
       }

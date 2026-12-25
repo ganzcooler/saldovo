@@ -21,9 +21,12 @@ import '../../features/recurring/presentation/recurring_rules_screen.dart';
 import '../../features/reports/presentation/monthly_report_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/settings/presentation/appearance_screen.dart';
+import '../../features/settings/presentation/diagnostics_screen.dart';
 import '../../features/settings/presentation/more_entry.dart';
 import '../../features/settings/presentation/more_placeholder_screen.dart';
 import '../../features/settings/presentation/more_screen.dart';
+import '../../features/settings/presentation/open_source_licenses_screen.dart';
+import '../../features/settings/presentation/privacy_screen.dart';
 import 'shell_screen.dart';
 import '../../features/start/presentation/start_screen.dart';
 import '../../features/transactions/domain/transaction_drilldown.dart';
@@ -323,6 +326,15 @@ class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
     }
     if (entry == MoreEntry.deleteAllData) {
       return const DataResetScreen();
+    }
+    if (entry == MoreEntry.openSource) {
+      return const OpenSourceLicensesScreen();
+    }
+    if (entry == MoreEntry.privacy) {
+      return const PrivacyScreen();
+    }
+    if (entry == MoreEntry.diagnostics) {
+      return const DiagnosticsScreen();
     }
     return MorePlaceholderScreen(entry: entry);
   }

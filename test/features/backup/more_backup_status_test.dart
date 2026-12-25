@@ -48,6 +48,15 @@ void main() {
     expect(find.text(l10n.moreLastBackupNone), findsOneWidget);
     expect(find.text(l10n.moreAutoBackupDetail), findsOneWidget);
     expect(find.text(l10n.moreAutoBackupExplanation), findsOneWidget);
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel(
+        '${l10n.moreAutoBackup}, ${l10n.moreAutoBackupDetail}, '
+        '${l10n.moreAutoBackupExplanation}',
+      ),
+      findsOneWidget,
+    );
+    semantics.dispose();
   });
 
   testWidgets('More shows the persisted last backup timestamp locally', (

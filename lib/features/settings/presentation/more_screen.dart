@@ -11,6 +11,8 @@ import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/app_tappable.dart';
 import '../../backup/data/backup_providers.dart';
+import '../../backup/domain/backup_app_info.dart';
+import 'app_info_provider.dart';
 import 'more_entry.dart';
 
 /// Settings hub reached from the Mehr slot.
@@ -34,10 +36,24 @@ class MoreScreen extends ConsumerWidget {
     );
   }
 
+  String _versionValue(
+    AppLocalizations l10n,
+    AsyncValue<BackupAppInfo?> appInfo,
+  ) {
+    return appInfo.when(
+      data: (BackupAppInfo? info) => info == null || info.version.trim().isEmpty
+          ? l10n.moreVersionValue
+          : l10n.moreVersionBuildValue(info.version, info.buildNumber),
+      loading: () => l10n.moreVersionValue,
+      error: (Object error, StackTrace stackTrace) => l10n.moreVersionValue,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
     final AsyncValue<DateTime?> lastBackup = ref.watch(lastBackupAtProvider);
+    final AsyncValue<BackupAppInfo?> appInfo = ref.watch(appInfoProvider);
     return AppScreenScaffold(
       title: l10n.moreTitle,
       showBackButton: true,
@@ -100,10 +116,11 @@ class MoreScreen extends ConsumerWidget {
             _SettingsGroup(
               title: l10n.moreGroupAbout,
               rows: <Widget>[
+                const _MoreBrandRow(),
                 _MoreInfoRow(
                   icon: Icons.info_outline,
                   title: l10n.moreVersion,
-                  value: l10n.moreVersionValue,
+                  value: _versionValue(l10n, appInfo),
                 ),
                 _MoreInfoRow(
                   icon: Icons.gavel_outlined,
@@ -251,6 +268,49 @@ class _RowContent extends StatelessWidget {
             trailing!,
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _MoreBrandRow extends StatelessWidget {
+  const _MoreBrandRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    final SaldovoColors colors = context.saldovoColors;
+    return Semantics(
+      container: true,
+      label: l10n.appTitle,
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: SaldovoSizes.minTouchTarget,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SaldovoSpacing.md,
+            vertical: SaldovoSpacing.sm,
+          ),
+          child: Row(
+            children: <Widget>[
+              Image.asset(
+                'assets/branding/saldovo_app_icon.png',
+                width: 36,
+                height: 36,
+                excludeFromSemantics: true,
+              ),
+              const SizedBox(width: SaldovoSpacing.sm),
+              Expanded(
+                child: Text(
+                  l10n.appTitle,
+                  style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

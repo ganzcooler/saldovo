@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logging/logging.dart';
+import 'package:saldovo/core/diagnostics/last_error_tracker.dart';
 import 'package:saldovo/core/errors/global_error_handlers.dart';
 import 'package:saldovo/core/logging/app_logger.dart';
 import 'package:saldovo/core/logging/log_formatter.dart';
@@ -19,7 +20,33 @@ class _CapturingSink implements LogSink {
 }
 
 void main() {
-  tearDown(AppLogging.resetForTesting);
+  tearDown(() {
+    AppLogging.resetForTesting();
+    LastErrorTracker.reset();
+  });
+
+  test(
+    'error logging records only the technical error type for diagnostics',
+    () {
+      AppLogging.configureForTesting(sinks: <LogSink>[]);
+      AppLogger('test').error(
+        'technical.event',
+        error: Exception('12,50 € groceries at Girokonto'),
+      );
+      expect(LastErrorTracker.lastErrorType, '_Exception');
+      expect(LastErrorTracker.lastErrorType, isNot(contains('12,50')));
+      expect(LastErrorTracker.lastErrorType, isNot(contains('Girokonto')));
+    },
+  );
+
+  test(
+    'configureForApp configures console logging outside release builds',
+    () async {
+      await AppLogging.configureForApp();
+      expect(AppLogging.isConfigured, isTrue);
+      expect(Logger.root.level, Level.INFO);
+    },
+  );
 
   test('formatter writes technical error type only, never error text', () {
     final LogRecord record = LogRecord(

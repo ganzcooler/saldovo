@@ -169,6 +169,24 @@ void main() {
     );
   });
 
+  test('local logging is wired and no notification or telemetry dependencies exist', () {
+    final String mainDart = _read('lib/main.dart');
+    expect(mainDart, contains('AppLogging.configureForApp()'));
+    final String pubspec = _read('pubspec.yaml');
+    for (final String forbidden in <String>[
+      'flutter_local_notifications',
+      'firebase',
+      'sentry',
+      'workmanager',
+      'amplitude',
+      'mixpanel',
+    ]) {
+      expect(pubspec, isNot(contains(forbidden)), reason: forbidden);
+    }
+    final String manifest = _read('android/app/src/main/AndroidManifest.xml');
+    expect(manifest, isNot(contains('POST_NOTIFICATIONS')));
+  });
+
   test('local pipeline files are pinned and local-only', () {
     expect(_read('.fvmrc'), contains('3.50.4'));
     expect(Directory('.github/workflows').existsSync(), isFalse);

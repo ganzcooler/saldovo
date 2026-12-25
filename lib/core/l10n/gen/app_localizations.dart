@@ -3200,6 +3200,12 @@ abstract class AppLocalizations {
   /// **'—'**
   String get moreVersionValue;
 
+  /// No description provided for @moreVersionBuildValue.
+  ///
+  /// In de, this message translates to:
+  /// **'{version} · Build {build}'**
+  String moreVersionBuildValue(String version, int build);
+
   /// No description provided for @moreLicense.
   ///
   /// In de, this message translates to:
@@ -3229,6 +3235,120 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Diagnose'**
   String get moreDiagnostics;
+
+  /// No description provided for @openSourceLoading.
+  ///
+  /// In de, this message translates to:
+  /// **'Lizenzen werden geladen…'**
+  String get openSourceLoading;
+
+  /// No description provided for @openSourceLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Lizenzen konnten nicht geladen werden.'**
+  String get openSourceLoadError;
+
+  /// No description provided for @openSourceEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Lizenzeinträge'**
+  String get openSourceEmptyTitle;
+
+  /// No description provided for @openSourceEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Es sind keine gebündelten Lizenzeinträge vorhanden.'**
+  String get openSourceEmptyDescription;
+
+  /// No description provided for @openSourceColumnPackage.
+  ///
+  /// In de, this message translates to:
+  /// **'Paket'**
+  String get openSourceColumnPackage;
+
+  /// No description provided for @openSourceColumnLicense.
+  ///
+  /// In de, this message translates to:
+  /// **'Lizenz'**
+  String get openSourceColumnLicense;
+
+  /// No description provided for @openSourceRowSemantics.
+  ///
+  /// In de, this message translates to:
+  /// **'Paket: {package}, Lizenz: {license}'**
+  String openSourceRowSemantics(String package, String license);
+
+  /// No description provided for @privacyIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldovo ist eine vollständig lokale Finanz-App. Alle Daten bleiben auf diesem Gerät.'**
+  String get privacyIntro;
+
+  /// No description provided for @privacyLocalTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Daten bleiben lokal'**
+  String get privacyLocalTitle;
+
+  /// No description provided for @privacyLocalBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Konten, Kategorien, Buchungen, Budgets und Einstellungen werden ausschließlich auf diesem Gerät gespeichert. Es gibt kein Konto, kein Login und keine Synchronisierung.'**
+  String get privacyLocalBody;
+
+  /// No description provided for @privacyTelemetryTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Telemetrie'**
+  String get privacyTelemetryTitle;
+
+  /// No description provided for @privacyTelemetryBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldovo sendet keine Telemetrie, keine Absturzberichte und keine Nutzungsdaten. Diagnose-Logs bleiben lokal und werden nur über das System-Teilen geteilt, wenn du sie ausdrücklich exportierst.'**
+  String get privacyTelemetryBody;
+
+  /// No description provided for @privacyFlagSecureTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Screenshots blockiert (FLAG_SECURE)'**
+  String get privacyFlagSecureTitle;
+
+  /// No description provided for @privacyFlagSecureBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Die App setzt systemweit FLAG_SECURE. Dadurch sind Screenshots und die Vorschau in den letzten Apps blockiert.'**
+  String get privacyFlagSecureBody;
+
+  /// No description provided for @privacyBackupTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup-Verschlüsselung'**
+  String get privacyBackupTitle;
+
+  /// No description provided for @privacyBackupBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Backups werden lokal mit deiner Passphrase verschlüsselt (Argon2id und AES-256-GCM). Die Passphrase wird nicht gespeichert; ohne sie ist keine Wiederherstellung möglich.'**
+  String get privacyBackupBody;
+
+  /// No description provided for @privacyCloudTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Cloud'**
+  String get privacyCloudTitle;
+
+  /// No description provided for @privacyCloudBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Es gibt keinen Cloud-Speicher, keinen Sync und keine Serververbindung. Android-Auto-Backup und Geräteübertragung sind deaktiviert; Backups entstehen nur ausdrücklich über „Backup erstellen“.'**
+  String get privacyCloudBody;
+
+  /// No description provided for @privacyOfflineNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Inhalte sind in der App gebündelt und offline verfügbar. Es werden keine Browser- oder Netzwerkdienste aufgerufen.'**
+  String get privacyOfflineNote;
 
   /// No description provided for @placeholderTitle.
   ///
@@ -3499,6 +3619,168 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Keine Logdateien vorhanden.'**
   String get diagnosticsExportNoLogs;
+
+  /// No description provided for @diagnosticsInfoHeading.
+  ///
+  /// In de, this message translates to:
+  /// **'System'**
+  String get diagnosticsInfoHeading;
+
+  /// No description provided for @diagnosticsBuildLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Build'**
+  String get diagnosticsBuildLabel;
+
+  /// No description provided for @diagnosticsSchemaVersionLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Schema-Version'**
+  String get diagnosticsSchemaVersionLabel;
+
+  /// No description provided for @diagnosticsLastErrorLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Letzter Fehler'**
+  String get diagnosticsLastErrorLabel;
+
+  /// No description provided for @diagnosticsUnavailable.
+  ///
+  /// In de, this message translates to:
+  /// **'—'**
+  String get diagnosticsUnavailable;
+
+  /// No description provided for @diagnosticsCountsHeading.
+  ///
+  /// In de, this message translates to:
+  /// **'Bestände'**
+  String get diagnosticsCountsHeading;
+
+  /// No description provided for @diagnosticsCountAccounts.
+  ///
+  /// In de, this message translates to:
+  /// **'Konten'**
+  String get diagnosticsCountAccounts;
+
+  /// No description provided for @diagnosticsCountCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien'**
+  String get diagnosticsCountCategories;
+
+  /// No description provided for @diagnosticsCountTransactions.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen'**
+  String get diagnosticsCountTransactions;
+
+  /// No description provided for @diagnosticsCountBudgets.
+  ///
+  /// In de, this message translates to:
+  /// **'Budgets'**
+  String get diagnosticsCountBudgets;
+
+  /// No description provided for @diagnosticsCountRecurringRules.
+  ///
+  /// In de, this message translates to:
+  /// **'Regeln'**
+  String get diagnosticsCountRecurringRules;
+
+  /// No description provided for @diagnosticsCountImportBatches.
+  ///
+  /// In de, this message translates to:
+  /// **'Importe'**
+  String get diagnosticsCountImportBatches;
+
+  /// No description provided for @diagnosticsLogsHeading.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs'**
+  String get diagnosticsLogsHeading;
+
+  /// No description provided for @diagnosticsLogsLoading.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs werden geladen…'**
+  String get diagnosticsLogsLoading;
+
+  /// No description provided for @diagnosticsLogEntryCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =1{1 Logeintrag} other{{count} Logeinträge}}'**
+  String diagnosticsLogEntryCount(int count);
+
+  /// No description provided for @diagnosticsNoLogs.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Logeinträge'**
+  String get diagnosticsNoLogs;
+
+  /// No description provided for @diagnosticsNoLogsDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Sobald Warnungen oder Fehler protokolliert werden, erscheinen sie hier.'**
+  String get diagnosticsNoLogsDescription;
+
+  /// No description provided for @diagnosticsExportLogs.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs exportieren/teilen'**
+  String get diagnosticsExportLogs;
+
+  /// No description provided for @diagnosticsDeleteLogs.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs löschen'**
+  String get diagnosticsDeleteLogs;
+
+  /// No description provided for @diagnosticsExporting.
+  ///
+  /// In de, this message translates to:
+  /// **'Wird exportiert…'**
+  String get diagnosticsExporting;
+
+  /// No description provided for @diagnosticsDeleting.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs werden gelöscht…'**
+  String get diagnosticsDeleting;
+
+  /// No description provided for @diagnosticsExported.
+  ///
+  /// In de, this message translates to:
+  /// **'Diagnose wurde exportiert.'**
+  String get diagnosticsExported;
+
+  /// No description provided for @diagnosticsLogsDeleted.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs gelöscht.'**
+  String get diagnosticsLogsDeleted;
+
+  /// No description provided for @diagnosticsLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Diagnose konnte nicht geladen werden.'**
+  String get diagnosticsLoadError;
+
+  /// No description provided for @diagnosticsDeleteDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs löschen?'**
+  String get diagnosticsDeleteDialogTitle;
+
+  /// No description provided for @diagnosticsDeleteDialogBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle lokalen Logeinträge werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.'**
+  String get diagnosticsDeleteDialogBody;
+
+  /// No description provided for @diagnosticsLoggingNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Logs bleiben lokal. Es gibt keine Telemetrie und kein Remote-Logging.'**
+  String get diagnosticsLoggingNote;
 
   /// No description provided for @appearanceTitle.
   ///
