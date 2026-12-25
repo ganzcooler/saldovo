@@ -55,6 +55,11 @@ void main() {
       _read('android/app/build.gradle.kts'),
       contains('androidx.appcompat:appcompat'),
     );
+    final String mainActivity = _read(
+      'android/app/src/main/kotlin/de/saldovo/app/MainActivity.kt',
+    );
+    expect(mainActivity, contains('Settings.ACTION_SECURITY_SETTINGS'));
+    expect(mainActivity, contains('MethodChannel'));
     final String pubspec = _read('pubspec.yaml');
     expect(pubspec, contains('local_auth: 3.0.2'));
     expect(pubspec, contains('shared_preferences:'));

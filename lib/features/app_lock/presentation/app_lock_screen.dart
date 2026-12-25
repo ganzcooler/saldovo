@@ -12,6 +12,7 @@ import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_inline_error.dart';
 import 'app_lock_controller.dart';
 import 'app_lock_messages.dart';
+import 'app_lock_security_settings_link.dart';
 
 /// Neutral full-screen lock gate shown before the shell and after timeout.
 class AppLockScreen extends ConsumerStatefulWidget {
@@ -139,6 +140,12 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
                         : () => unawaited(_unlock()),
                     child: Text(buttonLabel),
                   ),
+                  if (issue == AppLockIssue.noDeviceCredential) ...<Widget>[
+                    const SizedBox(height: SaldovoSpacing.xs),
+                    const AppLockSecuritySettingsLink(
+                      alignment: Alignment.center,
+                    ),
+                  ],
                 ],
               ),
             ),

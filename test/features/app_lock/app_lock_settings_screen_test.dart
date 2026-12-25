@@ -8,6 +8,7 @@ import 'package:saldovo/core/errors/error_messages.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/features/app_lock/data/app_lock_authenticator_provider.dart';
 import 'package:saldovo/features/app_lock/data/app_lock_settings_repository_provider.dart';
+import 'package:saldovo/features/app_lock/data/system_settings_launcher_provider.dart';
 import 'package:saldovo/features/app_lock/domain/app_lock_authenticator.dart';
 import 'package:saldovo/features/app_lock/domain/app_lock_settings.dart';
 import 'package:saldovo/features/app_lock/presentation/app_lock_settings_screen.dart';
@@ -17,11 +18,14 @@ import '../../helpers/pump_app.dart';
 
 List<Override> _overrides(
   FakeAppLockSettingsRepository repository,
-  FakeAppLockAuthenticator authenticator,
-) {
+  FakeAppLockAuthenticator authenticator, {
+  FakeSystemSettingsLauncher? launcher,
+}) {
   return <Override>[
     appLockSettingsRepositoryProvider.overrideWithValue(repository),
     appLockAuthenticatorProvider.overrideWithValue(authenticator),
+    if (launcher != null)
+      systemSettingsLauncherProvider.overrideWithValue(launcher),
   ];
 }
 
@@ -74,32 +78,49 @@ void main() {
   });
 
   testWidgets('no device lock disables the switch with an Android security '
-      'settings explanation', (WidgetTester tester) async {
+      'settings explanation and actionable link', (WidgetTester tester) async {
     final FakeAppLockSettingsRepository repository =
         FakeAppLockSettingsRepository();
     final FakeAppLockAuthenticator authenticator = FakeAppLockAuthenticator()
       ..available = false;
+    final FakeSystemSettingsLauncher launcher = FakeSystemSettingsLauncher();
     await pumpTestApp(
       tester,
       const AppLockSettingsScreen(),
-      overrides: _overrides(repository, authenticator),
+      overrides: _overrides(repository, authenticator, launcher: launcher),
     );
     await tester.pumpAndSettle();
     final AppLocalizations l10n = await AppLocalizations.delegate.load(
       const Locale('de'),
     );
     expect(find.text(l10n.appLockNoDeviceLockTitle), findsOneWidget);
-    expect(
-      find.textContaining('Android-Sicherheitseinstellungen'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Bildschirmsperre'), findsOneWidget);
+    expect(find.text(l10n.appLockNoDeviceLockDescription), findsOneWidget);
     expect(
       tester
           .widget<Switch>(find.byKey(const ValueKey<String>('app-lock-switch')))
           .onChanged,
       isNull,
     );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('app-lock-open-security-settings')),
+    );
+    await tester.pumpAndSettle();
+    expect(launcher.calls, 1);
+    expect(find.text(l10n.appLockOpenSecuritySettingsError), findsNothing);
+
+    launcher.failNext = true;
+    await tester.tap(
+      find.byKey(const ValueKey<String>('app-lock-open-security-settings')),
+    );
+    await tester.pumpAndSettle();
+    expect(launcher.calls, 2);
+    expect(find.text(l10n.appLockOpenSecuritySettingsError), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, l10n.actionRetry));
+    await tester.pumpAndSettle();
+    expect(launcher.calls, 3);
+    expect(find.text(l10n.appLockOpenSecuritySettingsError), findsNothing);
   });
 
   testWidgets('enabling authenticates first, cancel is neutral and timeout '

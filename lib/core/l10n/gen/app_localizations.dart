@@ -3320,6 +3320,18 @@ abstract class AppLocalizations {
   /// **'Richte in den Android-Sicherheitseinstellungen (Einstellungen → Sicherheit → Bildschirmsperre) eine PIN, ein Muster, ein Passwort oder Biometrie ein. Danach kannst du die App-Sperre aktivieren.'**
   String get appLockNoDeviceLockDescription;
 
+  /// No description provided for @appLockOpenSecuritySettings.
+  ///
+  /// In de, this message translates to:
+  /// **'Android-Sicherheitseinstellungen öffnen'**
+  String get appLockOpenSecuritySettings;
+
+  /// No description provided for @appLockOpenSecuritySettingsError.
+  ///
+  /// In de, this message translates to:
+  /// **'Android-Sicherheitseinstellungen konnten nicht geöffnet werden.'**
+  String get appLockOpenSecuritySettingsError;
+
   /// No description provided for @appLockTimeoutTitle.
   ///
   /// In de, this message translates to:

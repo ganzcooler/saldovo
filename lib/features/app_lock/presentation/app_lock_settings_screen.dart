@@ -15,6 +15,7 @@ import '../../../core/widgets/error_banner.dart';
 import '../domain/app_lock_settings.dart';
 import 'app_lock_controller.dart';
 import 'app_lock_messages.dart';
+import 'app_lock_security_settings_link.dart';
 
 /// Mehr → Sicherheit → App-Sperre.
 class AppLockSettingsScreen extends ConsumerStatefulWidget {
@@ -180,6 +181,7 @@ class _AppLockSettingsScreenState extends ConsumerState<AppLockSettingsScreen> {
                         color: colors.muted,
                       ),
                     ),
+                    const AppLockSecuritySettingsLink(),
                   ] else if (state.availability ==
                       AppLockAvailability.error) ...<Widget>[
                     const SizedBox(height: SaldovoSpacing.xs),

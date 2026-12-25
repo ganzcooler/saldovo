@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/app_lock/domain/app_lock_authenticator.dart';
 import 'package:saldovo/features/app_lock/domain/app_lock_settings.dart';
+import 'package:saldovo/features/app_lock/domain/system_settings_launcher.dart';
 
 class FakeAppLockSettingsRepository implements AppLockSettingsRepository {
   FakeAppLockSettingsRepository([this.stored = const AppLockSettings()]);
@@ -31,6 +32,20 @@ class FakeAppLockSettingsRepository implements AppLockSettingsRepository {
       throw const StorageFailure();
     }
     stored = settings;
+  }
+}
+
+class FakeSystemSettingsLauncher implements SystemSettingsLauncher {
+  int calls = 0;
+  bool failNext = false;
+
+  @override
+  Future<void> openSecuritySettings() async {
+    calls++;
+    if (failNext) {
+      failNext = false;
+      throw StateError('security settings unavailable');
+    }
   }
 }
 

@@ -878,6 +878,8 @@
   "appLockAvailabilityError": "Gerätesperre konnte nicht geprüft werden.",
   "appLockNoDeviceLockTitle": "Keine Gerätesperre eingerichtet",
   "appLockNoDeviceLockDescription": "Richte in den Android-Sicherheitseinstellungen (Einstellungen → Sicherheit → Bildschirmsperre) eine PIN, ein Muster, ein Passwort oder Biometrie ein. Danach kannst du die App-Sperre aktivieren.",
+  "appLockOpenSecuritySettings": "Android-Sicherheitseinstellungen öffnen",
+  "appLockOpenSecuritySettingsError": "Android-Sicherheitseinstellungen konnten nicht geöffnet werden.",
   "appLockTimeoutTitle": "Sperren nach",
   "appLockTimeoutDetail": "Nach dieser Zeit im Hintergrund wird die App beim Zurückkehren gesperrt.",
   "appLockTimeoutImmediate": "Sofort",

@@ -13,6 +13,7 @@ import 'package:saldovo/core/lifecycle/system_surface_guard.dart';
 import 'package:saldovo/core/widgets/saldovo_dock.dart';
 import 'package:saldovo/features/app_lock/data/app_lock_authenticator_provider.dart';
 import 'package:saldovo/features/app_lock/data/app_lock_settings_repository_provider.dart';
+import 'package:saldovo/features/app_lock/data/system_settings_launcher_provider.dart';
 import 'package:saldovo/features/app_lock/domain/app_lock_authenticator.dart';
 import 'package:saldovo/features/app_lock/domain/app_lock_settings.dart';
 import 'package:saldovo/features/app_lock/presentation/app_lock_controller.dart';
@@ -30,6 +31,7 @@ Future<void> _pumpApp(
   required FakeAppLockSettingsRepository repository,
   required FakeAppLockAuthenticator authenticator,
   DateTime Function()? clock,
+  FakeSystemSettingsLauncher? settingsLauncher,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -41,6 +43,8 @@ Future<void> _pumpApp(
         appLockSettingsRepositoryProvider.overrideWithValue(repository),
         appLockAuthenticatorProvider.overrideWithValue(authenticator),
         if (clock != null) appLockClockProvider.overrideWithValue(clock),
+        if (settingsLauncher != null)
+          systemSettingsLauncherProvider.overrideWithValue(settingsLauncher),
       ],
       child: const SaldovoApp(),
     ),
@@ -159,6 +163,45 @@ void main() {
       expect(find.byType(StartScreen), findsOneWidget);
     });
   }
+
+  testWidgets('lock screen without device credential explains and links to '
+      'Android security settings without bypassing the lock', (
+    WidgetTester tester,
+  ) async {
+    final AppDatabase db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await DriftUserPreferencesRepository(db).setOnboardingCompleted(true);
+    final FakeAppLockSettingsRepository repository =
+        FakeAppLockSettingsRepository(const AppLockSettings(enabled: true));
+    final FakeAppLockAuthenticator authenticator = FakeAppLockAuthenticator()
+      ..queuedResults.add(AppLockAuthResult.noDeviceCredential);
+    final FakeSystemSettingsLauncher launcher = FakeSystemSettingsLauncher();
+    await _pumpApp(
+      tester,
+      db: db,
+      repository: repository,
+      authenticator: authenticator,
+      settingsLauncher: launcher,
+    );
+    await tester.pumpAndSettle();
+    final AppLocalizations l10n = await _l10n();
+
+    expect(find.byType(AppLockScreen), findsOneWidget);
+    expect(find.byType(StartScreen), findsNothing);
+    expect(find.text(l10n.appLockNoDeviceCredentialMessage), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('app-lock-open-security-settings')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('app-lock-open-security-settings')),
+    );
+    await tester.pumpAndSettle();
+    expect(launcher.calls, 1);
+    expect(find.byType(AppLockScreen), findsOneWidget);
+    expect(find.byType(StartScreen), findsNothing);
+  });
 
   testWidgets('unlock shows inline progress while the system dialog is open '
       'and cancellation re-enables the button', (WidgetTester tester) async {
