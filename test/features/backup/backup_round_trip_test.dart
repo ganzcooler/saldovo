@@ -41,11 +41,8 @@ void main() {
     final DateTime now = DateTime.utc(2026, 12, 25, 10, 15);
     final EncryptedBackup encrypted = await encryptBackupFile(
       snapshot: snapshot,
-      metadata: BackupMetadata(
-        createdAt: now,
-        exportedAt: now,
-        appVersion: '1.0.0',
-        buildNumber: 1,
+      metadata: sampleBackupMetadata(
+        at: now,
         schemaVersion: AppDatabase.currentSchemaVersion,
       ),
       passphrase: 'correct horse battery staple',
@@ -111,11 +108,8 @@ void main() {
       expect(snapshot.counts['transactions'], count);
       final EncryptedBackup encrypted = await encryptBackupFile(
         snapshot: snapshot,
-        metadata: BackupMetadata(
-          createdAt: now,
-          exportedAt: now,
-          appVersion: '1.0.0',
-          buildNumber: 1,
+        metadata: sampleBackupMetadata(
+          at: now,
           schemaVersion: AppDatabase.currentSchemaVersion,
         ),
         passphrase: 'correct horse battery staple',
@@ -192,6 +186,7 @@ void main() {
       await expectLater(
         service.export(
           passphrase: 'Correct Horse Geheim 123',
+          title: 'Saldovo Backup',
           target: BackupExportTarget.share,
           cancelToken: BackupCancelToken(),
         ),

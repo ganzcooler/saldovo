@@ -1,26 +1,41 @@
 import 'backup_format.dart';
 
+/// Logical payload table keys shared by snapshot, reader and container code.
+abstract final class BackupPayloadKeys {
+  static const String accounts = 'accounts';
+  static const String categories = 'categories';
+  static const String transactions = 'transactions';
+  static const String budgets = 'budgets';
+  static const String recurringRules = 'recurringRules';
+  static const String importBatches = 'importBatches';
+  static const String importProblems = 'importProblems';
+  static const String importMappingTemplates = 'importMappingTemplates';
+  static const String userPreferences = 'userPreferences';
+
+  static const List<String> all = <String>[
+    accounts,
+    categories,
+    transactions,
+    budgets,
+    recurringRules,
+    importBatches,
+    importProblems,
+    importMappingTemplates,
+    userPreferences,
+  ];
+}
+
 /// Logical payload keys, in the fixed order used by the backup format.
-const List<String> backupPayloadTableKeys = <String>[
-  'accounts',
-  'categories',
-  'transactions',
-  'budgets',
-  'recurringRules',
-  'importBatches',
-  'importProblems',
-  'importMappingTemplates',
-  'userPreferences',
-];
+const List<String> backupPayloadTableKeys = BackupPayloadKeys.all;
 
 /// Counts shown to the user on restore confirmation.
 const List<String> backupUserCountKeys = <String>[
-  'accounts',
-  'categories',
-  'transactions',
-  'budgets',
-  'recurringRules',
-  'importBatches',
+  BackupPayloadKeys.accounts,
+  BackupPayloadKeys.categories,
+  BackupPayloadKeys.transactions,
+  BackupPayloadKeys.budgets,
+  BackupPayloadKeys.recurringRules,
+  BackupPayloadKeys.importBatches,
 ];
 
 /// Logical snapshot of all exportable tables, including soft deletes.
@@ -54,7 +69,7 @@ Map<String, Object?> buildBackupPayload({
     'format': BackupFormat.payloadFormat,
     'formatVersion': BackupFormat.formatVersion,
     'schemaVersion': metadata.schemaVersion,
-    'exportedAt': metadata.exportedAt.toUtc().toIso8601String(),
+    'exportedAt': BackupFormat.formatUtcTimestamp(metadata.exportedAt),
     'app': <String, Object?>{
       'version': metadata.appVersion,
       'buildNumber': metadata.buildNumber,

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:saldovo/features/backup/data/backup_export_service.dart';
 import 'package:saldovo/features/backup/domain/backup_app_info.dart';
 import 'package:saldovo/features/backup/domain/backup_crypto_engine.dart';
 import 'package:saldovo/features/backup/domain/backup_export_models.dart';
 import 'package:saldovo/features/backup/domain/backup_file_actions.dart';
+import 'package:saldovo/features/backup/domain/backup_format.dart';
 import 'package:saldovo/features/backup/domain/backup_snapshot.dart';
 import 'package:saldovo/features/backup/domain/backup_snapshot_reader.dart';
 import 'package:saldovo/features/backup/domain/backup_status_repository.dart';
@@ -26,6 +28,16 @@ BackupSnapshot sampleBackupSnapshot() {
           'archived_at': null,
         },
       ],
+      'categories': <Map<String, Object?>>[
+        <String, Object?>{
+          'id': '01900000-0000-7000-8000-000000000002',
+          'name': 'Lebensmittel',
+          'name_key': 'lebensmittel',
+          'icon': 'shopping_cart',
+          'color': '#1E5B45',
+          'archived_at': null,
+        },
+      ],
       'transactions': <Map<String, Object?>>[
         <String, Object?>{
           'id': '01900000-0000-7000-8000-000000000003',
@@ -34,7 +46,7 @@ BackupSnapshot sampleBackupSnapshot() {
           'occurred_at': '2026-12-10T10:00',
           'account_id': '01900000-0000-7000-8000-000000000001',
           'target_account_id': null,
-          'category_id': null,
+          'category_id': '01900000-0000-7000-8000-000000000002',
           'title': 'Wocheneinkauf',
           'payee': null,
           'note': null,
@@ -289,6 +301,46 @@ class FakeBackupAppInfoReader implements BackupAppInfoReader {
     }
     return info;
   }
+}
+
+BackupMetadata sampleBackupMetadata({
+  DateTime? at,
+  int schemaVersion = BackupFormat.schemaVersion,
+}) {
+  final DateTime timestamp = at ?? DateTime.utc(2026, 12, 22, 20, 15);
+  return BackupMetadata(
+    createdAt: timestamp,
+    exportedAt: timestamp,
+    appVersion: '1.0.0',
+    buildNumber: 1,
+    schemaVersion: schemaVersion,
+  );
+}
+
+class BackupServiceHarness {
+  BackupServiceHarness({DateTime? now})
+    : now = now ?? DateTime.utc(2026, 12, 25, 10, 15, 30) {
+    service = BackupExportService(
+      snapshotReader: reader,
+      cryptoEngine: engine,
+      tempStore: tempStore,
+      fileActions: actions,
+      statusRepository: status,
+      storagePreflight: preflight,
+      appInfoReader: appInfo,
+      clock: () => this.now,
+    );
+  }
+
+  final FakeBackupSnapshotReader reader = FakeBackupSnapshotReader();
+  final FakeBackupCryptoEngine engine = FakeBackupCryptoEngine();
+  final FakeBackupTempStore tempStore = FakeBackupTempStore();
+  final FakeBackupFileActions actions = FakeBackupFileActions();
+  final FakeBackupStatusRepository status = FakeBackupStatusRepository();
+  final FakeBackupStoragePreflight preflight = FakeBackupStoragePreflight();
+  final FakeBackupAppInfoReader appInfo = FakeBackupAppInfoReader();
+  DateTime now;
+  late final BackupExportService service;
 }
 
 typedef ValueChanged<T> = void Function(T value);

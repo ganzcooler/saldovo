@@ -11,14 +11,14 @@ import '../domain/backup_snapshot_reader.dart';
 import '../domain/backup_status_repository.dart';
 import '../domain/backup_storage_preflight.dart';
 import '../domain/backup_temp_store.dart';
-import 'backup_export_service.dart';
-import 'device_backup_storage_preflight.dart';
-import 'device_backup_temp_store.dart';
-import 'drift_backup_snapshot_reader.dart';
-import 'isolate_backup_crypto_engine.dart';
-import 'package_info_backup_app_info_reader.dart';
-import 'platform_backup_file_actions.dart';
-import 'shared_preferences_backup_status_repository.dart';
+import './backup_export_service.dart';
+import './device_backup_storage_preflight.dart';
+import './device_backup_temp_store.dart';
+import './drift_backup_snapshot_reader.dart';
+import './isolate_backup_crypto_engine.dart';
+import './package_info_backup_app_info_reader.dart';
+import './platform_backup_file_actions.dart';
+import './shared_preferences_backup_status_repository.dart';
 
 part 'backup_providers.g.dart';
 

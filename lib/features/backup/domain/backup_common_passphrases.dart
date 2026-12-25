@@ -1,8 +1,8 @@
-// Offline common-password blocklist for Backup Passphrase strength checks.
+// Offline common-passphrase blocklist for Backup Passphrase strength checks.
 // Includes the top 1000 entries from SecLists xato-net (MIT) plus a few
-// German/Saldovo-specific common passwords.
+// German/Saldovo-specific common passphrases.
 
-const String _rawBackupCommonPasswords = r'''
+const String _rawBackupCommonPassphrases = r'''
 123456
 password
 12345678
@@ -1020,6 +1020,6 @@ passwort12345
 passwort123456
 ''';
 
-final List<String> backupCommonPasswords = List<String>.unmodifiable(
-  _rawBackupCommonPasswords.trim().split('\n'),
+final List<String> backupCommonPassphrases = List<String>.unmodifiable(
+  _rawBackupCommonPassphrases.trim().split('\n'),
 );

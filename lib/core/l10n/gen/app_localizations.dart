@@ -4748,12 +4748,6 @@ abstract class AppLocalizations {
   /// **'Stärke wird geprüft…'**
   String get backupPassphraseStrengthChecking;
 
-  /// No description provided for @backupPassphraseStrengthWeak.
-  ///
-  /// In de, this message translates to:
-  /// **'Zu schwach'**
-  String get backupPassphraseStrengthWeak;
-
   /// No description provided for @backupPassphraseStrengthFair.
   ///
   /// In de, this message translates to:
@@ -4819,6 +4813,12 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'In Datei speichern'**
   String get backupSaveToFile;
+
+  /// No description provided for @backupShareTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Saldovo Backup'**
+  String get backupShareTitle;
 
   /// No description provided for @backupPhaseEncrypting.
   ///

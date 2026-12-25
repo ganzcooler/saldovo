@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'backup_common_passwords.dart';
+import 'backup_common_passphrases.dart';
 import 'backup_diceware_words.dart';
 import 'backup_text.dart';
 
@@ -62,7 +62,7 @@ BackupPassphraseAnalysis analyzeBackupPassphrase(String raw) {
   } else if (byteLength > maxBackupPassphraseUtf8Bytes) {
     issue = BackupPassphraseIssue.tooLong;
     strength = BackupPassphraseStrength.veryWeak;
-  } else if (isCommonBackupPassword(normalized)) {
+  } else if (isCommonBackupPassphrase(normalized)) {
     common = true;
     issue = BackupPassphraseIssue.common;
     strength = BackupPassphraseStrength.veryWeak;
@@ -88,14 +88,15 @@ bool backupPassphrasesMatch(String rawPassphrase, String rawConfirmation) {
       normalizeBackupPassphrase(rawConfirmation);
 }
 
-final Set<String> _commonPasswordSet = <String>{
-  for (final String password in backupCommonPasswords) password.toLowerCase(),
+final Set<String> _commonPassphraseSet = <String>{
+  for (final String passphrase in backupCommonPassphrases)
+    passphrase.toLowerCase(),
 };
 
-final Set<String> _commonPasswordStems = <String>{
-  for (final String password in _commonPasswordSet)
-    if (_stripTrailingDigits(password).length >= 4)
-      _stripTrailingDigits(password),
+final Set<String> _commonPassphraseStems = <String>{
+  for (final String passphrase in _commonPassphraseSet)
+    if (_stripTrailingDigits(passphrase).length >= 4)
+      _stripTrailingDigits(passphrase),
 };
 
 final Set<String> _dicewareWordSet = backupDicewareWords.toSet();
@@ -108,7 +109,7 @@ String _alphanumericOnly(String value) {
   return value.replaceAll(RegExp(r'[^a-z0-9]'), '');
 }
 
-bool isCommonBackupPassword(String normalized) {
+bool isCommonBackupPassphrase(String normalized) {
   final String lower = normalized.toLowerCase();
   final String trimmed = lower.trim();
   final String alphanumeric = _alphanumericOnly(lower);
@@ -122,11 +123,11 @@ bool isCommonBackupPassword(String normalized) {
     if (candidate.isEmpty) {
       continue;
     }
-    if (_commonPasswordSet.contains(candidate)) {
+    if (_commonPassphraseSet.contains(candidate)) {
       return true;
     }
     final String stem = _stripTrailingDigits(candidate);
-    if (stem.length >= 4 && _commonPasswordStems.contains(stem)) {
+    if (stem.length >= 4 && _commonPassphraseStems.contains(stem)) {
       return true;
     }
   }
@@ -273,23 +274,15 @@ bool _containsAlphabeticSequence(String value) {
 }
 
 /// Generates a five- or six-word passphrase from the bundled Diceware list.
-String generateBackupPassphrase({
-  Random? random,
-  List<String>? words,
-  int? wordCount,
-}) {
+String generateBackupPassphrase({Random? random, int? wordCount}) {
   final Random source = random ?? Random.secure();
-  final List<String> pool = words ?? backupDicewareWords;
-  if (pool.isEmpty) {
-    throw const FormatException('No passphrase words available');
-  }
   if (wordCount != null && (wordCount < 5 || wordCount > 6)) {
     throw ArgumentError.value(wordCount, 'wordCount', 'Must be 5 or 6');
   }
   final int count = wordCount ?? 5 + source.nextInt(2);
   return List<String>.generate(
     count,
-    (_) => pool[source.nextInt(pool.length)],
+    (_) => backupDicewareWords[source.nextInt(backupDicewareWords.length)],
     growable: false,
   ).join(' ');
 }

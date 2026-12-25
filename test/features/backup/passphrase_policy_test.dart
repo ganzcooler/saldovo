@@ -61,7 +61,7 @@ void main() {
     expect(analyzeBackupPassphrase(decomposed).normalized, composed);
   });
 
-  test('hard-blocks common passwords and low scores', () {
+  test('hard-blocks common passphrases and low scores', () {
     expect(
       analyzeBackupPassphrase('password12345').issue,
       BackupPassphraseIssue.common,

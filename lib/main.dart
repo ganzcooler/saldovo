@@ -8,8 +8,8 @@ import 'core/logging/app_logger.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Kept explicit per the backup design; the plugin auto-enables in newer
-  // versions but calling this is harmless and documents the dependency.
+  // The backup format contract requires enabling the pinned plugin family
+  // explicitly; newer Flutter versions also auto-register it.
   // ignore: deprecated_member_use
   FlutterCryptography.enable();
   await AppLogging.configureForApp();

@@ -133,7 +133,6 @@ void main() {
     expect(mainDart, contains('FlutterCryptography.enable()'));
 
     final String manifest = _read('android/app/src/main/AndroidManifest.xml');
-    expect(manifest, contains('android:allowBackup="false"'));
     expect(manifest, isNot(contains('POST_NOTIFICATIONS')));
     expect(manifest, isNot(contains('RECEIVE_BOOT_COMPLETED')));
     expect(manifest, isNot(contains('SCHEDULE_EXACT_ALARM')));

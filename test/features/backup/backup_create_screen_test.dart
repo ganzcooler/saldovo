@@ -8,41 +8,21 @@ import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/core/errors/error_messages.dart';
 import 'package:saldovo/core/l10n/app_formats.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
-import 'package:saldovo/features/backup/data/backup_export_service.dart';
 import 'package:saldovo/features/backup/domain/backup_file_actions.dart';
 import 'package:saldovo/features/backup/presentation/backup_create_screen.dart';
 
 import '../../helpers/backup_fakes.dart';
 import '../../helpers/pump_app.dart';
 
-class _ScreenHarness {
-  _ScreenHarness() {
-    service = BackupExportService(
-      snapshotReader: reader,
-      cryptoEngine: engine,
-      tempStore: tempStore,
-      fileActions: actions,
-      statusRepository: status,
-      storagePreflight: preflight,
-      appInfoReader: appInfo,
-      clock: () => now,
-    );
-  }
-
-  final FakeBackupSnapshotReader reader = FakeBackupSnapshotReader();
-  final FakeBackupCryptoEngine engine = FakeBackupCryptoEngine();
-  final FakeBackupTempStore tempStore = FakeBackupTempStore();
-  final FakeBackupFileActions actions = FakeBackupFileActions();
-  final FakeBackupStatusRepository status = FakeBackupStatusRepository();
-  final FakeBackupStoragePreflight preflight = FakeBackupStoragePreflight();
-  final FakeBackupAppInfoReader appInfo = FakeBackupAppInfoReader();
-  DateTime now = DateTime.utc(2026, 12, 25, 10, 15, 30);
-  late final BackupExportService service;
+Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pump();
+  await tester.tap(finder);
 }
 
 Future<AppLocalizations> _pumpScreen(
   WidgetTester tester,
-  _ScreenHarness h, {
+  BackupServiceHarness h, {
   double textScale = 1,
   Size? surfaceSize,
 }) async {
@@ -53,12 +33,6 @@ Future<AppLocalizations> _pumpScreen(
     surfaceSize: surfaceSize,
   );
   return AppLocalizations.delegate.load(const Locale('de'));
-}
-
-Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pump();
-  await tester.tap(finder);
 }
 
 Future<void> _fillValidForm(
@@ -90,7 +64,7 @@ void main() {
 
   testWidgets('shows masked fields, visibility toggles and disabled export '
       'until the form is valid', (WidgetTester tester) async {
-    final _ScreenHarness h = _ScreenHarness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final AppLocalizations l10n = await _pumpScreen(tester, h);
     final TextField passphrase = tester.widget<TextField>(
       find.byKey(const ValueKey<String>('backup-passphrase-field')),
@@ -157,9 +131,9 @@ void main() {
     );
   });
 
-  testWidgets('validates length, max bytes, common passwords, strength, and '
+  testWidgets('validates length, max bytes, common passphrases, strength, and '
       'confirmation inline without trimming', (WidgetTester tester) async {
-    final _ScreenHarness h = _ScreenHarness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final AppLocalizations l10n = await _pumpScreen(tester, h);
     final Finder passphraseField = find.byKey(
       const ValueKey<String>('backup-passphrase-field'),
@@ -241,7 +215,7 @@ void main() {
 
   testWidgets('generator shows a 5-6 word passphrase once, fills both fields '
       'and never copies it to the clipboard', (WidgetTester tester) async {
-    final _ScreenHarness h = _ScreenHarness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final AppLocalizations l10n = await _pumpScreen(tester, h);
     final List<MethodCall> platformCalls = <MethodCall>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -322,7 +296,7 @@ void main() {
       'treats share cancellation as neutral with inputs kept', (
     WidgetTester tester,
   ) async {
-    final _ScreenHarness h = _ScreenHarness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final AppLocalizations l10n = await _pumpScreen(tester, h);
     await _fillValidForm(tester);
 
@@ -404,7 +378,7 @@ void main() {
       'SAF save works and hides cancel during the system surface', (
     WidgetTester tester,
   ) async {
-    final _ScreenHarness h = _ScreenHarness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final AppLocalizations l10n = await _pumpScreen(tester, h);
     await _fillValidForm(tester);
 
@@ -449,7 +423,8 @@ void main() {
     'preflight and encryption failures show retry banner and recover; '
     'failed file action cleans the temp file',
     (WidgetTester tester) async {
-      final _ScreenHarness h = _ScreenHarness()..preflight.allowed = false;
+      final BackupServiceHarness h = BackupServiceHarness()
+        ..preflight.allowed = false;
       final AppLocalizations l10n = await _pumpScreen(tester, h);
       await _fillValidForm(tester);
 
@@ -501,7 +476,7 @@ void main() {
   testWidgets('passphrase screen reflows at 200 % text without clipping', (
     WidgetTester tester,
   ) async {
-    final _ScreenHarness h = _ScreenHarness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final AppLocalizations l10n = await _pumpScreen(
       tester,
       h,

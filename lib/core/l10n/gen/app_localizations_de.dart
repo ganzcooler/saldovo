@@ -2641,9 +2641,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get backupPassphraseStrengthChecking => 'Stärke wird geprüft…';
 
   @override
-  String get backupPassphraseStrengthWeak => 'Zu schwach';
-
-  @override
   String get backupPassphraseStrengthFair =>
       'Mittlere Stärke – besser eine längere oder zufälligere Passphrase verwenden.';
 
@@ -2680,6 +2677,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backupSaveToFile => 'In Datei speichern';
+
+  @override
+  String get backupShareTitle => 'Saldovo Backup';
 
   @override
   String get backupPhaseEncrypting => 'Verschlüsseln…';

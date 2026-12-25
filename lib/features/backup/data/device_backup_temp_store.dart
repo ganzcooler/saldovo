@@ -19,22 +19,41 @@ class DeviceBackupTempStore implements BackupTempStore {
 
   @override
   Future<PreparedBackupFile> write(String fileName, Uint8List bytes) async {
+    File? target;
     try {
       final Directory temp = await _temporaryDirectory();
       final Directory backups = Directory(p.join(temp.path, 'backups'));
       await backups.create(recursive: true);
-      final File file = File(p.join(backups.path, fileName));
-      await file.writeAsBytes(bytes, flush: true);
-      return PreparedBackupFile(path: file.path, fileName: fileName);
+      target = File(p.join(backups.path, fileName));
+      await target.writeAsBytes(bytes, flush: true);
+      return PreparedBackupFile(path: target.path, fileName: fileName);
     } on FileSystemException catch (error) {
+      await _deletePartial(target);
       if (_isNoSpace(error)) {
         throw const StorageFailure(kind: StorageFailureKind.full);
       }
       throw const StorageFailure();
     } on StorageFailure {
+      await _deletePartial(target);
       rethrow;
     } on Object {
+      await _deletePartial(target);
       throw const StorageFailure();
+    }
+  }
+
+  Future<void> _deletePartial(File? file) async {
+    if (file == null) {
+      return;
+    }
+    try {
+      if (await file.exists()) {
+        await file.delete();
+      } else if (await FileSystemEntity.isDirectory(file.path)) {
+        await Directory(file.path).delete(recursive: true);
+      }
+    } on Object {
+      // Best-effort cleanup; next-start cleanup remains the safety net.
     }
   }
 

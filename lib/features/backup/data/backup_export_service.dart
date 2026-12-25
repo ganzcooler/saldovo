@@ -24,6 +24,7 @@ class BackupExportService {
     required this.appInfoReader,
     required this.clock,
     this.schemaVersion = AppDatabase.currentSchemaVersion,
+    this.kdfProfile = BackupKdfProfile.defaultProfile,
   });
 
   final BackupSnapshotReader snapshotReader;
@@ -35,12 +36,12 @@ class BackupExportService {
   final BackupAppInfoReader appInfoReader;
   final DateTime Function() clock;
   final int schemaVersion;
+  final BackupKdfProfile kdfProfile;
   final AppLogger _logger = AppLogger('backup');
-
-  static const String _shareTitle = 'Saldovo Backup';
 
   Future<BackupExportOutcome> export({
     required String passphrase,
+    required String title,
     required BackupExportTarget target,
     required BackupCancelToken cancelToken,
     void Function(BackupExportPhase phase)? onPhase,
@@ -65,6 +66,7 @@ class BackupExportService {
         BackupEncryptionRequest(
           passphrase: passphrase,
           snapshot: snapshot,
+          profile: kdfProfile,
           metadata: BackupMetadata(
             createdAt: now,
             exportedAt: now,
@@ -89,16 +91,19 @@ class BackupExportService {
             ? await fileActions.share(
                 path: prepared.path,
                 fileName: encrypted.fileName,
-                title: _shareTitle,
+                title: title,
               )
             : await fileActions.saveToFile(
                 path: prepared.path,
                 fileName: encrypted.fileName,
                 bytes: encrypted.bytes,
-                title: _shareTitle,
+                title: title,
               );
-        if (outcome != BackupFileOutcome.success) {
+        if (outcome == BackupFileOutcome.cancelled) {
           return const BackupExportOutcome.cancelled();
+        }
+        if (outcome == BackupFileOutcome.unavailable) {
+          throw const StorageFailure();
         }
         final DateTime savedAt = clock().toUtc();
         await statusRepository.writeLastBackupAt(savedAt);
@@ -115,19 +120,15 @@ class BackupExportService {
       }
     } on BackupExportCancelled {
       rethrow;
-    } on AppFailure catch (error, stackTrace) {
+    } catch (error, stackTrace) {
       _logger.warning(
         'backup.export_failed',
         error: error,
         stackTrace: stackTrace,
       );
-      rethrow;
-    } on Object catch (error, stackTrace) {
-      _logger.warning(
-        'backup.export_failed',
-        error: error,
-        stackTrace: stackTrace,
-      );
+      if (error is AppFailure) {
+        rethrow;
+      }
       throw const StorageFailure();
     }
   }

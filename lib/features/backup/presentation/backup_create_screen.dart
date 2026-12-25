@@ -147,8 +147,10 @@ class _BackupCreateScreenState extends ConsumerState<BackupCreateScreen> {
       _cancelToken = token;
     });
     try {
+      final String title = context.l10n.backupShareTitle;
       final BackupExportOutcome outcome = await _service.export(
         passphrase: normalizeBackupPassphrase(_passphraseController.text),
+        title: title,
         target: target,
         cancelToken: token,
         onPhase: (BackupExportPhase phase) {
@@ -169,44 +171,37 @@ class _BackupCreateScreenState extends ConsumerState<BackupCreateScreen> {
       }
       if (outcome.succeeded) {
         ref.invalidate(lastBackupAtProvider);
-        setState(() {
-          _outcome = outcome;
-          _exporting = false;
-          _awaitingSystem = false;
-          _phase = null;
-          _error = null;
-        });
+        _finishExport(outcome: outcome);
       } else {
-        setState(() {
-          _exporting = false;
-          _awaitingSystem = false;
-          _phase = null;
-        });
+        _finishExport();
       }
     } on BackupExportCancelled {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _exporting = false;
-        _awaitingSystem = false;
-        _phase = null;
-      });
+      _finishExport();
     } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _exporting = false;
-        _awaitingSystem = false;
-        _phase = null;
-        _error = error;
-      });
+      _finishExport(error: error);
     } finally {
       if (identical(_cancelToken, token)) {
         _cancelToken = null;
       }
     }
+  }
+
+  void _finishExport({BackupExportOutcome? outcome, Object? error}) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _exporting = false;
+      _awaitingSystem = false;
+      _phase = null;
+      _cancelToken = null;
+      if (outcome != null) {
+        _outcome = outcome;
+        _error = null;
+      } else if (error != null) {
+        _error = error;
+      }
+    });
   }
 
   String? _passphraseError(AppLocalizations l10n) {
@@ -522,68 +517,69 @@ class _StrengthStatus extends StatelessWidget {
       return const SizedBox.shrink();
     }
     if (analysis!.isWarning) {
-      return Semantics(
+      return _StrengthRow(
         key: const ValueKey<String>('backup-strength-fair'),
-        liveRegion: true,
-        label:
+        icon: Icons.info_outline,
+        color: colors.accentText,
+        text: l10n.backupPassphraseStrengthFair,
+        semanticsLabel:
             '${l10n.backupPassphraseStrengthLabel}: '
             '${l10n.backupPassphraseStrengthFair}',
-        child: ExcludeSemantics(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: AppIcon(
-                  Icons.info_outline,
-                  size: 16,
-                  color: colors.accentText,
-                ),
-              ),
-              const SizedBox(width: SaldovoSpacing.xxs),
-              Expanded(
-                child: Text(
-                  l10n.backupPassphraseStrengthFair,
-                  style: SaldovoTypography.rowDetail.copyWith(
-                    color: colors.accentText,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       );
     }
     if (analysis!.isStrong) {
-      return Semantics(
+      return _StrengthRow(
         key: const ValueKey<String>('backup-strength-strong'),
-        liveRegion: true,
-        label:
+        icon: Icons.check_circle_outline,
+        color: colors.positive,
+        text: l10n.backupPassphraseStrengthStrong,
+        semanticsLabel:
             '${l10n.backupPassphraseStrengthLabel}: '
             '${l10n.backupPassphraseStrengthStrong}',
-        child: ExcludeSemantics(
-          child: Row(
-            children: <Widget>[
-              AppIcon(
-                Icons.check_circle_outline,
-                size: 16,
-                color: colors.positive,
-              ),
-              const SizedBox(width: SaldovoSpacing.xxs),
-              Expanded(
-                child: Text(
-                  l10n.backupPassphraseStrengthStrong,
-                  style: SaldovoTypography.rowDetail.copyWith(
-                    color: colors.positive,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       );
     }
     return const SizedBox.shrink();
+  }
+}
+
+class _StrengthRow extends StatelessWidget {
+  const _StrengthRow({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.text,
+    required this.semanticsLabel,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String text;
+  final String semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      label: semanticsLabel,
+      child: ExcludeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: AppIcon(icon, size: 16, color: color),
+            ),
+            const SizedBox(width: SaldovoSpacing.xxs),
+            Expanded(
+              child: Text(
+                text,
+                style: SaldovoTypography.rowDetail.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

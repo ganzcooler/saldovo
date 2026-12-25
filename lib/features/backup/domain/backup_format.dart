@@ -59,6 +59,28 @@ abstract final class BackupFormat {
         DateTime.tryParse(value) != null;
   }
 
+  /// Canonical RFC 3339 UTC timestamp with exactly millisecond precision.
+  ///
+  /// [DateTime.now] carries microseconds; truncating keeps header, AAD and
+  /// payload timestamps accepted by [isValidCreatedAt].
+  static String formatUtcTimestamp(DateTime value) {
+    final DateTime utc = value.toUtc();
+    final DateTime truncated = DateTime.utc(
+      utc.year,
+      utc.month,
+      utc.day,
+      utc.hour,
+      utc.minute,
+      utc.second,
+      utc.millisecond,
+    );
+    return truncated.toIso8601String();
+  }
+
+  static DateTime truncateToMilliseconds(DateTime value) {
+    return DateTime.parse(formatUtcTimestamp(value));
+  }
+
   /// UTC filename with no user, account or amount information.
   static String backupFileName(DateTime createdAt) {
     final DateTime utc = createdAt.toUtc();
@@ -261,7 +283,7 @@ class BackupHeader {
   DateTime get createdAtUtc => createdAt.toUtc();
 
   String canonicalAad() {
-    final String createdAtText = createdAtUtc.toIso8601String();
+    final String createdAtText = BackupFormat.formatUtcTimestamp(createdAt);
     return <String>[
       'saldovo-backup-v$formatVersion',
       'formatVersion=$formatVersion',
@@ -279,11 +301,33 @@ class BackupHeader {
     ].join('\n');
   }
 
+  BackupHeader withEncryptedPayload({
+    required Uint8List ciphertext,
+    required Uint8List mac,
+  }) {
+    return BackupHeader(
+      formatVersion: formatVersion,
+      createdAt: createdAt,
+      appVersion: appVersion,
+      buildNumber: buildNumber,
+      platform: platform,
+      schemaVersion: schemaVersion,
+      kdf: kdf,
+      cipherAlgorithm: cipherAlgorithm,
+      nonce: nonce,
+      tagLength: tagLength,
+      payloadEncoding: payloadEncoding,
+      payloadCompression: payloadCompression,
+      ciphertext: ciphertext,
+      mac: mac,
+    );
+  }
+
   Map<String, Object?> toJson() {
     return <String, Object?>{
       'magic': BackupFormat.magic,
       'formatVersion': formatVersion,
-      'createdAt': createdAtUtc.toIso8601String(),
+      'createdAt': BackupFormat.formatUtcTimestamp(createdAt),
       'app': <String, Object?>{
         'version': appVersion,
         'buildNumber': buildNumber,

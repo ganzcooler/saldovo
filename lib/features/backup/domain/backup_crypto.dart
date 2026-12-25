@@ -104,7 +104,9 @@ Future<AesGcmResult> encryptBackupAesGcm({
     overwriteWhenDestroyed: true,
   );
   try {
-    final SecretBox box = await DartAesGcm.with256bits().encrypt(
+    // Uses the active cryptography implementation (FlutterCryptography in the
+    // app, pure Dart fallback in unit tests).
+    final SecretBox box = await AesGcm.with256bits().encrypt(
       plaintext,
       secretKey: key,
       nonce: nonce,
@@ -138,7 +140,7 @@ Future<Uint8List> decryptBackupAesGcm({
     overwriteWhenDestroyed: true,
   );
   try {
-    final List<int> clear = await DartAesGcm.with256bits().decrypt(
+    final List<int> clear = await AesGcm.with256bits().decrypt(
       SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
       secretKey: key,
       aad: aad,
@@ -192,8 +194,9 @@ Uint8List inflateBackupPayloadBounded(
 }) {
   final _LimitedBytesSink sink = _LimitedBytesSink(maxBytes);
   try {
-    final ByteConversionSink input = ZLibCodec(level: 6).decoder
-        .startChunkedConversion(sink);
+    final ByteConversionSink input = ZLibCodec().decoder.startChunkedConversion(
+      sink,
+    );
     const int chunkSize = 64 * 1024;
     for (int start = 0; start < compressed.length; start += chunkSize) {
       final int end = start + chunkSize < compressed.length
@@ -247,7 +250,9 @@ Future<EncryptedBackup> encryptBackupFile({
     if (nonceBytes.length != BackupFormat.nonceBytes) {
       throw const CryptoFailure(kind: CryptoFailureKind.invalidParameters);
     }
-    final DateTime createdAt = metadata.createdAt.toUtc();
+    final DateTime createdAt = BackupFormat.truncateToMilliseconds(
+      metadata.createdAt,
+    );
     final BackupHeader provisional = BackupHeader(
       formatVersion: BackupFormat.formatVersion,
       createdAt: createdAt,
@@ -282,19 +287,7 @@ Future<EncryptedBackup> encryptBackupFile({
       nonce: nonceBytes,
       aad: aadBytes,
     );
-    final BackupHeader header = BackupHeader(
-      formatVersion: provisional.formatVersion,
-      createdAt: provisional.createdAt,
-      appVersion: provisional.appVersion,
-      buildNumber: provisional.buildNumber,
-      platform: provisional.platform,
-      schemaVersion: provisional.schemaVersion,
-      kdf: provisional.kdf,
-      cipherAlgorithm: provisional.cipherAlgorithm,
-      nonce: provisional.nonce,
-      tagLength: provisional.tagLength,
-      payloadEncoding: provisional.payloadEncoding,
-      payloadCompression: provisional.payloadCompression,
+    final BackupHeader header = provisional.withEncryptedPayload(
       ciphertext: encrypted.ciphertext,
       mac: encrypted.mac,
     );

@@ -22,7 +22,7 @@ class _BackupTableSpec {
 
 const List<_BackupTableSpec> _exportTables = <_BackupTableSpec>[
   _BackupTableSpec(
-    payloadKey: 'accounts',
+    payloadKey: BackupPayloadKeys.accounts,
     table: 'accounts',
     columns: <String>[
       'id',
@@ -37,13 +37,13 @@ const List<_BackupTableSpec> _exportTables = <_BackupTableSpec>[
     orderBy: 'sort_order, id',
   ),
   _BackupTableSpec(
-    payloadKey: 'categories',
+    payloadKey: BackupPayloadKeys.categories,
     table: 'categories',
     columns: <String>['id', 'name', 'name_key', 'icon', 'color', 'archived_at'],
     orderBy: 'name_key, id',
   ),
   _BackupTableSpec(
-    payloadKey: 'transactions',
+    payloadKey: BackupPayloadKeys.transactions,
     table: 'transactions',
     columns: <String>[
       'id',
@@ -68,7 +68,7 @@ const List<_BackupTableSpec> _exportTables = <_BackupTableSpec>[
     orderBy: 'row_id',
   ),
   _BackupTableSpec(
-    payloadKey: 'budgets',
+    payloadKey: BackupPayloadKeys.budgets,
     table: 'budgets',
     columns: <String>[
       'id',
@@ -80,7 +80,7 @@ const List<_BackupTableSpec> _exportTables = <_BackupTableSpec>[
     orderBy: 'category_id, effective_month, id',
   ),
   _BackupTableSpec(
-    payloadKey: 'recurringRules',
+    payloadKey: BackupPayloadKeys.recurringRules,
     table: 'recurring_rules',
     columns: <String>[
       'id',
@@ -106,7 +106,7 @@ const List<_BackupTableSpec> _exportTables = <_BackupTableSpec>[
     booleanColumns: <String>{'paused'},
   ),
   _BackupTableSpec(
-    payloadKey: 'importBatches',
+    payloadKey: BackupPayloadKeys.importBatches,
     table: 'import_batches',
     columns: <String>[
       'id',
@@ -132,7 +132,7 @@ const List<_BackupTableSpec> _exportTables = <_BackupTableSpec>[
     orderBy: 'imported_at, id',
   ),
   _BackupTableSpec(
-    payloadKey: 'importProblems',
+    payloadKey: BackupPayloadKeys.importProblems,
     table: 'import_problems',
     columns: <String>[
       'id',
@@ -146,7 +146,7 @@ const List<_BackupTableSpec> _exportTables = <_BackupTableSpec>[
     orderBy: 'import_batch_id, row_number, id',
   ),
   _BackupTableSpec(
-    payloadKey: 'importMappingTemplates',
+    payloadKey: BackupPayloadKeys.importMappingTemplates,
     table: 'import_mapping_templates',
     columns: <String>[
       'id',
@@ -157,7 +157,7 @@ const List<_BackupTableSpec> _exportTables = <_BackupTableSpec>[
     orderBy: 'header_signature, id',
   ),
   _BackupTableSpec(
-    payloadKey: 'userPreferences',
+    payloadKey: BackupPayloadKeys.userPreferences,
     table: 'user_preferences',
     columns: <String>['id', 'theme_mode', 'text_scale', 'onboarding_completed'],
     orderBy: 'id',

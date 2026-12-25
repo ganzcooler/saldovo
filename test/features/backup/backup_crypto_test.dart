@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/backup/domain/backup_crypto.dart';
 import 'package:saldovo/features/backup/domain/backup_format.dart';
-import 'package:saldovo/features/backup/domain/backup_snapshot.dart';
+
+import '../../helpers/backup_fakes.dart';
 
 Uint8List _hex(String value) {
   final String cleaned = value.replaceAll(RegExp(r'\s+'), '');
@@ -15,66 +16,6 @@ Uint8List _hex(String value) {
     for (int i = 0; i < cleaned.length; i += 2)
       int.parse(cleaned.substring(i, i + 2), radix: 16),
   ]);
-}
-
-BackupSnapshot _sampleSnapshot() {
-  return BackupSnapshot(
-    tables: <String, List<Map<String, Object?>>>{
-      'accounts': <Map<String, Object?>>[
-        <String, Object?>{
-          'id': '01900000-0000-7000-8000-000000000001',
-          'name': 'Girokonto',
-          'name_key': 'girokonto',
-          'type': 'asset',
-          'icon': 'bank',
-          'sort_order': 0,
-          'iban': null,
-          'archived_at': null,
-        },
-      ],
-      'categories': <Map<String, Object?>>[
-        <String, Object?>{
-          'id': '01900000-0000-7000-8000-000000000002',
-          'name': 'Lebensmittel',
-          'name_key': 'lebensmittel',
-          'icon': 'shopping_cart',
-          'color': '#1E5B45',
-          'archived_at': null,
-        },
-      ],
-      'transactions': <Map<String, Object?>>[
-        <String, Object?>{
-          'id': '01900000-0000-7000-8000-000000000003',
-          'type': 'expense',
-          'amount_cents': 1250,
-          'occurred_at': '2026-12-10T10:00',
-          'account_id': '01900000-0000-7000-8000-000000000001',
-          'target_account_id': null,
-          'category_id': '01900000-0000-7000-8000-000000000002',
-          'title': 'Wocheneinkauf',
-          'payee': 'Markt',
-          'note': null,
-          'import_batch_id': null,
-          'import_hash': null,
-          'import_occurrence': null,
-          'recurring_rule_id': null,
-          'occurrence_date': null,
-          'deleted_at': null,
-        },
-      ],
-    },
-  );
-}
-
-BackupMetadata _metadata({int schemaVersion = 1}) {
-  final DateTime at = DateTime.utc(2026, 12, 22, 20, 15);
-  return BackupMetadata(
-    createdAt: at,
-    exportedAt: at,
-    appVersion: '1.0.0',
-    buildNumber: 1,
-    schemaVersion: schemaVersion,
-  );
 }
 
 final Uint8List _fixedSalt = Uint8List.fromList(
@@ -218,8 +159,8 @@ void main() {
     () async {
       final DateTime at = DateTime.utc(2026, 12, 22, 20, 15);
       final EncryptedBackup encrypted = await encryptBackupFile(
-        snapshot: _sampleSnapshot(),
-        metadata: _metadata(),
+        snapshot: sampleBackupSnapshot(),
+        metadata: sampleBackupMetadata(),
         passphrase: 'correct horse battery staple',
         profile: BackupKdfProfile.minimum,
         salt: _fixedSalt,
@@ -306,11 +247,37 @@ void main() {
     },
   );
 
+  test('microsecond timestamps from the real clock export canonical '
+      'milliseconds and decrypt', () async {
+    final DateTime now = DateTime.utc(2026, 12, 25, 9, 52, 55, 847, 362);
+    final EncryptedBackup encrypted = await encryptBackupFile(
+      snapshot: sampleBackupSnapshot(),
+      metadata: sampleBackupMetadata(at: now),
+      passphrase: 'correct horse battery staple',
+      profile: BackupKdfProfile.minimum,
+      salt: _fixedSalt,
+      nonce: _fixedNonce,
+    );
+    expect(
+      encrypted.header.createdAt,
+      DateTime.utc(2026, 12, 25, 9, 52, 55, 847),
+    );
+    expect(encrypted.fileName, 'saldovo-backup-20261225-095255.saldovo');
+    final Map<String, Object?> container =
+        jsonDecode(utf8.decode(encrypted.bytes)) as Map<String, Object?>;
+    expect(container['createdAt'], '2026-12-25T09:52:55.847Z');
+    final DecodedBackupFile decoded = await decryptBackupFile(
+      bytes: encrypted.bytes,
+      passphrase: 'correct horse battery staple',
+    );
+    expect(decoded.payload['exportedAt'], '2026-12-25T09:52:55.847Z');
+  });
+
   test('wrong passphrase and header/AAD/nonce/ciphertext tampering fail '
       'with the generic wrong-passphrase error', () async {
     final EncryptedBackup encrypted = await encryptBackupFile(
-      snapshot: _sampleSnapshot(),
-      metadata: _metadata(),
+      snapshot: sampleBackupSnapshot(),
+      metadata: sampleBackupMetadata(),
       passphrase: 'correct horse battery staple',
       profile: BackupKdfProfile.minimum,
       salt: _fixedSalt,
@@ -403,8 +370,8 @@ void main() {
     'truncated, unknown format and unknown algorithms are rejected',
     () async {
       final EncryptedBackup encrypted = await encryptBackupFile(
-        snapshot: _sampleSnapshot(),
-        metadata: _metadata(),
+        snapshot: sampleBackupSnapshot(),
+        metadata: sampleBackupMetadata(),
         passphrase: 'correct horse battery staple',
         profile: BackupKdfProfile.minimum,
         salt: _fixedSalt,
@@ -464,8 +431,8 @@ void main() {
 
   test('KDF parameter limits are enforced before derivation', () async {
     final EncryptedBackup encrypted = await encryptBackupFile(
-      snapshot: _sampleSnapshot(),
-      metadata: _metadata(),
+      snapshot: sampleBackupSnapshot(),
+      metadata: sampleBackupMetadata(),
       passphrase: 'correct horse battery staple',
       profile: BackupKdfProfile.minimum,
       salt: _fixedSalt,
@@ -564,8 +531,8 @@ void main() {
     );
 
     final EncryptedBackup encrypted = await encryptBackupFile(
-      snapshot: _sampleSnapshot(),
-      metadata: _metadata(),
+      snapshot: sampleBackupSnapshot(),
+      metadata: sampleBackupMetadata(),
       passphrase: 'correct horse battery staple',
       profile: BackupKdfProfile.minimum,
       salt: _fixedSalt,
@@ -605,8 +572,8 @@ void main() {
     'newer formats/schemas are rejected and older schemas migrate',
     () async {
       final EncryptedBackup encrypted = await encryptBackupFile(
-        snapshot: _sampleSnapshot(),
-        metadata: _metadata(),
+        snapshot: sampleBackupSnapshot(),
+        metadata: sampleBackupMetadata(),
         passphrase: 'correct horse battery staple',
         profile: BackupKdfProfile.minimum,
         salt: _fixedSalt,
@@ -676,8 +643,8 @@ void main() {
     expect(BackupKdfProfile.minimum.memoryKiB, 19456);
     for (final BackupKdfProfile profile in BackupKdfProfile.supportedProfiles) {
       final EncryptedBackup encrypted = await encryptBackupFile(
-        snapshot: _sampleSnapshot(),
-        metadata: _metadata(),
+        snapshot: sampleBackupSnapshot(),
+        metadata: sampleBackupMetadata(),
         passphrase: 'correct horse battery staple',
         profile: profile,
         salt: _fixedSalt,

@@ -10,39 +10,15 @@ import 'package:saldovo/features/backup/domain/backup_storage_preflight.dart';
 
 import '../../helpers/backup_fakes.dart';
 
-class _Harness {
-  _Harness() {
-    service = BackupExportService(
-      snapshotReader: reader,
-      cryptoEngine: engine,
-      tempStore: tempStore,
-      fileActions: actions,
-      statusRepository: status,
-      storagePreflight: preflight,
-      appInfoReader: appInfo,
-      clock: () => now,
-    );
-  }
-
-  final FakeBackupSnapshotReader reader = FakeBackupSnapshotReader();
-  final FakeBackupCryptoEngine engine = FakeBackupCryptoEngine();
-  final FakeBackupTempStore tempStore = FakeBackupTempStore();
-  final FakeBackupFileActions actions = FakeBackupFileActions();
-  final FakeBackupStatusRepository status = FakeBackupStatusRepository();
-  final FakeBackupStoragePreflight preflight = FakeBackupStoragePreflight();
-  final FakeBackupAppInfoReader appInfo = FakeBackupAppInfoReader();
-  DateTime now = DateTime.utc(2026, 12, 25, 10, 15, 30);
-  late final BackupExportService service;
-}
-
 void main() {
   test('export runs preflight, encrypt, prepare, share and only then sets '
       'last_backup_at; temp file is cleaned', () async {
-    final _Harness h = _Harness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final List<BackupExportPhase> phases = <BackupExportPhase>[];
     bool systemStarted = false;
     final BackupExportOutcome outcome = await h.service.export(
       passphrase: 'correct horse battery staple',
+      title: 'Saldovo Backup',
       target: BackupExportTarget.share,
       cancelToken: BackupCancelToken(),
       onPhase: phases.add,
@@ -66,9 +42,11 @@ void main() {
     expect(h.engine.requests.single.metadata.buildNumber, 1);
     expect(h.engine.requests.single.metadata.schemaVersion, 1);
     expect(h.engine.requests.single.metadata.createdAt, h.now);
+    expect(h.engine.requests.single.profile, BackupKdfProfile.defaultProfile);
     expect(h.tempStore.written.single.fileName, h.engine.fileName);
     expect(h.actions.sharedPaths.single, '/cache/backups/${h.engine.fileName}');
     expect(h.actions.fileNames.single, h.engine.fileName);
+    expect(h.actions.titles.single, 'Saldovo Backup');
     expect(h.status.writes, 1);
     expect(h.status.stored, h.now);
     expect(h.tempStore.deleted, <String>[
@@ -77,9 +55,10 @@ void main() {
   });
 
   test('save-to-file uses SAF action and sets status on success', () async {
-    final _Harness h = _Harness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final BackupExportOutcome outcome = await h.service.export(
       passphrase: 'correct horse battery staple',
+      title: 'Saldovo Backup',
       target: BackupExportTarget.saveToFile,
       cancelToken: BackupCancelToken(),
     );
@@ -94,37 +73,54 @@ void main() {
     'share-sheet or SAF cancellation is neutral: no error and no status',
     () async {
       for (final BackupExportTarget target in BackupExportTarget.values) {
-        for (final BackupFileOutcome outcome in <BackupFileOutcome>[
-          BackupFileOutcome.cancelled,
-          BackupFileOutcome.unavailable,
-        ]) {
-          final _Harness h = _Harness();
-          if (target == BackupExportTarget.share) {
-            h.actions.shareOutcomes.add(outcome);
-          } else {
-            h.actions.saveOutcomes.add(outcome);
-          }
-          final BackupExportOutcome result = await h.service.export(
-            passphrase: 'correct horse battery staple',
-            target: target,
-            cancelToken: BackupCancelToken(),
-          );
-          expect(result.succeeded, isFalse);
-          expect(h.status.writes, 0);
-          expect(h.status.stored, isNull);
-          expect(h.tempStore.deleted, hasLength(1));
+        final BackupServiceHarness h = BackupServiceHarness();
+        if (target == BackupExportTarget.share) {
+          h.actions.shareOutcomes.add(BackupFileOutcome.cancelled);
+        } else {
+          h.actions.saveOutcomes.add(BackupFileOutcome.cancelled);
         }
+        final BackupExportOutcome result = await h.service.export(
+          passphrase: 'correct horse battery staple',
+          title: 'Saldovo Backup',
+          target: target,
+          cancelToken: BackupCancelToken(),
+        );
+        expect(result.succeeded, isFalse);
+        expect(h.status.writes, 0);
+        expect(h.status.stored, isNull);
+        expect(h.tempStore.deleted, hasLength(1));
       }
+    },
+  );
+
+  test(
+    'unavailable share sheet is a retryable error, not silent cancellation',
+    () async {
+      final BackupServiceHarness h = BackupServiceHarness();
+      h.actions.shareOutcomes.add(BackupFileOutcome.unavailable);
+      await expectLater(
+        h.service.export(
+          passphrase: 'correct horse battery staple',
+          title: 'Saldovo Backup',
+          target: BackupExportTarget.share,
+          cancelToken: BackupCancelToken(),
+        ),
+        throwsA(isA<StorageFailure>()),
+      );
+      expect(h.status.writes, 0);
+      expect(h.tempStore.deleted, hasLength(1));
     },
   );
 
   test(
     'storage preflight blocks before encryption and leaves no status',
     () async {
-      final _Harness h = _Harness()..preflight.allowed = false;
+      final BackupServiceHarness h = BackupServiceHarness()
+        ..preflight.allowed = false;
       await expectLater(
         h.service.export(
           passphrase: 'correct horse battery staple',
+          title: 'Saldovo Backup',
           target: BackupExportTarget.share,
           cancelToken: BackupCancelToken(),
         ),
@@ -146,11 +142,12 @@ void main() {
   test(
     'encryption and temp-write failures show typed errors and clean up',
     () async {
-      final _Harness cryptoFails = _Harness()
+      final BackupServiceHarness cryptoFails = BackupServiceHarness()
         ..engine.failWith = const CryptoFailure();
       await expectLater(
         cryptoFails.service.export(
           passphrase: 'correct horse battery staple',
+          title: 'Saldovo Backup',
           target: BackupExportTarget.share,
           cancelToken: BackupCancelToken(),
         ),
@@ -159,13 +156,14 @@ void main() {
       expect(cryptoFails.tempStore.written, isEmpty);
       expect(cryptoFails.status.writes, 0);
 
-      final _Harness writeFails = _Harness()
+      final BackupServiceHarness writeFails = BackupServiceHarness()
         ..tempStore.writeError = const StorageFailure(
           kind: StorageFailureKind.full,
         );
       await expectLater(
         writeFails.service.export(
           passphrase: 'correct horse battery staple',
+          title: 'Saldovo Backup',
           target: BackupExportTarget.saveToFile,
           cancelToken: BackupCancelToken(),
         ),
@@ -186,7 +184,7 @@ void main() {
     'file-action and status write failures report errors and clean temp',
     () async {
       for (final bool failInShare in <bool>[true, false]) {
-        final _Harness actionsFail = _Harness();
+        final BackupServiceHarness actionsFail = BackupServiceHarness();
         if (failInShare) {
           actionsFail.actions.shareError = Exception('share failed');
         } else {
@@ -195,6 +193,7 @@ void main() {
         await expectLater(
           actionsFail.service.export(
             passphrase: 'correct horse battery staple',
+            title: 'Saldovo Backup',
             target: failInShare
                 ? BackupExportTarget.share
                 : BackupExportTarget.saveToFile,
@@ -206,11 +205,12 @@ void main() {
         expect(actionsFail.status.writes, 0);
       }
 
-      final _Harness statusFails = _Harness()
+      final BackupServiceHarness statusFails = BackupServiceHarness()
         ..status.writeError = const StorageFailure();
       await expectLater(
         statusFails.service.export(
           passphrase: 'correct horse battery staple',
+          title: 'Saldovo Backup',
           target: BackupExportTarget.share,
           cancelToken: BackupCancelToken(),
         ),
@@ -222,11 +222,12 @@ void main() {
 
   test('cancel during encryption throws cancellation, cleans up and sets no '
       'status', () async {
-    final _Harness h = _Harness();
+    final BackupServiceHarness h = BackupServiceHarness();
     final BackupCancelToken token = BackupCancelToken();
     h.engine.gate = Completer<void>();
     final Future<BackupExportOutcome> future = h.service.export(
       passphrase: 'correct horse battery staple',
+      title: 'Saldovo Backup',
       target: BackupExportTarget.share,
       cancelToken: token,
     );
@@ -243,11 +244,12 @@ void main() {
   test(
     'cancel before system share cleans temp and prevents share/status',
     () async {
-      final _Harness h = _Harness();
+      final BackupServiceHarness h = BackupServiceHarness();
       final BackupCancelToken token = BackupCancelToken();
       h.tempStore.writeGate = Completer<void>();
       final Future<BackupExportOutcome> future = h.service.export(
         passphrase: 'correct horse battery staple',
+        title: 'Saldovo Backup',
         target: BackupExportTarget.share,
         cancelToken: token,
       );
@@ -264,9 +266,11 @@ void main() {
 
   test('metadata and fileName use UTC timestamp and never include financial '
       'data', () async {
-    final _Harness h = _Harness()..now = DateTime.utc(2026, 1, 2, 3, 4, 5);
+    final BackupServiceHarness h = BackupServiceHarness()
+      ..now = DateTime.utc(2026, 1, 2, 3, 4, 5, 678, 901);
     await h.service.export(
       passphrase: 'correct horse battery staple',
+      title: 'Saldovo Backup',
       target: BackupExportTarget.share,
       cancelToken: BackupCancelToken(),
     );
@@ -277,4 +281,29 @@ void main() {
     expect(h.engine.requests.single.metadata.createdAt.isUtc, isTrue);
     expect(h.engine.requests.single.metadata.exportedAt.isUtc, isTrue);
   });
+
+  test(
+    'configured low-end KDF profile is passed to the encryption engine',
+    () async {
+      final BackupServiceHarness h = BackupServiceHarness();
+      final BackupExportService custom = BackupExportService(
+        snapshotReader: h.reader,
+        cryptoEngine: h.engine,
+        tempStore: h.tempStore,
+        fileActions: h.actions,
+        statusRepository: h.status,
+        storagePreflight: h.preflight,
+        appInfoReader: h.appInfo,
+        clock: () => h.now,
+        kdfProfile: BackupKdfProfile.lowEnd,
+      );
+      await custom.export(
+        passphrase: 'correct horse battery staple',
+        title: 'Saldovo Backup',
+        target: BackupExportTarget.share,
+        cancelToken: BackupCancelToken(),
+      );
+      expect(h.engine.requests.single.profile, BackupKdfProfile.lowEnd);
+    },
+  );
 }

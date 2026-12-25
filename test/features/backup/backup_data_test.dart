@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:saldovo/features/backup/data/device_backup_temp_store.dart';
+import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/backup/data/platform_backup_file_actions.dart';
 import 'package:saldovo/features/backup/data/shared_preferences_backup_status_repository.dart';
 import 'package:saldovo/features/backup/domain/backup_file_actions.dart';
@@ -94,6 +95,17 @@ void main() {
       expect(File(prepared2.path).existsSync(), isFalse);
       // Deleting a missing file is harmless.
       await store.delete(prepared2.path);
+
+      // A write failure removes the target path immediately, not only on the
+      // next app start.
+      final Directory blockedTarget = Directory(prepared2.path)
+        ..createSync(recursive: true);
+      expect(blockedTarget.existsSync(), isTrue);
+      await expectLater(
+        store.write(fileName, bytes),
+        throwsA(isA<StorageFailure>()),
+      );
+      expect(blockedTarget.existsSync(), isFalse);
     },
   );
 
