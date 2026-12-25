@@ -13,10 +13,15 @@ class BackupRestoreCryptoRequest {
 }
 
 class BackupRestoreCryptoResult {
-  const BackupRestoreCryptoResult({required this.tables, required this.counts});
+  const BackupRestoreCryptoResult({
+    required this.tables,
+    required this.counts,
+    this.payloadBytes = 0,
+  });
 
   final Map<String, List<Map<String, Object?>>> tables;
   final Map<String, int> counts;
+  final int payloadBytes;
 }
 
 /// Decrypts, decompresses, parses, migrates and validates a backup off the UI

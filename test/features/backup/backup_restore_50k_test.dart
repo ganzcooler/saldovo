@@ -172,7 +172,6 @@ void main() {
       preview: BackupHeaderPreview.fromHeader(decoded.header),
       tables: validated.tables,
       counts: validated.counts,
-      sourceFileName: encrypted.fileName,
       sourceBytes: encrypted.bytes.length,
     );
 

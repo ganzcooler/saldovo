@@ -3,15 +3,10 @@ import 'dart:typed_data';
 import 'backup_format.dart';
 
 class PickedBackupFile {
-  const PickedBackupFile({
-    required this.fileName,
-    required this.bytes,
-    this.knownSize,
-  });
+  const PickedBackupFile({required this.fileName, required this.bytes});
 
   final String fileName;
   final Uint8List bytes;
-  final int? knownSize;
 }
 
 class BackupHeaderPreview {
@@ -58,17 +53,17 @@ class RestorePlan {
     required this.preview,
     required this.tables,
     required this.counts,
-    required this.sourceFileName,
     required this.sourceBytes,
+    this.payloadBytes = 0,
   });
 
   final BackupHeaderPreview preview;
   final Map<String, List<Map<String, Object?>>> tables;
   final Map<String, int> counts;
-  final String sourceFileName;
   final int sourceBytes;
 
-  int countFor(String key) => counts[key] ?? 0;
+  /// Decompressed payload bytes when known, used by storage preflight.
+  final int payloadBytes;
 }
 
 enum RestorePhase { decrypting, staging, swapping, verifying, finishing }

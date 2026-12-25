@@ -2717,7 +2717,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get restoreIntroDescription =>
-      'Wähle eine verschlüsselte .saldovo-Sicherung von diesem Gerät oder einem anderen Gerät aus.';
+      'Wähle eine verschlüsselte .saldovo-Backup-Datei von diesem Gerät oder einem anderen Gerät aus.';
 
   @override
   String get restoreChooseFile => 'Backup-Datei auswählen';

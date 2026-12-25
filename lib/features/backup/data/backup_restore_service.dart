@@ -1,17 +1,16 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/errors/app_failure.dart';
-import '../../../core/errors/storage_guard.dart';
 import '../../../core/logging/app_logger.dart';
 import '../domain/backup_file_picker.dart';
 import '../domain/backup_format.dart';
-import '../domain/backup_payload_validation.dart';
+import '../domain/backup_payload_schema.dart';
 import '../domain/backup_restore_crypto_engine.dart';
 import '../domain/backup_restore_models.dart';
 import '../domain/backup_restore_storage_preflight.dart';
 import '../domain/backup_restore_store.dart';
-import '../domain/backup_snapshot.dart';
 import '../domain/backup_text.dart';
 
 /// Orchestrates backup file selection, plaintext header preview, isolate
@@ -72,40 +71,22 @@ class BackupRestoreService {
         cancelToken: cancelToken,
       );
       cancelToken.throwIfCancelled();
-      final Map<String, List<Map<String, Object?>>> tables =
-          <String, List<Map<String, Object?>>>{
-            for (final MapEntry<String, List<Map<String, Object?>>> entry
-                in verified.tables.entries)
-              entry.key: <Map<String, Object?>>[
-                for (final Map<String, Object?> row in entry.value)
-                  Map<String, Object?>.from(row),
-              ],
-          };
+      final Map<String, List<Map<String, Object?>>> tables = verified.tables;
       final Map<String, int> counts = <String, int>{};
-      for (final String key in backupPayloadTableKeys) {
-        counts[key] = verified.counts[key] ?? tables[key]?.length ?? 0;
+      for (final BackupTableSpec spec in backupPayloadTableSpecs) {
+        final int? count = verified.counts[spec.payloadKey];
+        final List<Map<String, Object?>>? rows = tables[spec.payloadKey];
+        if (count == null || rows == null || count != rows.length) {
+          throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
+        }
+        counts[spec.payloadKey] = count;
       }
-      // Revalidate on the receiving side so an injected/buggy engine cannot
-      // bypass count/reference validation.
-      final Map<String, Object?> payload = <String, Object?>{
-        'format': BackupFormat.payloadFormat,
-        'formatVersion': header.formatVersion,
-        'schemaVersion': header.schemaVersion > currentSchemaVersion
-            ? header.schemaVersion
-            : currentSchemaVersion,
-        'counts': counts,
-        'data': tables,
-      };
-      final ValidatedBackupPayload validated = validateBackupPayload(
-        payload,
-        currentSchemaVersion: currentSchemaVersion,
-      );
       return RestorePlan(
         preview: BackupHeaderPreview.fromHeader(header),
-        tables: validated.tables,
-        counts: validated.counts,
-        sourceFileName: file.fileName,
+        tables: tables,
+        counts: counts,
         sourceBytes: file.bytes.length,
+        payloadBytes: verified.payloadBytes,
       );
     } on BackupRestoreCancelled {
       rethrow;
@@ -125,13 +106,14 @@ class BackupRestoreService {
     required RestorePlan plan,
     required BackupRestoreCancelToken cancelToken,
     void Function(RestorePhase phase)? onPhase,
-  }) {
-    return guardStorage(() async {
+  }) async {
+    try {
       cancelToken.throwIfCancelled();
       final int liveBytes = await store.estimatedDatabaseBytes();
       final int requiredBytes = estimateRestoreRequiredBytes(
         liveDatabaseBytes: liveBytes,
         backupFileBytes: plan.sourceBytes,
+        decompressedPayloadBytes: plan.payloadBytes,
       );
       final BackupRestoreStoragePreflightResult preflight =
           await storagePreflight.check(estimatedBytes: requiredBytes);
@@ -139,11 +121,36 @@ class BackupRestoreService {
         throw const StorageFailure(kind: StorageFailureKind.full);
       }
       cancelToken.throwIfCancelled();
-      return store.restore(
+      return await store.restore(
         plan,
         cancelToken: cancelToken,
         onPhase: onPhase ?? (RestorePhase _) {},
       );
-    });
+    } on AppFailure {
+      rethrow;
+    } on BackupRestoreCancelled {
+      rethrow;
+    } on RestoreRollbackFailure {
+      rethrow;
+    } on RestoreRecoveryFailure {
+      rethrow;
+    } on Object catch (error, stackTrace) {
+      _logger.warning(
+        'backup.restore_execute_failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      throw _mapStorageFailure(error);
+    }
+  }
+
+  StorageFailure _mapStorageFailure(Object error) {
+    if (error is FileSystemException) {
+      final int? code = error.osError?.errorCode;
+      if (code == 28 || error.message.toLowerCase().contains('no space')) {
+        return const StorageFailure(kind: StorageFailureKind.full);
+      }
+    }
+    return const StorageFailure();
   }
 }

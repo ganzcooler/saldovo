@@ -47,7 +47,6 @@ Future<RestorePlan> _planFromDatabase(AppDatabase db, {DateTime? at}) async {
     preview: BackupHeaderPreview.fromHeader(decoded.header),
     tables: validated.tables,
     counts: validated.counts,
-    sourceFileName: encrypted.fileName,
     sourceBytes: encrypted.bytes.length,
   );
 }
@@ -296,8 +295,9 @@ void main() {
       final RestorePlan validPlan = await _planFromDatabase(live);
 
       // Create a payload with duplicate account names (UNIQUE name_key).
-      final Map<String, Object?> payload = buildPayloadFromTables(
-        ValidatedBackupPayload(
+      final Map<String, Object?> payload = buildBackupPayload(
+        metadata: sampleBackupMetadata(),
+        snapshot: BackupSnapshot(
           tables: <String, List<Map<String, Object?>>>{
             for (final MapEntry<String, List<Map<String, Object?>>> entry
                 in validPlan.tables.entries)
@@ -306,7 +306,6 @@ void main() {
                   Map<String, Object?>.from(row),
               ],
           },
-          counts: validPlan.counts,
         ),
       );
       final Map<String, Object?> data =
@@ -324,7 +323,6 @@ void main() {
         preview: validPlan.preview,
         tables: bad.tables,
         counts: bad.counts,
-        sourceFileName: validPlan.sourceFileName,
         sourceBytes: validPlan.sourceBytes,
       );
       final RestoreFileSystem fs = RestoreFileSystem(
@@ -459,7 +457,7 @@ void main() {
         cancelToken: BackupRestoreCancelToken(),
         onPhase: (RestorePhase phase) {},
       ),
-      throwsA(isA<FileSystemException>()),
+      throwsA(isA<StorageFailure>()),
     );
     expect(activeDb, isNot(same(live)));
     expect(await _accountNames(activeDb!), <String>['Alt']);
@@ -536,7 +534,6 @@ void main() {
         counts: <String, int>{
           for (final String key in backupPayloadTableKeys) key: 0,
         },
-        sourceFileName: 'empty.saldovo',
         sourceBytes: 128,
       );
       final RestoreFileSystem fs = RestoreFileSystem(
@@ -565,11 +562,62 @@ void main() {
       expect(File(paths.staged).existsSync(), isFalse);
     },
   );
+
+  test(
+    'failure before live is moved aside reopens unchanged live database',
+    () async {
+      final File liveFile = File(p.join(temp.path, AppDatabaseFileNames.live));
+      final AppDatabase live = AppDatabase.open(liveFile);
+      activeDb = live;
+      await DbFixture(live)
+          .addAccount(id: '01900000-0000-7000-8000-000000000601', name: 'Alt');
+      final RestorePlan plan = await _planFromDatabase(live);
+      final RestoreFileSystem base = RestoreFileSystem(
+        supportDirectory: () async => temp,
+      );
+      final _FailFirstLiveRenameFileSystem failing =
+          _FailFirstLiveRenameFileSystem(supportDirectory: () async => temp);
+      final DriftBackupRestoreStore store = DriftBackupRestoreStore(
+        fileSystem: failing,
+        readLiveDatabase: () async => activeDb!,
+        onDatabaseReplaced: (AppDatabase db) async {
+          activeDb = db;
+        },
+      );
+      await expectLater(
+        store.restore(
+          plan,
+          cancelToken: BackupRestoreCancelToken(),
+          onPhase: (RestorePhase phase) {},
+        ),
+        throwsA(isA<StorageFailure>()),
+      );
+      expect(activeDb, isNot(same(live)));
+      expect(await _accountNames(activeDb!), <String>['Alt']);
+      final RestorePaths paths = await base.paths();
+      expect(File(paths.journal).existsSync(), isFalse);
+      expect(File(paths.staged).existsSync(), isFalse);
+      expect(File(paths.backup).existsSync(), isFalse);
+    },
+  );
 }
 
 abstract final class AppDatabaseFileNames {
   static const String live = 'saldovo.sqlite';
   static const String staging = 'saldovo.restore.sqlite';
+}
+
+class _FailFirstLiveRenameFileSystem extends RestoreFileSystem {
+  _FailFirstLiveRenameFileSystem({super.supportDirectory});
+
+  @override
+  Future<void> rename(String from, String to) async {
+    if (from.endsWith('saldovo.sqlite') &&
+        to.endsWith('saldovo.pre-restore.sqlite')) {
+      throw const FileSystemException('live rename failed');
+    }
+    return super.rename(from, to);
+  }
 }
 
 class _FailStagingRenameFileSystem extends RestoreFileSystem {

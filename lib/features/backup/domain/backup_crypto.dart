@@ -28,10 +28,17 @@ class EncryptedBackup {
 }
 
 class DecodedBackupFile {
-  const DecodedBackupFile({required this.header, required this.payload});
+  const DecodedBackupFile({
+    required this.header,
+    required this.payload,
+    this.payloadBytes = 0,
+  });
 
   final BackupHeader header;
   final Map<String, Object?> payload;
+
+  /// Decompressed payload size in bytes (0 when not tracked).
+  final int payloadBytes;
 }
 
 class AesGcmResult {
@@ -387,7 +394,11 @@ Future<DecodedBackupFile> decryptBackupFile({
     );
   }
   _validatePayloadTables(payload);
-  return DecodedBackupFile(header: header, payload: payload);
+  return DecodedBackupFile(
+    header: header,
+    payload: payload,
+    payloadBytes: payloadBytes.length,
+  );
 }
 
 /// Applies logical JSON migrations from [fromVersion] up to [toVersion].

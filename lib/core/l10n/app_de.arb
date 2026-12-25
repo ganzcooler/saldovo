@@ -1257,7 +1257,7 @@
 
   "onboardingRestoreBackup": "Aus Backup wiederherstellen",
   "restoreTitle": "Backup wiederherstellen",
-  "restoreIntroDescription": "Wähle eine verschlüsselte .saldovo-Sicherung von diesem Gerät oder einem anderen Gerät aus.",
+  "restoreIntroDescription": "Wähle eine verschlüsselte .saldovo-Backup-Datei von diesem Gerät oder einem anderen Gerät aus.",
   "restoreChooseFile": "Backup-Datei auswählen",
   "restoreChooseOtherFile": "Andere Datei wählen",
   "restorePreviewHeading": "Dateiinformationen",

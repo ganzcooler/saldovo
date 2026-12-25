@@ -4883,7 +4883,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreIntroDescription.
   ///
   /// In de, this message translates to:
-  /// **'Wähle eine verschlüsselte .saldovo-Sicherung von diesem Gerät oder einem anderen Gerät aus.'**
+  /// **'Wähle eine verschlüsselte .saldovo-Backup-Datei von diesem Gerät oder einem anderen Gerät aus.'**
   String get restoreIntroDescription;
 
   /// No description provided for @restoreChooseFile.

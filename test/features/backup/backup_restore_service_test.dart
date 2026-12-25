@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -101,7 +102,6 @@ void main() {
       );
       expect(h.engine.requests.single.passphrase, '  Überlegung!12  ');
       expect(plan.preview.appVersion, '1.0.0');
-      expect(plan.sourceFileName, 'backupfile.saldovo');
       expect(plan.counts['accounts'], 1);
       expect(plan.tables['transactions'], hasLength(1));
       expect(plan.sourceBytes, file.bytes.length);
@@ -266,6 +266,14 @@ void main() {
       ),
       greaterThanOrEqualTo(200 * 1024 * 1024),
     );
+    expect(
+      estimateRestoreRequiredBytes(
+        liveDatabaseBytes: 0,
+        backupFileBytes: 1024,
+        decompressedPayloadBytes: 128 * 1024 * 1024,
+      ),
+      greaterThanOrEqualTo(256 * 1024 * 1024),
+    );
   });
 
   test(
@@ -292,6 +300,47 @@ void main() {
       expect(logs, isNot(contains('Geheimphrase')));
       expect(logs, isNot(contains('geheim passphrase')));
       expect(logs, isNot(contains('Konto 123')));
+    },
+  );
+
+  test(
+    'execute preserves cancellation, rollback failure and maps full storage',
+    () async {
+      final _Harness h = _Harness();
+      h.store.restoreError = const BackupRestoreCancelled();
+      await expectLater(
+        h.service.execute(
+          plan: _plan(),
+          cancelToken: BackupRestoreCancelToken(),
+        ),
+        throwsA(isA<BackupRestoreCancelled>()),
+      );
+
+      h.store.restoreError = const RestoreRollbackFailure();
+      await expectLater(
+        h.service.execute(
+          plan: _plan(),
+          cancelToken: BackupRestoreCancelToken(),
+        ),
+        throwsA(isA<RestoreRollbackFailure>()),
+      );
+
+      h.store.restoreError = const FileSystemException(
+        'No space left on device',
+      );
+      await expectLater(
+        h.service.execute(
+          plan: _plan(),
+          cancelToken: BackupRestoreCancelToken(),
+        ),
+        throwsA(
+          isA<StorageFailure>().having(
+            (StorageFailure e) => e.kind,
+            'kind',
+            StorageFailureKind.full,
+          ),
+        ),
+      );
     },
   );
 }

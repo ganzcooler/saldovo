@@ -55,6 +55,7 @@ class DriftRestoreJournalRecovery implements BackupRestoreRecovery {
 
   Future<void> _recoverPrepared(RestorePaths paths) async {
     await fileSystem.deleteWithSidecars(paths.staged);
+    await fileSystem.deleteWithSidecars(paths.backup);
     await fileSystem.deleteJournal(paths.journal);
   }
 
@@ -134,10 +135,10 @@ class DriftRestoreJournalRecovery implements BackupRestoreRecovery {
   Future<void> _moveDatabase(String from, String to) async {
     await fileSystem.deleteWithSidecars(to);
     await fileSystem.rename(from, to);
-    for (final String sidecar in <String>['-wal', '-shm']) {
-      final String source = '$from$sidecar';
+    for (final String suffix in RestorePaths.sidecarSuffixes) {
+      final String source = '$from$suffix';
       if (await fileSystem.exists(source)) {
-        await fileSystem.rename(source, '$to$sidecar');
+        await fileSystem.rename(source, '$to$suffix');
       }
     }
   }

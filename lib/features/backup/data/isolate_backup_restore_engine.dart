@@ -54,6 +54,7 @@ Future<void> _verifyIsolateEntry(Map<String, Object?> message) async {
           ],
       },
       'counts': <String, Object?>{...validated.counts},
+      'payloadBytes': decoded.payloadBytes,
     });
   } on CryptoFailure catch (error) {
     replyPort.send(<String, Object?>{'ok': false, 'kind': error.kind.name});
@@ -192,6 +193,13 @@ class IsolateBackupRestoreCryptoEngine implements BackupRestoreCryptoEngine {
       }
       counts[key] = value;
     }
-    return BackupRestoreCryptoResult(tables: tables, counts: counts);
+    final Object? rawPayloadBytes = message['payloadBytes'];
+    return BackupRestoreCryptoResult(
+      tables: tables,
+      counts: counts,
+      payloadBytes: rawPayloadBytes is int && rawPayloadBytes >= 0
+          ? rawPayloadBytes
+          : 0,
+    );
   }
 }

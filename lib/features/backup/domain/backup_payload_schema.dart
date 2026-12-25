@@ -283,24 +283,8 @@ const List<String> backupRestoreImportOrder = <String>[
   'userPreferences',
 ];
 
-/// Table needs for the restore confirmation counts.
-const List<String> backupRestoreCountKeys = <String>[
-  'accounts',
-  'categories',
-  'transactions',
-  'budgets',
-  'recurringRules',
-  'importBatches',
-];
-
 /// Whether the restore destination already has user-visible data.
-const List<String> backupExistingDataProbeTables = <String>[
-  'accounts',
-  'categories',
-  'transactions',
-  'budgets',
-  'recurring_rules',
-  'import_batches',
-  'import_problems',
-  'import_mapping_templates',
+final List<String> backupExistingDataProbeTables = <String>[
+  for (final BackupTableSpec spec in backupPayloadTableSpecs)
+    if (spec.payloadKey != 'userPreferences') spec.tableName,
 ];

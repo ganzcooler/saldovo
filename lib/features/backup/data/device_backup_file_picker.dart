@@ -32,6 +32,9 @@ class DeviceBackupFilePicker implements BackupFilePicker {
               FilePicker.pickFile(
                 type: FileType.custom,
                 allowedExtensions: <String>['saldovo'],
+                androidOptions: const FilePickerAndroidOptions(
+                  safOptions: AndroidSAFOptions(copyToCache: true),
+                ),
               ));
       if (file == null) {
         return null;
@@ -101,10 +104,6 @@ class DeviceBackupFilePicker implements BackupFilePicker {
       }
       builder.add(chunk);
     }
-    return PickedBackupFile(
-      fileName: file.name,
-      bytes: builder.takeBytes(),
-      knownSize: knownSize,
-    );
+    return PickedBackupFile(fileName: file.name, bytes: builder.takeBytes());
   }
 }

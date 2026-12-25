@@ -5,8 +5,6 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/errors/app_failure.dart';
-import '../domain/backup_restore_models.dart';
 import '../domain/restore_journal.dart';
 
 typedef RestoreDatabaseOpener = Future<AppDatabase> Function(File file);
@@ -33,9 +31,10 @@ class RestorePaths {
     );
   }
 
+  static const List<String> sidecarSuffixes = <String>['-wal', '-shm'];
+
   static List<String> sidecars(String databasePath) => <String>[
-    '$databasePath-wal',
-    '$databasePath-shm',
+    for (final String suffix in sidecarSuffixes) '$databasePath$suffix',
   ];
 }
 
@@ -44,31 +43,31 @@ class RestorePaths {
 /// Kept as an injectable object so recovery tests can fail specific
 /// filesystem steps (for example a failing rollback rename).
 class RestoreFileSystem {
-  RestoreFileSystem({Future<Directory> Function()? supportDirectory})
-    : _supportDirectory = supportDirectory ?? _defaultSupportDirectory;
+  RestoreFileSystem({this.supportDirectory});
 
-  final Future<Directory> Function() _supportDirectory;
-  static Directory? _testFallbackDirectory;
+  final Future<Directory> Function()? supportDirectory;
+  Directory? _fallbackDirectory;
 
-  static Future<Directory> _defaultSupportDirectory() async {
+  Future<Directory> _resolveSupportDirectory() async {
     if (Platform.environment['FLUTTER_TEST'] == 'true') {
       // Platform-channel-free widget tests have no path_provider instance.
       // Production always resolves the real app support directory.
-      return _testFallbackDirectory ??= Directory.systemTemp.createTempSync(
+      return _fallbackDirectory ??= Directory.systemTemp.createTempSync(
         'saldovo-test-support-',
       );
     }
     try {
       return await getApplicationSupportDirectory();
     } on MissingPluginException {
-      return _testFallbackDirectory ??= Directory.systemTemp.createTempSync(
+      return _fallbackDirectory ??= Directory.systemTemp.createTempSync(
         'saldovo-test-support-',
       );
     }
   }
 
   Future<RestorePaths> paths() async {
-    final Directory support = await _supportDirectory();
+    final Directory support =
+        await (supportDirectory?.call() ?? _resolveSupportDirectory());
     support.createSync(recursive: true);
     return RestorePaths.inDirectory(support.path);
   }
@@ -126,17 +125,4 @@ class RestoreFileSystem {
   }
 
   Future<void> deleteJournal(String path) => delete(path);
-}
-
-/// Reads the journal safely without letting a corrupt journal escape as raw
-/// JSON/IO errors.
-Future<RestoreJournal?> readRestoreJournalSafe(RestoreFileSystem fs) async {
-  final RestorePaths paths = await fs.paths();
-  try {
-    return await fs.readJournal(paths.journal);
-  } on CryptoFailure catch (error) {
-    throw RestoreRecoveryFailure(cause: error);
-  } on FileSystemException catch (error) {
-    throw RestoreRecoveryFailure(cause: error);
-  }
 }

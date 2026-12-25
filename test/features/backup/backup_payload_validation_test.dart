@@ -103,4 +103,26 @@ void main() {
       isNot(contains('future_field')),
     );
   });
+
+  test('invalid IBAN checksum and inconsistent name_key are rejected', () {
+    final Map<String, Object?> badIban =
+        jsonDecode(jsonEncode(_validPayload())) as Map<String, Object?>;
+    final Map<String, Object?> data = badIban['data']! as Map<String, Object?>;
+    final Map<String, Object?> account =
+        (data['accounts']! as List<Object?>).single! as Map<String, Object?>;
+    account['iban'] = 'DE89370400440532013001';
+    expect(() => validateBackupPayload(badIban), throwsA(isA<CryptoFailure>()));
+
+    final Map<String, Object?> badNameKey =
+        jsonDecode(jsonEncode(_validPayload())) as Map<String, Object?>;
+    final Map<String, Object?> data2 =
+        badNameKey['data']! as Map<String, Object?>;
+    final Map<String, Object?> account2 =
+        (data2['accounts']! as List<Object?>).single! as Map<String, Object?>;
+    account2['name_key'] = 'stale-key';
+    expect(
+      () => validateBackupPayload(badNameKey),
+      throwsA(isA<CryptoFailure>()),
+    );
+  });
 }

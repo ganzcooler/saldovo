@@ -27,10 +27,14 @@ abstract interface class BackupRestoreStoragePreflight {
 int estimateRestoreRequiredBytes({
   required int liveDatabaseBytes,
   required int backupFileBytes,
+  int decompressedPayloadBytes = 0,
 }) {
   final int live = liveDatabaseBytes < 0 ? 0 : liveDatabaseBytes;
   final int backup = backupFileBytes < 0 ? 0 : backupFileBytes;
-  final int base = live * 2 + backup;
+  final int payload = decompressedPayloadBytes < 0
+      ? 0
+      : decompressedPayloadBytes;
+  final int base = live * 2 + backup + payload * 2;
   final int stagingAndPayload = backup * 4 + 16 * 1024 * 1024;
   return base > stagingAndPayload ? base : stagingAndPayload;
 }

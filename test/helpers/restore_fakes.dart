@@ -227,7 +227,6 @@ RestorePlan sampleRestorePlan({
     preview: preview ?? sampleHeaderPreview(),
     tables: const <String, List<Map<String, Object?>>>{},
     counts: effectiveCounts,
-    sourceFileName: 'saldovo-backup-20261225-101500.saldovo',
     sourceBytes: sourceBytes,
   );
 }

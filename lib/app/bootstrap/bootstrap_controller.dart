@@ -126,6 +126,20 @@ class BootstrapController extends _$BootstrapController {
     }
   }
 
+  /// Retries journal recovery after an in-app rollback failure and refreshes
+  /// the app with the recovered database.
+  Future<void> retryRestoreRecovery() async {
+    await ref.read(backupRestoreRecoveryProvider).recoverIfNeeded();
+    final AppDatabase database = await ref.read(appDatabaseOpenerProvider)();
+    await database.ensureReady();
+    if (!ref.mounted) {
+      await database.close();
+      return;
+    }
+    ref.read(databaseHolderProvider.notifier).attach(database);
+    await completeRestore();
+  }
+
   Future<void> _start() async {
     state = const BootstrapState.starting();
     AppDatabase? database;

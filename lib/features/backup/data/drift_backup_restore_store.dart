@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Batch, QueryRow;
+// ignore: experimental_member_use
+import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import '../../../core/database/app_database.dart';
@@ -95,7 +97,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       await fileSystem.writeJournal(paths.journal, journal);
     } on Object catch (error) {
       _logger.warning('backup.restore_journal_write_failed', error: error);
-      throw const StorageFailure();
+      throw _mapRawStorageError(error);
     }
 
     AppDatabase? staging;
@@ -135,13 +137,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
         await fileSystem.delete(sidecar);
       }
 
-      journal = RestoreJournal(
-        state: RestoreJournalState.swapping,
-        livePath: paths.live,
-        stagedPath: paths.staged,
-        backupPath: paths.backup,
-        startedAt: journal.startedAt,
-      );
+      journal = journal.withState(RestoreJournalState.swapping);
       await fileSystem.writeJournal(paths.journal, journal);
       swapStarted = true;
 
@@ -149,13 +145,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       await fileSystem.rename(paths.live, paths.backup);
       await fileSystem.rename(paths.staged, paths.live);
 
-      journal = RestoreJournal(
-        state: RestoreJournalState.verifying,
-        livePath: paths.live,
-        stagedPath: paths.staged,
-        backupPath: paths.backup,
-        startedAt: journal.startedAt,
-      );
+      journal = journal.withState(RestoreJournalState.verifying);
       await fileSystem.writeJournal(paths.journal, journal);
       onPhase(RestorePhase.verifying);
 
@@ -164,13 +154,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       await _verifyLiveDatabase(replacement, plan);
       committed = true;
       onPhase(RestorePhase.finishing);
-      journal = RestoreJournal(
-        state: RestoreJournalState.done,
-        livePath: paths.live,
-        stagedPath: paths.staged,
-        backupPath: paths.backup,
-        startedAt: journal.startedAt,
-      );
+      journal = journal.withState(RestoreJournalState.done);
       try {
         await fileSystem.writeJournal(paths.journal, journal);
       } on Object catch (error) {
@@ -195,8 +179,9 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
     } on Object catch (error, stackTrace) {
       await _cleanupQuietly(staging);
       if (committed) {
-        rethrow;
+        throw _mapRawStorageError(error);
       }
+      final Object mappedError = _mapRawStorageError(error);
       if (swapStarted && liveClosed) {
         await _attemptRollback(
           paths,
@@ -204,12 +189,12 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
           stackTrace,
           replacement: replacement,
         );
-        rethrow;
+        Error.throwWithStackTrace(mappedError, stackTrace);
       }
       // Failure before swap: live database is untouched.
       if (!liveClosed) {
         await _cleanupAfterPreSwapFailure(paths);
-        rethrow;
+        Error.throwWithStackTrace(mappedError, stackTrace);
       }
       // Live was closed but the swap never started: reopen the unchanged file.
       await _cleanupAfterPreSwapFailure(paths);
@@ -224,7 +209,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
         );
         throw RestoreRollbackFailure(cause: rollbackError);
       }
-      rethrow;
+      Error.throwWithStackTrace(mappedError, stackTrace);
     } finally {
       if (staging != null) {
         await _cleanupQuietly(staging);
@@ -353,7 +338,9 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
     } on BackupRestoreCancelled {
       rethrow;
     } on Object catch (error) {
-      final Object unwrapped = _unwrapRemoteError(error);
+      final Object unwrapped = error is DriftRemoteException
+          ? error.remoteCause
+          : error;
       _logger.warning('backup.restore_import_failed', error: unwrapped);
       if (unwrapped is sqlite.SqliteException) {
         final int code = unwrapped.resultCode & 0xff;
@@ -368,19 +355,33 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
     }
   }
 
-  Object _unwrapRemoteError(Object error) {
-    if (error.runtimeType.toString() != 'DriftRemoteException') {
+  Object _mapRawStorageError(Object error) {
+    if (error is AppFailure ||
+        error is BackupRestoreCancelled ||
+        error is RestoreRollbackFailure ||
+        error is RestoreRecoveryFailure) {
       return error;
     }
-    try {
-      final Object? cause = (error as dynamic).remoteCause as Object?;
-      if (cause != null) {
-        return _unwrapRemoteError(cause);
+    final Object unwrapped = error is DriftRemoteException
+        ? error.remoteCause
+        : error;
+    if (unwrapped is sqlite.SqliteException) {
+      final int code = unwrapped.resultCode & 0xff;
+      if (code == _sqliteFull || code == _sqliteIoErr) {
+        return const StorageFailure(kind: StorageFailureKind.full);
       }
-    } on Object {
-      // Not unwrappable; treat as a generic failure.
+      if (code == _sqliteConstraint) {
+        return const CryptoFailure(kind: CryptoFailureKind.corrupt);
+      }
+      return const StorageFailure();
     }
-    return error;
+    if (unwrapped is FileSystemException) {
+      final int? code = unwrapped.osError?.errorCode;
+      if (code == 28 || unwrapped.message.toLowerCase().contains('no space')) {
+        return const StorageFailure(kind: StorageFailureKind.full);
+      }
+    }
+    return const StorageFailure();
   }
 
   Object? _sqliteValue(Object? value) {
@@ -406,7 +407,9 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
     } on AppFailure {
       rethrow;
     } on Object catch (error) {
-      final Object unwrapped = _unwrapRemoteError(error);
+      final Object unwrapped = error is DriftRemoteException
+          ? error.remoteCause
+          : error;
       if (unwrapped is sqlite.SqliteException &&
           (unwrapped.resultCode & 0xff) == _sqliteFull) {
         throw const StorageFailure(kind: StorageFailureKind.full);

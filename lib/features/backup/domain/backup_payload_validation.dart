@@ -1,7 +1,8 @@
+import '../../../core/domain/name_key.dart';
 import '../../../core/errors/app_failure.dart';
+import '../../accounts/domain/account_validation.dart';
 import 'backup_format.dart';
 import 'backup_payload_schema.dart';
-import 'backup_snapshot.dart';
 
 /// Validated logical rows ready for staging import.
 class ValidatedBackupPayload {
@@ -123,6 +124,22 @@ ValidatedBackupPayload validateBackupPayload(
     }
   }
 
+  // Semantic field checks that SQLite CHECK constraints do not cover.
+  for (final Map<String, Object?> row in normalizedTables['accounts']!) {
+    final Object? iban = row['iban'];
+    if (iban is String && !isValidIban(iban)) {
+      throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
+    }
+    if (row['name_key'] != normalizeNameKey(row['name']! as String)) {
+      throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
+    }
+  }
+  for (final Map<String, Object?> row in normalizedTables['categories']!) {
+    if (row['name_key'] != normalizeNameKey(row['name']! as String)) {
+      throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
+    }
+  }
+
   return ValidatedBackupPayload(
     tables: normalizedTables,
     counts: <String, int>{
@@ -180,23 +197,3 @@ Object _normalizeField(BackupColumnSpec column, Object value) {
 const Map<int, Map<String, Object?> Function(Map<String, Object?>)>
 backupSchemaMigrations =
     <int, Map<String, Object?> Function(Map<String, Object?>)>{};
-
-/// Creates a payload snapshot for tests or migration helpers.
-Map<String, Object?> buildPayloadFromTables(
-  ValidatedBackupPayload payload, {
-  int schemaVersion = BackupFormat.schemaVersion,
-}) {
-  return <String, Object?>{
-    'format': BackupFormat.payloadFormat,
-    'formatVersion': BackupFormat.formatVersion,
-    'schemaVersion': schemaVersion,
-    'counts': Map<String, Object?>.from(payload.counts),
-    'data': <String, Object?>{
-      for (final String key in backupPayloadTableKeys)
-        key: <Object?>[
-          for (final Map<String, Object?> row in payload.tables[key]!)
-            Map<String, Object?>.from(row),
-        ],
-    },
-  };
-}

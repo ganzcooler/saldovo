@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/bootstrap/bootstrap_controller.dart';
-import '../../../core/database/database_providers.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/app_formats.dart';
@@ -56,6 +55,9 @@ class BackupRestoreScreen extends ConsumerStatefulWidget {
 class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   late final BackupRestoreService _service;
   final TextEditingController _passphraseController = TextEditingController();
+  final FocusNode _passphraseFocusNode = FocusNode(
+    debugLabel: 'restorePassphrase',
+  );
 
   _RestoreStep _step = _RestoreStep.pick;
   bool _picking = false;
@@ -95,6 +97,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     _backoffTimer?.cancel();
     _cancelToken?.cancel();
     _passphraseController.dispose();
+    _passphraseFocusNode.dispose();
     super.dispose();
   }
 
@@ -200,6 +203,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         _passphraseTouched = true;
         _passphraseError = l10n.backupPassphraseRequired;
       });
+      _passphraseFocusNode.requestFocus();
       return;
     }
     final PickedBackupFile? file = _file;
@@ -284,6 +288,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           _backoffInitialSeconds = delaySeconds;
         }
       });
+      _passphraseFocusNode.requestFocus();
       if (delaySeconds > 0) {
         _startBackoffTimer();
       }
@@ -393,15 +398,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   }
 
   Future<void> _retryJournalRecovery() async {
-    await ref.read(backupRestoreRecoveryProvider).recoverIfNeeded();
-    final database = await ref.read(appDatabaseOpenerProvider)();
-    await database.ensureReady();
-    if (!mounted) {
-      await database.close();
-      return;
-    }
-    ref.read(databaseHolderProvider.notifier).attach(database);
-    await ref.read(bootstrapControllerProvider.notifier).completeRestore();
+    await ref.read(bootstrapControllerProvider.notifier).retryRestoreRecovery();
     if (mounted) {
       Navigator.of(context).maybePop();
     }
@@ -427,25 +424,13 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   }
 
   String _errorMessage(Object error, AppLocalizations l10n) {
-    if (error is CryptoFailure) {
-      return switch (error.kind) {
-        CryptoFailureKind.wrongPassphrase => l10n.errorCryptoWrongPassphrase,
-        CryptoFailureKind.unsupportedVersion =>
-          l10n.errorCryptoUnsupportedVersion,
-        CryptoFailureKind.unsupported => l10n.errorCryptoUnsupported,
-        CryptoFailureKind.invalidParameters =>
-          l10n.errorCryptoInvalidParameters,
-        CryptoFailureKind.fileTooLarge => l10n.errorCryptoFileTooLarge,
-        CryptoFailureKind.corrupt => l10n.errorCryptoCorrupt,
-        CryptoFailureKind.generic => l10n.errorCrypto,
-      };
-    }
     if (error is StorageFailure) {
-      return switch (error.kind) {
-        StorageFailureKind.full => l10n.restoreStorageFull,
-        StorageFailureKind.corrupt => l10n.restoreFileReadError,
-        StorageFailureKind.generic => l10n.errorStorage,
-      };
+      if (error.kind == StorageFailureKind.full) {
+        return l10n.restoreStorageFull;
+      }
+      if (error.kind == StorageFailureKind.corrupt) {
+        return l10n.restoreFileReadError;
+      }
     }
     return appErrorMessage(error, l10n);
   }
@@ -634,7 +619,14 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           const SizedBox(height: SaldovoSpacing.lg),
           FilledButton(
             key: const ValueKey<String>('restore-preview-continue'),
-            onPressed: () => setState(() => _step = _RestoreStep.passphrase),
+            onPressed: () {
+              setState(() => _step = _RestoreStep.passphrase);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  _passphraseFocusNode.requestFocus();
+                }
+              });
+            },
             child: Text(l10n.restoreContinue),
           ),
           const SizedBox(height: SaldovoSpacing.xs),
@@ -664,6 +656,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           TextField(
             key: const ValueKey<String>('restore-passphrase-field'),
             controller: _passphraseController,
+            focusNode: _passphraseFocusNode,
             obscureText: _obscurePassphrase,
             autocorrect: false,
             enableSuggestions: false,
@@ -815,22 +808,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           const SizedBox(height: SaldovoSpacing.md),
           _WarningCard(text: l10n.restoreConfirmWarning),
           const SizedBox(height: SaldovoSpacing.sm),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  l10n.restoreBackupDateLabel,
-                  style: SaldovoTypography.rowDetail.copyWith(
-                    color: colors.muted,
-                  ),
-                ),
-              ),
-              Text(
-                AppFormats.dateTime(plan.preview.createdAt.toLocal()),
-                key: const ValueKey<String>('restore-confirm-date'),
-                style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
-              ),
-            ],
+          _BackupDateRow(
+            date: plan.preview.createdAt.toLocal(),
+            dateKey: const ValueKey<String>('restore-confirm-date'),
           ),
           const SizedBox(height: SaldovoSpacing.md),
           _RestoreHeading(l10n.restoreConfirmCountsHeading),
@@ -939,22 +919,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           ),
           if (plan != null) ...<Widget>[
             const SizedBox(height: SaldovoSpacing.sm),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.restoreBackupDateLabel,
-                    style: SaldovoTypography.rowDetail.copyWith(
-                      color: colors.muted,
-                    ),
-                  ),
-                ),
-                Text(
-                  AppFormats.dateTime(plan.preview.createdAt.toLocal()),
-                  style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
-                ),
-              ],
-            ),
+            _BackupDateRow(date: plan.preview.createdAt.toLocal()),
           ],
           const SizedBox(height: SaldovoSpacing.md),
           _RestoreHeading(l10n.restoreConfirmCountsHeading),
@@ -989,6 +954,34 @@ class _RestoreHeading extends StatelessWidget {
           color: context.saldovoColors.muted,
         ),
       ),
+    );
+  }
+}
+
+class _BackupDateRow extends StatelessWidget {
+  const _BackupDateRow({required this.date, this.dateKey});
+
+  final DateTime date;
+  final Key? dateKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = context.l10n;
+    final SaldovoColors colors = context.saldovoColors;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            l10n.restoreBackupDateLabel,
+            style: SaldovoTypography.rowDetail.copyWith(color: colors.muted),
+          ),
+        ),
+        Text(
+          AppFormats.dateTime(date),
+          key: dateKey,
+          style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
+        ),
+      ],
     );
   }
 }

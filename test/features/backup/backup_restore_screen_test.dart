@@ -579,4 +579,23 @@ void main() {
       expect(find.text('12.345'), findsOneWidget);
     },
   );
+
+  testWidgets('emergency screen blocks system back navigation', (
+    WidgetTester tester,
+  ) async {
+    final FakeBackupRestoreService service = FakeBackupRestoreService()
+      ..executeError = const RestoreRollbackFailure();
+    final AppLocalizations l10n = await _pumpRestore(tester, service);
+    await _goToConfirm(tester, service);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('restore-replace-all-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.restoreEmergencyTitle), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.restoreEmergencyTitle), findsOneWidget);
+    expect(find.byType(BackupRestoreScreen), findsOneWidget);
+  });
 }

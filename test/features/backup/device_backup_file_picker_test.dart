@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:android_file_picker/android_file_picker.dart';
@@ -69,7 +70,6 @@ void main() {
     expect(picked, isNotNull);
     expect(picked!.fileName, 'saldovo-backup.saldovo');
     expect(picked.bytes, <int>[1, 2, 3, 4]);
-    expect(picked.knownSize, 4);
     expect(file.chunksRead, 2);
   });
 
@@ -177,5 +177,33 @@ void main() {
     );
     await expectLater(picker.pickBackupFile(), throwsA(isA<CryptoFailure>()));
     expect(file.chunksRead, 0);
+  });
+
+  test('Android cache copy with SAF content handle is accepted', () async {
+    final Directory temp = Directory.systemTemp.createTempSync(
+      'saldovo-picker-saf-',
+    );
+    addTearDown(() {
+      if (temp.existsSync()) {
+        temp.deleteSync(recursive: true);
+      }
+    });
+    final File cacheFile = File('${temp.path}/cached.saldovo')
+      ..writeAsBytesSync(<int>[1, 2, 3]);
+    final AndroidPlatformFile file = AndroidPlatformFile(
+      name: 'saldovo-backup.saldovo',
+      uri: Uri.file(cacheFile.path),
+      safHandle: AndroidSAFHandle(
+        uri: Uri.parse('content://com.android.providers/document/9'),
+        accessMode: AndroidSAFAccessMode.readOnly,
+      ),
+      bytesLength: 3,
+    );
+    final DeviceBackupFilePicker picker = DeviceBackupFilePicker(
+      pickFile: () async => file,
+    );
+    final PickedBackupFile? picked = await picker.pickBackupFile();
+    expect(picked, isNotNull);
+    expect(picked!.bytes, <int>[1, 2, 3]);
   });
 }

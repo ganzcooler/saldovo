@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import '../../../core/errors/app_failure.dart';
-
 enum RestoreJournalState { prepared, swapping, verifying, done }
 
 /// Durable restore journal record. Contains only file paths and state, never a
@@ -33,15 +31,25 @@ class RestoreJournal {
 
   String encode() => jsonEncode(toJson());
 
+  RestoreJournal withState(RestoreJournalState nextState) {
+    return RestoreJournal(
+      state: nextState,
+      livePath: livePath,
+      stagedPath: stagedPath,
+      backupPath: backupPath,
+      startedAt: startedAt,
+    );
+  }
+
   static RestoreJournal decode(String text) {
     final Object? decoded;
     try {
       decoded = jsonDecode(text);
     } on FormatException {
-      throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
+      throw const FormatException('Invalid restore journal');
     }
     if (decoded is! Map) {
-      throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
+      throw const FormatException('Invalid restore journal');
     }
     final Object? stateName = decoded['state'];
     final Object? livePath = decoded['livePath'];
@@ -53,7 +61,7 @@ class RestoreJournal {
         stagedPath is! String ||
         backupPath is! String ||
         startedAt is! String) {
-      throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
+      throw const FormatException('Invalid restore journal');
     }
     RestoreJournalState? state;
     for (final RestoreJournalState candidate in RestoreJournalState.values) {
@@ -68,7 +76,7 @@ class RestoreJournal {
         stagedPath.isEmpty ||
         backupPath.isEmpty ||
         parsedStartedAt == null) {
-      throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
+      throw const FormatException('Invalid restore journal');
     }
     return RestoreJournal(
       state: state,
