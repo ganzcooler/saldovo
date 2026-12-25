@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,6 +72,24 @@ extension _ImportStepPresentation on _ImportStep {
   }
 }
 
+class _AppliedTemplate {
+  const _AppliedTemplate({
+    required this.template,
+    required this.isPrefix,
+    required this.mapping,
+    required this.dateFormat,
+    required this.numberFormat,
+    required this.headerLine,
+  });
+
+  final ImportMappingTemplate template;
+  final bool isPrefix;
+  final CsvImportMapping mapping;
+  final CsvDateFormat? dateFormat;
+  final CsvNumberFormat? numberFormat;
+  final int? headerLine;
+}
+
 /// Five-step CSV import wizard: file/detection, account, mapping, review,
 /// atomic commit & result.
 class ImportWizardScreen extends ConsumerStatefulWidget {
@@ -123,11 +140,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
   List<Account> _accounts = <Account>[];
   List<Category> _categories = <Category>[];
   List<ImportMappingTemplate> _mappingTemplates = <ImportMappingTemplate>[];
-  ImportMappingTemplate? _appliedTemplate;
-  bool _appliedTemplateIsPrefix = false;
-  CsvImportMapping? _appliedTemplateMapping;
-  CsvDateFormat? _appliedTemplateDateFormat;
-  CsvNumberFormat? _appliedTemplateNumberFormat;
+  _AppliedTemplate? _appliedTemplate;
   Future<void>? _initialReferenceLoad;
   bool _saveAccountIban = true;
 
@@ -234,23 +247,29 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
     );
   }
 
+  Set<String> get _activeCategoryIds => <String>{
+    for (final Category category in _categories)
+      if (category.archivedAt == null) category.id,
+  };
+
   bool get _templateModified {
-    final CsvImportMapping? applied = _appliedTemplateMapping;
+    final _AppliedTemplate? applied = _appliedTemplate;
     if (applied == null) {
       return false;
     }
-    return jsonEncode(csvMappingToJson(_mapping)) !=
-            jsonEncode(csvMappingToJson(applied)) ||
-        _config.dateFormatOverride != _appliedTemplateDateFormat ||
-        _config.numberFormatOverride != _appliedTemplateNumberFormat;
+    return _mapping != applied.mapping ||
+        _config.dateFormatOverride != applied.dateFormat ||
+        _config.numberFormatOverride != applied.numberFormat ||
+        (applied.headerLine != null &&
+            _layout?.headerLineNumber != applied.headerLine);
   }
 
-  int _appliedTemplateColumns() {
-    final ImportMappingTemplate? template = _appliedTemplate;
-    if (template == null) {
+  int _appliedTemplateColumnCount() {
+    final _AppliedTemplate? applied = _appliedTemplate;
+    if (applied == null) {
       return 0;
     }
-    return decodeHeaderSignature(template.headerSignature)?.length ?? 0;
+    return decodeHeaderSignature(applied.template.headerSignature)?.length ?? 0;
   }
 
   @override
@@ -390,10 +409,6 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       _payeeDirectional = false;
       _showAdvanced = false;
       _appliedTemplate = null;
-      _appliedTemplateIsPrefix = false;
-      _appliedTemplateMapping = null;
-      _appliedTemplateDateFormat = null;
-      _appliedTemplateNumberFormat = null;
       _saveAccountIban = true;
       _previewResult = null;
       _previewError = null;
@@ -491,11 +506,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       }
       CsvImportMapping mapping = const CsvImportMapping();
       CsvParseConfig nextConfig = _config;
-      ImportMappingTemplate? appliedTemplate;
-      bool appliedPrefix = false;
-      CsvImportMapping? appliedMapping;
-      CsvDateFormat? appliedDateFormat;
-      CsvNumberFormat? appliedNumberFormat;
+      _AppliedTemplate? applied;
 
       if (layout.columns.isNotEmpty && layout.hasHeader) {
         final List<String> normalizedHeaders = normalizedHeaderNames(
@@ -539,34 +550,22 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
               );
               if (candidate.hasHeader &&
                   candidate.columns.isNotEmpty &&
-                  templateHeaders != null) {
-                final List<String> candidateHeaders = normalizedHeaderNames(
-                  candidate.columns,
+                  templateHeaders != null &&
+                  isNormalizedHeaderPrefix(
+                    templateHeaders,
+                    normalizedHeaderNames(candidate.columns),
+                  )) {
+                layout = candidate;
+                nextConfig = nextConfig.copyWith(
+                  headerLineOverride: templateHeaderLine,
                 );
-                bool matches =
-                    candidateHeaders.length >= templateHeaders.length;
-                for (int i = 0; matches && i < templateHeaders.length; i++) {
-                  if (candidateHeaders[i] != templateHeaders[i]) {
-                    matches = false;
-                  }
-                }
-                if (matches) {
-                  layout = candidate;
-                  nextConfig = nextConfig.copyWith(
-                    headerLineOverride: templateHeaderLine,
-                  );
-                }
               }
             }
           }
 
-          final Set<String> activeCategoryIds = <String>{
-            for (final Category category in _categories)
-              if (category.archivedAt == null) category.id,
-          };
           String? fallback =
               payload.mapping.fallbackCategoryId ?? selected.fallbackCategoryId;
-          if (fallback != null && !activeCategoryIds.contains(fallback)) {
+          if (fallback != null && !_activeCategoryIds.contains(fallback)) {
             fallback = null;
           }
           mapping = payload.mapping.copyWith(fallbackCategoryId: fallback);
@@ -585,19 +584,20 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
           final List<String>? templateHeaders = decodeHeaderSignature(
             selected.headerSignature,
           );
-          final List<String> currentHeaders = normalizedHeaderNames(
-            layout.columns,
+          applied = _AppliedTemplate(
+            template: selected,
+            isPrefix:
+                templateHeaders == null ||
+                templateHeaders.length !=
+                    normalizedHeaderNames(layout.columns).length,
+            mapping: mapping,
+            dateFormat: nextConfig.dateFormatOverride,
+            numberFormat: nextConfig.numberFormatOverride,
+            headerLine: payload.headerLineNumber,
           );
-          appliedTemplate = selected;
-          appliedPrefix =
-              templateHeaders == null ||
-              templateHeaders.length != currentHeaders.length;
-          appliedMapping = mapping;
-          appliedDateFormat = nextConfig.dateFormatOverride;
-          appliedNumberFormat = nextConfig.numberFormatOverride;
         }
       }
-      if (appliedTemplate == null) {
+      if (applied == null) {
         mapping = layout.columns.isEmpty
             ? const CsvImportMapping()
             : autoMapCsvColumns(layout.columns);
@@ -612,11 +612,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         _storagePreflightBlocked = false;
         _titleDirectional = mapping.title.hasDirectionalSources;
         _payeeDirectional = mapping.payee.hasDirectionalSources;
-        _appliedTemplate = appliedTemplate;
-        _appliedTemplateIsPrefix = appliedPrefix;
-        _appliedTemplateMapping = appliedMapping;
-        _appliedTemplateDateFormat = appliedDateFormat;
-        _appliedTemplateNumberFormat = appliedNumberFormat;
+        _appliedTemplate = applied;
         _previewResult = null;
         _previewError = null;
         _reviewResult = null;
@@ -686,8 +682,10 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
 
   void _updateMapping(CsvImportMapping next) {
     final CsvParsedLayout? layout = _layout;
+    final bool ibanMappingChanged =
+        next.ownIbanColumn != _mapping.ownIbanColumn;
     Account? matchedActive;
-    if (layout != null) {
+    if (ibanMappingChanged && layout != null) {
       final CsvOwnIbanAnalysis analysis = analyzeCsvOwnIbans(
         layout: layout,
         mapping: next,
@@ -702,9 +700,11 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       _storagePreflightBlocked = false;
       _categoryOverrides.clear();
       _lastCorrectedRecordIndex = null;
-      if (matchedActive != null) {
-        _accountId = matchedActive.id;
+      if (ibanMappingChanged) {
         _saveAccountIban = true;
+        if (matchedActive != null) {
+          _accountId = matchedActive.id;
+        }
       }
     });
     if (_step == _ImportStep.mapping && _accountId != null) {
@@ -1088,16 +1088,12 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       );
       final String templateId =
           _appliedTemplate != null &&
-              _appliedTemplate!.headerSignature == signature
-          ? _appliedTemplate!.id
+              _appliedTemplate!.template.headerSignature == signature
+          ? _appliedTemplate!.template.id
           : generateUuidV7();
-      final Set<String> activeCategoryIds = <String>{
-        for (final Category category in _categories)
-          if (category.archivedAt == null) category.id,
-      };
       final String? fallbackId =
           _mapping.fallbackCategoryId != null &&
-              activeCategoryIds.contains(_mapping.fallbackCategoryId)
+              _activeCategoryIds.contains(_mapping.fallbackCategoryId)
           ? _mapping.fallbackCategoryId
           : null;
       templateToSave = ImportMappingTemplate(
@@ -1949,22 +1945,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
     } else {
       if (analysis != null) {
         if (analysis.ibans.isNotEmpty) {
-          children.add(
-            Container(
-              key: const ValueKey<String>('import-detected-iban'),
-              padding: const EdgeInsets.all(SaldovoSpacing.sm),
-              decoration: BoxDecoration(
-                color: colors.surface2,
-                borderRadius: BorderRadius.circular(SaldovoRadii.field),
-                border: Border.all(color: colors.line),
-              ),
-              child: Text(
-                '${l10n.importDetectedIbanLabel}: '
-                '${analysis.ibans.join(' · ')}',
-                style: SaldovoTypography.body.copyWith(color: colors.ink),
-              ),
-            ),
-          );
+          children.add(_detectedIbanBanner(context, analysis));
         } else {
           children.add(
             Text(
@@ -2220,15 +2201,42 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
     );
   }
 
+  Widget _detectedIbanBanner(
+    BuildContext context,
+    CsvOwnIbanAnalysis analysis,
+  ) {
+    final AppLocalizations l10n = context.l10n;
+    final SaldovoColors colors = context.saldovoColors;
+    return Container(
+      key: const ValueKey<String>('import-detected-iban'),
+      padding: const EdgeInsets.all(SaldovoSpacing.sm),
+      decoration: BoxDecoration(
+        color: colors.surface2,
+        borderRadius: BorderRadius.circular(SaldovoRadii.field),
+        border: Border.all(color: colors.line),
+      ),
+      child: Text(
+        '${l10n.importDetectedIbanLabel}: ${analysis.ibans.join(' · ')}',
+        style: SaldovoTypography.body.copyWith(color: colors.ink),
+      ),
+    );
+  }
+
   Widget _templateNotice(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
-    final int count = _appliedTemplateColumns();
-    final String message = _templateModified
-        ? l10n.importTemplateWillUpdate(count)
-        : (_appliedTemplateIsPrefix
-              ? l10n.importTemplatePrefixApplied(count)
-              : l10n.importTemplateApplied(count));
+    final _AppliedTemplate applied = _appliedTemplate!;
+    final int count = _appliedTemplateColumnCount();
+    final String message;
+    if (_templateModified) {
+      message = applied.isPrefix
+          ? l10n.importTemplateWillCreate(_layout?.columns.length ?? count)
+          : l10n.importTemplateWillUpdate(count);
+    } else {
+      message = applied.isPrefix
+          ? l10n.importTemplatePrefixApplied(count)
+          : l10n.importTemplateApplied(count);
+    }
     return Container(
       key: const ValueKey<String>('import-template-notice'),
       padding: const EdgeInsets.all(SaldovoSpacing.sm),
@@ -2261,8 +2269,6 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
   }
 
   List<Widget> _mappingIbanWidgets(BuildContext context) {
-    final AppLocalizations l10n = context.l10n;
-    final SaldovoColors colors = context.saldovoColors;
     final CsvOwnIbanAnalysis? analysis = _ownIbanAnalysis;
     if (analysis == null) {
       return const <Widget>[];
@@ -2270,21 +2276,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
     final List<CsvBlockingIssue> blockers = _ibanBlockers;
     final List<Widget> widgets = <Widget>[];
     if (analysis.ibans.isNotEmpty) {
-      widgets.add(
-        Container(
-          key: const ValueKey<String>('import-detected-iban'),
-          padding: const EdgeInsets.all(SaldovoSpacing.sm),
-          decoration: BoxDecoration(
-            color: colors.surface2,
-            borderRadius: BorderRadius.circular(SaldovoRadii.field),
-            border: Border.all(color: colors.line),
-          ),
-          child: Text(
-            '${l10n.importDetectedIbanLabel}: ${analysis.ibans.join(' · ')}',
-            style: SaldovoTypography.body.copyWith(color: colors.ink),
-          ),
-        ),
-      );
+      widgets.add(_detectedIbanBanner(context, analysis));
     }
     if (blockers.isNotEmpty) {
       if (widgets.isNotEmpty) {

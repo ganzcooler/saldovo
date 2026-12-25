@@ -12,6 +12,7 @@ import 'package:saldovo/features/import/domain/import_iban.dart';
 const String _ibanDe = 'DE89370400440532013000';
 const String _ibanGb = 'GB82WEST12345698765432';
 const String _ibanFr = 'FR1420041010050500013M02606';
+const String _ibanNl = 'NL91ABNA0417164300';
 
 CsvParsedLayout _layout(String csv) {
   return buildCsvParsedLayout(
@@ -179,12 +180,12 @@ void main() {
     });
 
     test('offers saving IBAN on a selected account without stored IBAN', () {
-      const CsvOwnIbanAnalysis analysis = CsvOwnIbanAnalysis(
-        ibans: <String>[_ibanDe],
+      const CsvOwnIbanAnalysis unmatched = CsvOwnIbanAnalysis(
+        ibans: <String>[_ibanNl],
       );
       expect(
         validateOwnIbanForAccount(
-          analysis: analysis,
+          analysis: unmatched,
           allAccounts: all,
           selectedAccount: noIban,
         ),
@@ -192,7 +193,7 @@ void main() {
       );
       expect(
         shouldOfferAccountIbanSave(
-          analysis: analysis,
+          analysis: unmatched,
           selectedAccount: noIban,
           allAccounts: all,
         ),
@@ -201,6 +202,15 @@ void main() {
       expect(
         shouldOfferAccountIbanSave(
           analysis: const CsvOwnIbanAnalysis(ibans: <String>[]),
+          selectedAccount: noIban,
+          allAccounts: all,
+        ),
+        isFalse,
+      );
+      // Saving the IBAN on another account would violate uniqueness.
+      expect(
+        shouldOfferAccountIbanSave(
+          analysis: const CsvOwnIbanAnalysis(ibans: <String>[_ibanDe]),
           selectedAccount: noIban,
           allAccounts: all,
         ),

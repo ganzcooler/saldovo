@@ -63,6 +63,17 @@ class DirectionalColumnMapping {
       expense: identical(expense, _unset) ? this.expense : expense as int?,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return other is DirectionalColumnMapping &&
+        other.single == single &&
+        other.income == income &&
+        other.expense == expense;
+  }
+
+  @override
+  int get hashCode => Object.hash(single, income, expense);
 }
 
 class CsvParseConfig {
@@ -227,6 +238,49 @@ class CsvImportMapping {
           : fallbackCategoryId as String?,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CsvImportMapping &&
+        other.dateColumn == dateColumn &&
+        other.valueDateColumn == valueDateColumn &&
+        other.amountColumn == amountColumn &&
+        other.debitColumn == debitColumn &&
+        other.creditColumn == creditColumn &&
+        other.additionalAmountColumn == additionalAmountColumn &&
+        other.title == title &&
+        other.payee == payee &&
+        other.noteColumn == noteColumn &&
+        other.categoryColumn == categoryColumn &&
+        other.currencyColumn == currencyColumn &&
+        other.statusColumn == statusColumn &&
+        other.directionColumn == directionColumn &&
+        other.ownIbanColumn == ownIbanColumn &&
+        other.counterIbanColumn == counterIbanColumn &&
+        other.invertSign == invertSign &&
+        other.fallbackCategoryId == fallbackCategoryId;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    dateColumn,
+    valueDateColumn,
+    amountColumn,
+    debitColumn,
+    creditColumn,
+    additionalAmountColumn,
+    title,
+    payee,
+    noteColumn,
+    categoryColumn,
+    currencyColumn,
+    statusColumn,
+    directionColumn,
+    ownIbanColumn,
+    counterIbanColumn,
+    invertSign,
+    fallbackCategoryId,
+  );
 }
 
 class CsvParsedLayout {

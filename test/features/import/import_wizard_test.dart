@@ -1036,6 +1036,94 @@ void main() {
   );
 
   testWidgets(
+    'manual account choice persists across unrelated mapping edits and does '
+    'not offer duplicate IBAN saving',
+    (WidgetTester tester) async {
+      final AppLocalizations l10n = await _l10n();
+      const String ownIban = 'DE89370400440532013000';
+      final Account matching = await fx.addAccount(
+        id: 'matching-iban-active',
+        name: 'IBAN Konto',
+        iban: ownIban,
+      );
+      final Account plain = await fx.addAccount(
+        id: 'plain-active',
+        name: 'Ohne IBAN',
+        sortOrder: 1,
+      );
+      final _WizardHarness harness = await _pumpWizard(
+        tester,
+        db,
+        file: _file(
+          'Datum;Betrag;Bezeichnung;IBAN Kontoinhaber\n'
+          '01.12.2026;-4,50;Kaffee;$ownIban\n',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      expect(
+        tester
+            .widget<AppTappable>(
+              find.byKey(
+                ValueKey<String>('import-account-option-${matching.id}'),
+              ),
+            )
+            .selected,
+        isTrue,
+      );
+      await _tap(
+        tester,
+        find.byKey(ValueKey<String>('import-account-option-${plain.id}')),
+      );
+      expect(
+        find.byKey(const ValueKey<String>('import-save-account-iban-row')),
+        findsNothing,
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-invert-sign')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-back-button')),
+      );
+      expect(
+        tester
+            .widget<AppTappable>(
+              find.byKey(ValueKey<String>('import-account-option-${plain.id}')),
+            )
+            .selected,
+        isTrue,
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-import-button')),
+      );
+      expect(find.text(l10n.importResultTitle), findsOneWidget);
+      final AccountRow plainRow = (await db.select(db.accounts).get())
+          .singleWhere((AccountRow row) => row.id == plain.id);
+      expect(plainRow.iban, isNull);
+      final List<Transaction> imported =
+          (await harness.transactions.listPage()).items;
+      expect(imported.single.accountId, plain.id);
+    },
+  );
+
+  testWidgets(
     'new account from import form is prefilled with detected IBAN and '
     'selected after save',
     (WidgetTester tester) async {
@@ -1096,6 +1184,77 @@ void main() {
         isTrue,
       );
       expect(find.textContaining(iban), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'counter IBAN matching own accounts skips rows without text heuristics',
+    (WidgetTester tester) async {
+      const String ownIban = 'DE89370400440532013000';
+      const String archivedIban = 'GB82WEST12345698765432';
+      final Account ownAccount = await fx.addAccount(
+        id: 'own-active',
+        name: 'Eigenes Konto',
+        iban: ownIban,
+      );
+      await fx.addAccount(
+        id: 'own-archived',
+        name: 'Altes eigenes Konto',
+        iban: archivedIban,
+        archivedAt: DateTime.utc(2026, 1, 1),
+      );
+      final _WizardHarness harness = await _pumpWizard(
+        tester,
+        db,
+        file: _file(
+          'Datum;Betrag;Bezeichnung;IBAN Auftragskonto;IBAN Zahlungsbeteiligter\n'
+          '01.12.2026;-4,50;Transfer A;$ownIban;$ownIban\n'
+          '02.12.2026;-3,00;Transfer B;$ownIban;$archivedIban\n'
+          '03.12.2026;-2,00;Umbuchung an Giro;$ownIban;\n',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      expect(find.text((await _l10n()).importImportButton(1)), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-import-button')),
+      );
+      final List<Transaction> imported =
+          (await harness.transactions.listPage()).items;
+      expect(imported, hasLength(1));
+      expect(imported.single.accountId, ownAccount.id);
+      expect(imported.single.title, 'Umbuchung an Giro');
+      final ImportBatch batch = (await harness.importRepo.getBatches()).single;
+      final List<ImportProblem> problems = await harness.importRepo.getProblems(
+        batch.id,
+      );
+      final List<ImportProblem> skipped = problems
+          .where(
+            (ImportProblem problem) =>
+                problem.code == 'ownTransfer' &&
+                problem.severity == ImportProblemSeverity.skipped,
+          )
+          .toList(growable: false);
+      expect(skipped, hasLength(2));
+      expect(
+        skipped.every(
+          (ImportProblem problem) =>
+              problem.message ==
+              'Umbuchung zwischen eigenen Konten – in v1 manuell erfassen',
+        ),
+        isTrue,
+      );
     },
   );
 
@@ -1248,6 +1407,16 @@ void main() {
       await _tap(
         tester,
         find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      expect(find.text(l10n.importTemplatePrefixApplied(3)), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-invert-sign')),
+      );
+      expect(find.text(l10n.importTemplateWillCreate(4)), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-invert-sign')),
       );
       expect(find.text(l10n.importTemplatePrefixApplied(3)), findsOneWidget);
       await _tap(

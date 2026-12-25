@@ -679,15 +679,7 @@ CsvValidatedRow _validateRecord({
     }
   }
 
-  // Best-effort preview parsing for skipped non-booked rows.
-  if (statusNotBooked) {
-    problems.add(
-      CsvRowProblem(
-        severity: ImportProblemSeverity.skipped,
-        code: 'statusSkipped',
-        message: _statusSkipMessage(statusRaw),
-      ),
-    );
+  CsvValidatedRow buildSkippedPreview() {
     // Parse amount/title best effort for preview without adding errors.
     CsvValidatedRow? preview;
     try {
@@ -726,6 +718,17 @@ CsvValidatedRow _validateRecord({
     );
   }
 
+  if (statusNotBooked) {
+    problems.add(
+      CsvRowProblem(
+        severity: ImportProblemSeverity.skipped,
+        code: 'statusSkipped',
+        message: _statusSkipMessage(statusRaw),
+      ),
+    );
+    return buildSkippedPreview();
+  }
+
   final String? counterIban = normalizeIban(
     _cell(record, mapping.counterIbanColumn),
   );
@@ -737,41 +740,7 @@ CsvValidatedRow _validateRecord({
         message: 'Umbuchung zwischen eigenen Konten – in v1 manuell erfassen',
       ),
     );
-    CsvValidatedRow? preview;
-    try {
-      preview = _parseRowContent(
-        record: record,
-        mapping: mapping,
-        today: today,
-        dateFormat: dateFormat,
-        numberFormat: numberFormat,
-        headerCurrencyCode: headerCurrencyCode,
-        activeByNameKey: activeByNameKey,
-        activeByIdName: activeByIdName,
-        activeById: activeById,
-        fallbackCategoryId: fallbackCategoryId,
-        lastUsedCategoryIdsByKey: lastUsedCategoryIdsByKey,
-        effectiveDate: effectiveDate,
-        usedValueDate: usedValueDate,
-        statusUnknown: false,
-        skipOnly: true,
-        problems: problems,
-      );
-    } on Object {
-      preview = null;
-    }
-    return build(
-      state: CsvRowState.skipped,
-      date: preview?.date ?? effectiveDate,
-      type: preview?.type,
-      amountCents: preview?.amountCents,
-      title: preview?.title,
-      payee: preview?.payee,
-      note: preview?.note,
-      categoryId: preview?.categoryId,
-      categorySource: preview?.categorySource,
-      categoryKey: preview?.categoryKey,
-    );
+    return buildSkippedPreview();
   }
 
   final CsvValidatedRow parsed = _parseRowContent(

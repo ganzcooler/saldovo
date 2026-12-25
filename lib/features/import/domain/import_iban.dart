@@ -131,10 +131,17 @@ bool shouldOfferAccountIbanSave({
   required Account? selectedAccount,
   required List<Account> allAccounts,
 }) {
-  if (analysis.singleIban == null || selectedAccount == null) {
+  final String? iban = analysis.singleIban;
+  if (iban == null || selectedAccount == null) {
     return false;
   }
   if (normalizeIban(selectedAccount.iban) != null) {
+    return false;
+  }
+  // Saving would violate IBAN uniqueness on another - possibly archived -
+  // account, so never offer a toggle that is doomed to fail at commit.
+  final Account? existing = findAccountByIban(iban, allAccounts);
+  if (existing != null && existing.id != selectedAccount.id) {
     return false;
   }
   return validateOwnIbanForAccount(

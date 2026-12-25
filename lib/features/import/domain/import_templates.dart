@@ -34,28 +34,29 @@ List<String>? decodeHeaderSignature(String signature) {
   }
 }
 
-CsvDateFormat? _dateFormatFromName(Object? value) {
-  if (value is! String) {
+T? _enumByName<T extends Enum>(List<T> values, Object? name) {
+  if (name is! String) {
     return null;
   }
-  for (final CsvDateFormat format in CsvDateFormat.values) {
-    if (format.name == value) {
-      return format;
+  for (final T value in values) {
+    if (value.name == name) {
+      return value;
     }
   }
   return null;
 }
 
-CsvNumberFormat? _numberFormatFromName(Object? value) {
-  if (value is! String) {
-    return null;
+/// Whether [prefix] equals the start of [headers] (appended columns allowed).
+bool isNormalizedHeaderPrefix(List<String> prefix, List<String> headers) {
+  if (prefix.length > headers.length) {
+    return false;
   }
-  for (final CsvNumberFormat format in CsvNumberFormat.values) {
-    if (format.name == value) {
-      return format;
+  for (int i = 0; i < prefix.length; i++) {
+    if (prefix[i] != headers[i]) {
+      return false;
     }
   }
-  return null;
+  return true;
 }
 
 class ImportTemplatePayload {
@@ -96,6 +97,10 @@ ImportTemplatePayload decodeImportTemplate(String raw) {
   if (decoded is! Map<String, Object?>) {
     throw const FormatException('Invalid mapping template');
   }
+  final Object? version = decoded['formatVersion'];
+  if (version != null && version != 1) {
+    throw FormatException('Unsupported mapping template version: $version');
+  }
   final Object? mappingRaw = decoded['mapping'];
   if (mappingRaw is! Map) {
     throw const FormatException('Invalid mapping template');
@@ -105,8 +110,8 @@ ImportTemplatePayload decodeImportTemplate(String raw) {
     headerLineNumber: decoded['headerline'] is int
         ? decoded['headerline']! as int
         : null,
-    dateFormat: _dateFormatFromName(decoded['dateFormat']),
-    numberFormat: _numberFormatFromName(decoded['numberFormat']),
+    dateFormat: _enumByName(CsvDateFormat.values, decoded['dateFormat']),
+    numberFormat: _enumByName(CsvNumberFormat.values, decoded['numberFormat']),
   );
 }
 
@@ -124,17 +129,8 @@ ImportMappingTemplate? selectImportMappingTemplate({
     final List<String>? candidate = decodeHeaderSignature(
       template.headerSignature,
     );
-    if (candidate == null || candidate.length > normalizedHeaders.length) {
-      continue;
-    }
-    bool matches = true;
-    for (int i = 0; i < candidate.length; i++) {
-      if (candidate[i] != normalizedHeaders[i]) {
-        matches = false;
-        break;
-      }
-    }
-    if (!matches) {
+    if (candidate == null ||
+        !isNormalizedHeaderPrefix(candidate, normalizedHeaders)) {
       continue;
     }
     if (candidate.length == normalizedHeaders.length) {

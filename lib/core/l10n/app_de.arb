@@ -1088,20 +1088,26 @@
   "importDetectedIbanLabel": "Erkannte eigene IBAN",
   "importNoDetectedIban": "Keine eigene IBAN in der Datei erkannt.",
   "importSaveAccountIban": "IBAN am Konto speichern",
-  "importTemplateApplied": "Zuordnungsvorlage angewendet ({count} Spalten). Alle Felder bleiben änderbar.",
+  "importTemplateApplied": "Zuordnung angewendet ({count} Spalten). Alle Felder bleiben änderbar.",
   "@importTemplateApplied": {
     "placeholders": {
       "count": { "type": "int" }
     }
   },
-  "importTemplatePrefixApplied": "Präfix-Vorlage angewendet ({count} Spalten). Angehängte Spalten bleiben ungemappt.",
+  "importTemplatePrefixApplied": "Präfix-Zuordnung angewendet ({count} Spalten). Angehängte Spalten bleiben ungemappt.",
   "@importTemplatePrefixApplied": {
     "placeholders": {
       "count": { "type": "int" }
     }
   },
-  "importTemplateWillUpdate": "Zuordnungsvorlage wird beim Import aktualisiert ({count} Spalten).",
+  "importTemplateWillUpdate": "Zuordnung wird beim Import aktualisiert ({count} Spalten).",
   "@importTemplateWillUpdate": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "importTemplateWillCreate": "Neue Zuordnung wird beim Import für {count} Spalten gespeichert; die kürzere Zuordnung bleibt erhalten.",
+  "@importTemplateWillCreate": {
     "placeholders": {
       "count": { "type": "int" }
     }

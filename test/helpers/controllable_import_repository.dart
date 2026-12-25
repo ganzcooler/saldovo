@@ -7,7 +7,6 @@ class ControllableImportRepository implements ImportRepository {
   ControllableImportRepository(this.inner);
 
   final ImportRepository inner;
-  bool failGetMappingTemplates = false;
   bool failGetBatches = false;
   bool failGetBatch = false;
   bool failGetProblems = false;
@@ -30,10 +29,7 @@ class ControllableImportRepository implements ImportRepository {
   }
 
   @override
-  Future<List<ImportMappingTemplate>> getMappingTemplates() async {
-    if (failGetMappingTemplates) {
-      throw const StorageFailure();
-    }
+  Future<List<ImportMappingTemplate>> getMappingTemplates() {
     return inner.getMappingTemplates();
   }
 

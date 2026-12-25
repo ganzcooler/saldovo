@@ -2352,17 +2352,22 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String importTemplateApplied(int count) {
-    return 'Zuordnungsvorlage angewendet ($count Spalten). Alle Felder bleiben änderbar.';
+    return 'Zuordnung angewendet ($count Spalten). Alle Felder bleiben änderbar.';
   }
 
   @override
   String importTemplatePrefixApplied(int count) {
-    return 'Präfix-Vorlage angewendet ($count Spalten). Angehängte Spalten bleiben ungemappt.';
+    return 'Präfix-Zuordnung angewendet ($count Spalten). Angehängte Spalten bleiben ungemappt.';
   }
 
   @override
   String importTemplateWillUpdate(int count) {
-    return 'Zuordnungsvorlage wird beim Import aktualisiert ($count Spalten).';
+    return 'Zuordnung wird beim Import aktualisiert ($count Spalten).';
+  }
+
+  @override
+  String importTemplateWillCreate(int count) {
+    return 'Neue Zuordnung wird beim Import für $count Spalten gespeichert; die kürzere Zuordnung bleibt erhalten.';
   }
 
   @override

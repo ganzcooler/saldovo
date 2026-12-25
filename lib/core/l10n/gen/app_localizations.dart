@@ -4253,20 +4253,26 @@ abstract class AppLocalizations {
   /// No description provided for @importTemplateApplied.
   ///
   /// In de, this message translates to:
-  /// **'Zuordnungsvorlage angewendet ({count} Spalten). Alle Felder bleiben änderbar.'**
+  /// **'Zuordnung angewendet ({count} Spalten). Alle Felder bleiben änderbar.'**
   String importTemplateApplied(int count);
 
   /// No description provided for @importTemplatePrefixApplied.
   ///
   /// In de, this message translates to:
-  /// **'Präfix-Vorlage angewendet ({count} Spalten). Angehängte Spalten bleiben ungemappt.'**
+  /// **'Präfix-Zuordnung angewendet ({count} Spalten). Angehängte Spalten bleiben ungemappt.'**
   String importTemplatePrefixApplied(int count);
 
   /// No description provided for @importTemplateWillUpdate.
   ///
   /// In de, this message translates to:
-  /// **'Zuordnungsvorlage wird beim Import aktualisiert ({count} Spalten).'**
+  /// **'Zuordnung wird beim Import aktualisiert ({count} Spalten).'**
   String importTemplateWillUpdate(int count);
+
+  /// No description provided for @importTemplateWillCreate.
+  ///
+  /// In de, this message translates to:
+  /// **'Neue Zuordnung wird beim Import für {count} Spalten gespeichert; die kürzere Zuordnung bleibt erhalten.'**
+  String importTemplateWillCreate(int count);
 
   /// No description provided for @importMappingDateLabel.
   ///

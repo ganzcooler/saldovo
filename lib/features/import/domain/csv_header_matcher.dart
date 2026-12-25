@@ -145,14 +145,6 @@ const List<String> _counterIbanSynonyms = <String>[
 ];
 
 const List<String> _knownOtherSynonyms = <String>[
-  'auftragskonto',
-  'iban auftragskonto',
-  'iban kontoinhaber',
-  'kontonummer iban',
-  'iban zahlungsbeteiligter',
-  'partner iban',
-  'account number',
-  'iban',
   'kundenreferenz',
   'kundenreferenz end to end',
   'end to end',
@@ -180,6 +172,8 @@ final Set<String> _allKnownSynonymSet = <String>{
   ..._statusSynonyms,
   ..._directionSynonyms,
   ..._additionalAmountSynonyms,
+  ..._ownIbanSynonyms,
+  ..._counterIbanSynonyms,
   ..._knownOtherSynonyms,
 };
 
