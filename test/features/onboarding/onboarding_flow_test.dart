@@ -93,7 +93,7 @@ void main() {
 
   testWidgets(
     'fresh start shows welcome screen with icon, locality, terms and actions, '
-    'without a restore entry',
+    'including the restore entry',
     (WidgetTester tester) async {
       await _pumpApp(tester, db);
       final AppLocalizations l10n = await AppLocalizations.delegate.load(
@@ -109,8 +109,8 @@ void main() {
       expect(find.text(l10n.onboardingTermTransfer), findsOneWidget);
       expect(find.text(l10n.onboardingTermCategories), findsOneWidget);
       expect(find.text(l10n.onboardingCreateAccount), findsOneWidget);
+      expect(find.text(l10n.onboardingRestoreBackup), findsOneWidget);
       expect(find.text(l10n.onboardingSkip), findsOneWidget);
-      expect(find.text(l10n.moreRestoreBackup), findsNothing);
 
       final SemanticsHandle handle = tester.ensureSemantics();
       expect(
@@ -121,6 +121,14 @@ void main() {
         tester.getSemantics(find.text(l10n.onboardingCreateAccount)),
         isSemantics(
           label: l10n.onboardingCreateAccount,
+          isButton: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.text(l10n.onboardingRestoreBackup)),
+        isSemantics(
+          label: l10n.onboardingRestoreBackup,
           isButton: true,
           hasTapAction: true,
         ),

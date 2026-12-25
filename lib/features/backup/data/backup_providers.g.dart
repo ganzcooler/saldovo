@@ -423,3 +423,339 @@ final class LastBackupAtProvider
 }
 
 String _$lastBackupAtHash() => r'7bb4101c624e207e4d88ddbdf81fe831c939fcb8';
+
+@ProviderFor(backupFilePicker)
+final backupFilePickerProvider = BackupFilePickerProvider._();
+
+final class BackupFilePickerProvider
+    extends
+        $FunctionalProvider<
+          BackupFilePicker,
+          BackupFilePicker,
+          BackupFilePicker
+        >
+    with $Provider<BackupFilePicker> {
+  BackupFilePickerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'backupFilePickerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backupFilePickerHash();
+
+  @$internal
+  @override
+  $ProviderElement<BackupFilePicker> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  BackupFilePicker create(Ref ref) {
+    return backupFilePicker(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BackupFilePicker value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BackupFilePicker>(value),
+    );
+  }
+}
+
+String _$backupFilePickerHash() => r'ad7bcb32fa8474fa858a14439109e8977ef90f1b';
+
+@ProviderFor(backupRestoreCryptoEngine)
+final backupRestoreCryptoEngineProvider = BackupRestoreCryptoEngineProvider._();
+
+final class BackupRestoreCryptoEngineProvider
+    extends
+        $FunctionalProvider<
+          BackupRestoreCryptoEngine,
+          BackupRestoreCryptoEngine,
+          BackupRestoreCryptoEngine
+        >
+    with $Provider<BackupRestoreCryptoEngine> {
+  BackupRestoreCryptoEngineProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'backupRestoreCryptoEngineProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backupRestoreCryptoEngineHash();
+
+  @$internal
+  @override
+  $ProviderElement<BackupRestoreCryptoEngine> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BackupRestoreCryptoEngine create(Ref ref) {
+    return backupRestoreCryptoEngine(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BackupRestoreCryptoEngine value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BackupRestoreCryptoEngine>(value),
+    );
+  }
+}
+
+String _$backupRestoreCryptoEngineHash() =>
+    r'a04d2b07a8244b4524a43e29e5ca3abbd6406dfb';
+
+@ProviderFor(restoreFileSystem)
+final restoreFileSystemProvider = RestoreFileSystemProvider._();
+
+final class RestoreFileSystemProvider
+    extends
+        $FunctionalProvider<
+          RestoreFileSystem,
+          RestoreFileSystem,
+          RestoreFileSystem
+        >
+    with $Provider<RestoreFileSystem> {
+  RestoreFileSystemProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'restoreFileSystemProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$restoreFileSystemHash();
+
+  @$internal
+  @override
+  $ProviderElement<RestoreFileSystem> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RestoreFileSystem create(Ref ref) {
+    return restoreFileSystem(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RestoreFileSystem value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RestoreFileSystem>(value),
+    );
+  }
+}
+
+String _$restoreFileSystemHash() => r'3e3fb28f1ccde8f3adf41dc90231c0f6b13927f2';
+
+@ProviderFor(backupRestoreRecovery)
+final backupRestoreRecoveryProvider = BackupRestoreRecoveryProvider._();
+
+final class BackupRestoreRecoveryProvider
+    extends
+        $FunctionalProvider<
+          BackupRestoreRecovery,
+          BackupRestoreRecovery,
+          BackupRestoreRecovery
+        >
+    with $Provider<BackupRestoreRecovery> {
+  BackupRestoreRecoveryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'backupRestoreRecoveryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backupRestoreRecoveryHash();
+
+  @$internal
+  @override
+  $ProviderElement<BackupRestoreRecovery> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BackupRestoreRecovery create(Ref ref) {
+    return backupRestoreRecovery(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BackupRestoreRecovery value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BackupRestoreRecovery>(value),
+    );
+  }
+}
+
+String _$backupRestoreRecoveryHash() =>
+    r'49ec1c3f8e0e9f7aab486b555939f3921fd3c11b';
+
+@ProviderFor(backupRestoreStoragePreflight)
+final backupRestoreStoragePreflightProvider =
+    BackupRestoreStoragePreflightProvider._();
+
+final class BackupRestoreStoragePreflightProvider
+    extends
+        $FunctionalProvider<
+          BackupRestoreStoragePreflight,
+          BackupRestoreStoragePreflight,
+          BackupRestoreStoragePreflight
+        >
+    with $Provider<BackupRestoreStoragePreflight> {
+  BackupRestoreStoragePreflightProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'backupRestoreStoragePreflightProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backupRestoreStoragePreflightHash();
+
+  @$internal
+  @override
+  $ProviderElement<BackupRestoreStoragePreflight> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BackupRestoreStoragePreflight create(Ref ref) {
+    return backupRestoreStoragePreflight(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BackupRestoreStoragePreflight value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BackupRestoreStoragePreflight>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$backupRestoreStoragePreflightHash() =>
+    r'b0020e334b16772e29b340dc22a4875555e9f1ec';
+
+@ProviderFor(backupRestoreStore)
+final backupRestoreStoreProvider = BackupRestoreStoreProvider._();
+
+final class BackupRestoreStoreProvider
+    extends
+        $FunctionalProvider<
+          BackupRestoreStore,
+          BackupRestoreStore,
+          BackupRestoreStore
+        >
+    with $Provider<BackupRestoreStore> {
+  BackupRestoreStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'backupRestoreStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backupRestoreStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<BackupRestoreStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BackupRestoreStore create(Ref ref) {
+    return backupRestoreStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BackupRestoreStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BackupRestoreStore>(value),
+    );
+  }
+}
+
+String _$backupRestoreStoreHash() =>
+    r'ff070fbb40a186da596980eefd82d998efbf9454';
+
+@ProviderFor(backupRestoreService)
+final backupRestoreServiceProvider = BackupRestoreServiceProvider._();
+
+final class BackupRestoreServiceProvider
+    extends
+        $FunctionalProvider<
+          BackupRestoreService,
+          BackupRestoreService,
+          BackupRestoreService
+        >
+    with $Provider<BackupRestoreService> {
+  BackupRestoreServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'backupRestoreServiceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$backupRestoreServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<BackupRestoreService> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  BackupRestoreService create(Ref ref) {
+    return backupRestoreService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BackupRestoreService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BackupRestoreService>(value),
+    );
+  }
+}
+
+String _$backupRestoreServiceHash() =>
+    r'2e49ef79192368422fd235d0ac26a88dd5c14d1c';

@@ -62,7 +62,13 @@ abstract final class LogicalBackupTables {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.e);
+  AppDatabase(super.e, {this.createSearchSchema = true});
+
+  /// Whether fresh creation also installs the derived FTS search schema.
+  ///
+  /// Restore staging databases are created with only the core schema and get
+  /// the search schema after all payload rows have been imported.
+  final bool createSearchSchema;
 
   /// Opens the production database in a single writer background isolate.
   ///
@@ -70,6 +76,14 @@ class AppDatabase extends _$AppDatabase {
   /// background isolate.
   factory AppDatabase.open(File file) {
     return AppDatabase(NativeDatabase.createInBackground(file, readPool: 0));
+  }
+
+  /// Opens an empty restore staging database with only the core schema.
+  factory AppDatabase.openRestoreStaging(File file) {
+    return AppDatabase(
+      NativeDatabase.createInBackground(file, readPool: 0),
+      createSearchSchema: false,
+    );
   }
 
   /// Current drift schema version; released migrations start at 1.
@@ -83,8 +97,10 @@ class AppDatabase extends _$AppDatabase {
     return MigrationStrategy(
       onCreate: (Migrator m) async {
         await m.createAll();
-        for (final String statement in SearchSchema.createStatements) {
-          await customStatement(statement);
+        if (createSearchSchema) {
+          for (final String statement in SearchSchema.createStatements) {
+            await customStatement(statement);
+          }
         }
       },
       onUpgrade: (Migrator m, int from, int to) {
@@ -133,6 +149,10 @@ class AppDatabase extends _$AppDatabase {
     for (final String statement in SearchSchema.dropStatements) {
       await customStatement(statement);
     }
+    await installSearchSchema();
+  }
+
+  Future<void> installSearchSchema() async {
     for (final String statement in SearchSchema.createStatements) {
       await customStatement(statement);
     }

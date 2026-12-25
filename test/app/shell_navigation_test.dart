@@ -12,6 +12,7 @@ import 'package:saldovo/core/theme/app_text_scaler.dart';
 import 'package:saldovo/features/accounts/presentation/accounts_screen.dart';
 import 'package:saldovo/features/app_lock/presentation/app_lock_settings_screen.dart';
 import 'package:saldovo/features/backup/presentation/backup_create_screen.dart';
+import 'package:saldovo/features/backup/presentation/backup_restore_screen.dart';
 import 'package:saldovo/features/budgets/presentation/budgets_screen.dart';
 import 'package:saldovo/features/categories/presentation/categories_screen.dart';
 import 'package:saldovo/features/import/presentation/import_history_screen.dart';
@@ -229,6 +230,9 @@ void main() {
       } else if (entry == MoreEntry.createBackup) {
         expect(find.byType(BackupCreateScreen), findsOneWidget);
         expect(find.text(l10n.backupCreateTitle), findsWidgets);
+      } else if (entry == MoreEntry.restoreBackup) {
+        expect(find.byType(BackupRestoreScreen), findsOneWidget);
+        expect(find.text(l10n.restoreTitle), findsWidgets);
       } else {
         expect(find.text(l10n.placeholderTitle), findsOneWidget);
       }

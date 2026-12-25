@@ -2710,6 +2710,161 @@ class AppLocalizationsDe extends AppLocalizations {
   String get backupDone => 'Fertig';
 
   @override
+  String get onboardingRestoreBackup => 'Aus Backup wiederherstellen';
+
+  @override
+  String get restoreTitle => 'Backup wiederherstellen';
+
+  @override
+  String get restoreIntroDescription =>
+      'Wähle eine verschlüsselte .saldovo-Sicherung von diesem Gerät oder einem anderen Gerät aus.';
+
+  @override
+  String get restoreChooseFile => 'Backup-Datei auswählen';
+
+  @override
+  String get restoreChooseOtherFile => 'Andere Datei wählen';
+
+  @override
+  String get restorePreviewHeading => 'Dateiinformationen';
+
+  @override
+  String get restoreBackupDateLabel => 'Backup-Datum';
+
+  @override
+  String get restoreAppVersionLabel => 'App-Version';
+
+  @override
+  String get restoreBuildLabel => 'Build';
+
+  @override
+  String get restoreSchemaVersionLabel => 'Schema-Version';
+
+  @override
+  String get restoreFormatVersionLabel => 'Formatversion';
+
+  @override
+  String get restoreKdfProfileLabel => 'KDF-Profil';
+
+  @override
+  String restoreKdfProfileValue(
+    String label,
+    int memoryKiB,
+    int iterations,
+    int parallelism,
+  ) {
+    return 'Argon2id · $label · $memoryKiB KiB · $iterations Durchläufe · Parallelität $parallelism';
+  }
+
+  @override
+  String get restoreContinue => 'Weiter';
+
+  @override
+  String get restorePassphraseHeading => 'Passphrase eingeben';
+
+  @override
+  String get restorePassphraseHint =>
+      'Die Passphrase wird nur zur Entschlüsselung verwendet und nicht gespeichert.';
+
+  @override
+  String get restoreVerifyAction => 'Backup prüfen';
+
+  @override
+  String get restorePhaseDecrypting => 'Backup wird geprüft…';
+
+  @override
+  String get restorePhaseStaging => 'Wiederherstellung wird vorbereitet…';
+
+  @override
+  String get restorePhaseSwapping => 'Daten werden ersetzt…';
+
+  @override
+  String get restorePhaseVerifying => 'Wiederherstellung wird überprüft…';
+
+  @override
+  String get restorePhaseFinishing => 'Wiederherstellung wird abgeschlossen…';
+
+  @override
+  String get restoreCancel => 'Abbrechen';
+
+  @override
+  String restoreBackoff(int seconds) {
+    return 'Bitte warte $seconds s vor dem nächsten Versuch.';
+  }
+
+  @override
+  String get restoreConfirmTitle => 'Alle Daten ersetzen?';
+
+  @override
+  String get restoreConfirmDescription =>
+      'Die Inhalte dieses Backups ersetzen alle lokalen Saldovo-Daten. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get restoreConfirmWarning =>
+      'Enthält alle Saldovo-Daten aus diesem Backup';
+
+  @override
+  String get restoreConfirmDeletedHint =>
+      'Auch gelöschte Einträge aus dem Backup werden wiederhergestellt.';
+
+  @override
+  String get restoreConfirmCountsHeading => 'Enthaltene Daten';
+
+  @override
+  String get restoreCountAccounts => 'Konten';
+
+  @override
+  String get restoreCountCategories => 'Kategorien';
+
+  @override
+  String get restoreCountTransactions => 'Buchungen';
+
+  @override
+  String get restoreCountBudgets => 'Budgets';
+
+  @override
+  String get restoreCountRecurringRules => 'Regeln';
+
+  @override
+  String get restoreCountImportBatches => 'Importe';
+
+  @override
+  String get restoreReplaceAll => 'Alle Daten ersetzen';
+
+  @override
+  String get restoreCreateBackupFirst => 'Vorher Backup erstellen';
+
+  @override
+  String get restoreSuccessTitle => 'Wiederherstellung abgeschlossen';
+
+  @override
+  String get restoreSuccessDescription =>
+      'Die Daten aus dem Backup wurden wiederhergestellt.';
+
+  @override
+  String get restoreStorageFull =>
+      'Nicht genügend Speicherplatz für die Wiederherstellung. Gib Gerätespeicher frei und versuche es erneut.';
+
+  @override
+  String get restoreFileReadError =>
+      'Die Backup-Datei konnte nicht gelesen werden.';
+
+  @override
+  String get restoreEmergencyTitle =>
+      'Wiederherstellung konnte nicht zurückgerollt werden';
+
+  @override
+  String get restoreEmergencyDescription =>
+      'Die vorherigen Daten konnten nicht automatisch wiederhergestellt werden. Versuche die Wiederholung oder starte die App neu.';
+
+  @override
+  String get restoreRestartApp => 'App neu starten';
+
+  @override
+  String get restoreSwapBlocking =>
+      'Der Austausch läuft und kann nicht abgebrochen werden.';
+
+  @override
   String get errorValidation =>
       'Die Eingabe ist ungültig. Bitte prüfe deine Angaben.';
 

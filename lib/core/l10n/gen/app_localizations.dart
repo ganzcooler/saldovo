@@ -4868,6 +4868,281 @@ abstract class AppLocalizations {
   /// **'Fertig'**
   String get backupDone;
 
+  /// No description provided for @onboardingRestoreBackup.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus Backup wiederherstellen'**
+  String get onboardingRestoreBackup;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wiederherstellen'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreIntroDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle eine verschlüsselte .saldovo-Sicherung von diesem Gerät oder einem anderen Gerät aus.'**
+  String get restoreIntroDescription;
+
+  /// No description provided for @restoreChooseFile.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup-Datei auswählen'**
+  String get restoreChooseFile;
+
+  /// No description provided for @restoreChooseOtherFile.
+  ///
+  /// In de, this message translates to:
+  /// **'Andere Datei wählen'**
+  String get restoreChooseOtherFile;
+
+  /// No description provided for @restorePreviewHeading.
+  ///
+  /// In de, this message translates to:
+  /// **'Dateiinformationen'**
+  String get restorePreviewHeading;
+
+  /// No description provided for @restoreBackupDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup-Datum'**
+  String get restoreBackupDateLabel;
+
+  /// No description provided for @restoreAppVersionLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'App-Version'**
+  String get restoreAppVersionLabel;
+
+  /// No description provided for @restoreBuildLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Build'**
+  String get restoreBuildLabel;
+
+  /// No description provided for @restoreSchemaVersionLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Schema-Version'**
+  String get restoreSchemaVersionLabel;
+
+  /// No description provided for @restoreFormatVersionLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Formatversion'**
+  String get restoreFormatVersionLabel;
+
+  /// No description provided for @restoreKdfProfileLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'KDF-Profil'**
+  String get restoreKdfProfileLabel;
+
+  /// No description provided for @restoreKdfProfileValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Argon2id · {label} · {memoryKiB} KiB · {iterations} Durchläufe · Parallelität {parallelism}'**
+  String restoreKdfProfileValue(
+    String label,
+    int memoryKiB,
+    int iterations,
+    int parallelism,
+  );
+
+  /// No description provided for @restoreContinue.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter'**
+  String get restoreContinue;
+
+  /// No description provided for @restorePassphraseHeading.
+  ///
+  /// In de, this message translates to:
+  /// **'Passphrase eingeben'**
+  String get restorePassphraseHeading;
+
+  /// No description provided for @restorePassphraseHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Passphrase wird nur zur Entschlüsselung verwendet und nicht gespeichert.'**
+  String get restorePassphraseHint;
+
+  /// No description provided for @restoreVerifyAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup prüfen'**
+  String get restoreVerifyAction;
+
+  /// No description provided for @restorePhaseDecrypting.
+  ///
+  /// In de, this message translates to:
+  /// **'Backup wird geprüft…'**
+  String get restorePhaseDecrypting;
+
+  /// No description provided for @restorePhaseStaging.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung wird vorbereitet…'**
+  String get restorePhaseStaging;
+
+  /// No description provided for @restorePhaseSwapping.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten werden ersetzt…'**
+  String get restorePhaseSwapping;
+
+  /// No description provided for @restorePhaseVerifying.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung wird überprüft…'**
+  String get restorePhaseVerifying;
+
+  /// No description provided for @restorePhaseFinishing.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung wird abgeschlossen…'**
+  String get restorePhaseFinishing;
+
+  /// No description provided for @restoreCancel.
+  ///
+  /// In de, this message translates to:
+  /// **'Abbrechen'**
+  String get restoreCancel;
+
+  /// No description provided for @restoreBackoff.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte warte {seconds} s vor dem nächsten Versuch.'**
+  String restoreBackoff(int seconds);
+
+  /// No description provided for @restoreConfirmTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Daten ersetzen?'**
+  String get restoreConfirmTitle;
+
+  /// No description provided for @restoreConfirmDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Inhalte dieses Backups ersetzen alle lokalen Saldovo-Daten. Das lässt sich nicht rückgängig machen.'**
+  String get restoreConfirmDescription;
+
+  /// No description provided for @restoreConfirmWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Enthält alle Saldovo-Daten aus diesem Backup'**
+  String get restoreConfirmWarning;
+
+  /// No description provided for @restoreConfirmDeletedHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Auch gelöschte Einträge aus dem Backup werden wiederhergestellt.'**
+  String get restoreConfirmDeletedHint;
+
+  /// No description provided for @restoreConfirmCountsHeading.
+  ///
+  /// In de, this message translates to:
+  /// **'Enthaltene Daten'**
+  String get restoreConfirmCountsHeading;
+
+  /// No description provided for @restoreCountAccounts.
+  ///
+  /// In de, this message translates to:
+  /// **'Konten'**
+  String get restoreCountAccounts;
+
+  /// No description provided for @restoreCountCategories.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorien'**
+  String get restoreCountCategories;
+
+  /// No description provided for @restoreCountTransactions.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen'**
+  String get restoreCountTransactions;
+
+  /// No description provided for @restoreCountBudgets.
+  ///
+  /// In de, this message translates to:
+  /// **'Budgets'**
+  String get restoreCountBudgets;
+
+  /// No description provided for @restoreCountRecurringRules.
+  ///
+  /// In de, this message translates to:
+  /// **'Regeln'**
+  String get restoreCountRecurringRules;
+
+  /// No description provided for @restoreCountImportBatches.
+  ///
+  /// In de, this message translates to:
+  /// **'Importe'**
+  String get restoreCountImportBatches;
+
+  /// No description provided for @restoreReplaceAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Daten ersetzen'**
+  String get restoreReplaceAll;
+
+  /// No description provided for @restoreCreateBackupFirst.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorher Backup erstellen'**
+  String get restoreCreateBackupFirst;
+
+  /// No description provided for @restoreSuccessTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung abgeschlossen'**
+  String get restoreSuccessTitle;
+
+  /// No description provided for @restoreSuccessDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Daten aus dem Backup wurden wiederhergestellt.'**
+  String get restoreSuccessDescription;
+
+  /// No description provided for @restoreStorageFull.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht genügend Speicherplatz für die Wiederherstellung. Gib Gerätespeicher frei und versuche es erneut.'**
+  String get restoreStorageFull;
+
+  /// No description provided for @restoreFileReadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Backup-Datei konnte nicht gelesen werden.'**
+  String get restoreFileReadError;
+
+  /// No description provided for @restoreEmergencyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Wiederherstellung konnte nicht zurückgerollt werden'**
+  String get restoreEmergencyTitle;
+
+  /// No description provided for @restoreEmergencyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Die vorherigen Daten konnten nicht automatisch wiederhergestellt werden. Versuche die Wiederholung oder starte die App neu.'**
+  String get restoreEmergencyDescription;
+
+  /// No description provided for @restoreRestartApp.
+  ///
+  /// In de, this message translates to:
+  /// **'App neu starten'**
+  String get restoreRestartApp;
+
+  /// No description provided for @restoreSwapBlocking.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Austausch läuft und kann nicht abgebrochen werden.'**
+  String get restoreSwapBlocking;
+
   /// No description provided for @errorValidation.
   ///
   /// In de, this message translates to:

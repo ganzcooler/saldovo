@@ -6,9 +6,13 @@ import '../../core/database/database_providers.dart';
 import '../../core/logging/app_logger.dart';
 import '../../features/app_lock/presentation/app_lock_controller.dart';
 import '../../features/backup/data/backup_providers.dart';
+import '../../features/backup/domain/backup_restore_models.dart';
 import '../../features/recurring/presentation/recurring_catchup_controller.dart';
 import '../../features/settings/data/user_preferences_repository_provider.dart';
 import '../../features/settings/presentation/appearance_controller.dart';
+import '../../features/transactions/presentation/ledger_refresh.dart';
+import '../../features/accounts/presentation/account_queries.dart';
+import '../../features/categories/presentation/category_queries.dart';
 import '../../core/database/app_database.dart';
 import 'bootstrap_state.dart';
 
@@ -71,10 +75,84 @@ class BootstrapController extends _$BootstrapController {
     }
   }
 
+  /// Refreshes app state after a successful backup restore attached a new
+  /// database: persist onboarding completion, hydrate preferences, bump
+  /// cached ledger state and run recurring catch-up.
+  Future<void> completeRestore() async {
+    if (!ref.mounted) {
+      return;
+    }
+    try {
+      final preferences = await ref
+          .read(userPreferencesRepositoryProvider)
+          .get();
+      if (!ref.mounted) {
+        return;
+      }
+      if (!preferences.onboardingCompleted) {
+        try {
+          await ref
+              .read(userPreferencesRepositoryProvider)
+              .setOnboardingCompleted(true);
+        } on Object catch (error, stackTrace) {
+          _logger.warning(
+            'bootstrap.restore_onboarding_mark_failed',
+            error: error,
+            stackTrace: stackTrace,
+          );
+        }
+        if (!ref.mounted) {
+          return;
+        }
+      }
+      ref.read(appearanceControllerProvider.notifier).hydrateFrom(preferences);
+      _onboardingCompleted = true;
+      state = const BootstrapState.ready(onboardingCompleted: true);
+      refreshLedgerAfterMutationRef(ref);
+      ref.invalidate(allAccountsProvider);
+      ref.invalidate(allCategoriesProvider);
+      unawaited(_catchUpRecurring());
+    } on Object catch (error, stackTrace) {
+      _logger.warning(
+        'bootstrap.restore_refresh_failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (ref.mounted) {
+        _onboardingCompleted = true;
+        state = const BootstrapState.ready(onboardingCompleted: true);
+        unawaited(_catchUpRecurring());
+      }
+    }
+  }
+
   Future<void> _start() async {
     state = const BootstrapState.starting();
     AppDatabase? database;
     try {
+      try {
+        await ref.read(backupRestoreRecoveryProvider).recoverIfNeeded();
+      } on RestoreRecoveryFailure catch (error, stackTrace) {
+        _logger.error(
+          'bootstrap.restore_recovery_failed',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        if (ref.mounted) {
+          state = BootstrapState.emergency(error);
+        }
+        return;
+      } on Object catch (error, stackTrace) {
+        _logger.error(
+          'bootstrap.restore_recovery_failed',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        if (ref.mounted) {
+          state = BootstrapState.emergency(error);
+        }
+        return;
+      }
       unawaited(_cleanupStaleBackupTemp());
       database = await ref.read(appDatabaseOpenerProvider)();
       await database.ensureReady();

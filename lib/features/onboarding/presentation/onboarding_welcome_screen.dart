@@ -13,6 +13,7 @@ import '../../../core/widgets/app_focus_title.dart';
 import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../accounts/presentation/account_form_screen.dart';
+import '../../backup/presentation/backup_restore_screen.dart';
 import '../data/onboarding_repository_provider.dart';
 
 /// Welcome screen shown while `onboarding_completed = 0`.
@@ -28,6 +29,15 @@ class _OnboardingWelcomeScreenState
     extends ConsumerState<OnboardingWelcomeScreen> {
   bool _skipping = false;
   Object? _error;
+
+  Future<void> _openRestore() {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext routeContext) =>
+            const BackupRestoreScreen(fromOnboarding: true),
+      ),
+    );
+  }
 
   Future<void> _openAccountForm() {
     return Navigator.of(context).push<void>(
@@ -150,6 +160,14 @@ class _OnboardingWelcomeScreenState
                         ? null
                         : () => unawaited(_openAccountForm()),
                     child: Text(l10n.onboardingCreateAccount),
+                  ),
+                  const SizedBox(height: SaldovoSpacing.xs),
+                  OutlinedButton(
+                    key: const ValueKey<String>('onboarding-restore-button'),
+                    onPressed: _skipping
+                        ? null
+                        : () => unawaited(_openRestore()),
+                    child: Text(l10n.onboardingRestoreBackup),
                   ),
                   const SizedBox(height: SaldovoSpacing.xs),
                   TextButton(
