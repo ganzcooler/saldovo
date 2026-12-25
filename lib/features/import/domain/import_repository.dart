@@ -8,12 +8,29 @@ abstract interface class ImportRepository {
     required int occurrence,
   });
 
+  Future<List<ImportBatch>> getBatches();
+
   Future<ImportBatch?> getBatch(String id);
+
+  Future<List<ImportProblem>> getProblems(String importBatchId);
+
+  Future<ImportBatch?> findCommittedBatchByFileHash(String fileSha256);
+
+  Future<int> activeTransactionCountForBatch(String importBatchId);
+
+  /// Active `(hash, occurrence)` slots for [accountId], encoded with
+  /// `importSlotKey`.
+  Future<Set<String>> activeImportSlots(String accountId);
+
+  /// Latest active category suggestion per normalized payee/title key.
+  Future<Map<String, String?>> lastUsedCategoryIdsByKey();
 
   Future<void> commitBatch({
     required ImportBatch batch,
     required List<ImportProblem> problems,
     required List<Transaction> transactions,
+    DateTime? now,
+    void Function(int processed, int total)? onProgress,
   });
 
   Future<void> undoBatch(String batchId, DateTime undoneAt);

@@ -1861,6 +1861,574 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appearanceColorSchemeLine => 'Farbschema Saldovo Grün · fest';
 
   @override
+  String get importTitle => 'CSV-Import';
+
+  @override
+  String get importHistoryTitle => 'Importverlauf';
+
+  @override
+  String get importSelectFile => 'CSV-Datei auswählen';
+
+  @override
+  String get importChangeFile => 'Andere Datei wählen';
+
+  @override
+  String get importHistoryLoadError =>
+      'Importverlauf konnte nicht geladen werden.';
+
+  @override
+  String get importHistoryEmptyTitle => 'Noch keine Importe';
+
+  @override
+  String get importHistoryEmptyDescription =>
+      'Importierte CSV-Dateien und ihre Ergebnisse erscheinen hier.';
+
+  @override
+  String get importFilePickError => 'Datei konnte nicht ausgewählt werden.';
+
+  @override
+  String get importStatusCommitted => 'Abgeschlossen';
+
+  @override
+  String get importStatusUndone => 'Rückgängig gemacht';
+
+  @override
+  String get importStatusFailed => 'Fehlgeschlagen';
+
+  @override
+  String importHistoryCounters(int imported, int duplicates, int errors) {
+    return '$imported importiert · $duplicates Duplikate · $errors Fehler';
+  }
+
+  @override
+  String get importDetailTitle => 'Importdetails';
+
+  @override
+  String get importDetailLoadError =>
+      'Importdetails konnten nicht geladen werden.';
+
+  @override
+  String get importBatchNotFoundTitle => 'Import nicht gefunden';
+
+  @override
+  String get importBatchNotFoundDescription =>
+      'Dieser Import ist nicht mehr vorhanden.';
+
+  @override
+  String get importSectionSummary => 'Übersicht';
+
+  @override
+  String get importSectionMapping => 'Zuordnung';
+
+  @override
+  String get importSectionProblems => 'Probleme';
+
+  @override
+  String get importNoProblems => 'Keine Probleme';
+
+  @override
+  String get importNoProblemsDescription =>
+      'Fehler, Warnungen und übersprungene Zeilen erscheinen hier.';
+
+  @override
+  String get importFileLabel => 'Datei';
+
+  @override
+  String get importImportedAtLabel => 'Zeitpunkt';
+
+  @override
+  String get importAccountLabel => 'Konto';
+
+  @override
+  String get importStatusLabel => 'Status';
+
+  @override
+  String get importCountsLabel => 'Zeilen';
+
+  @override
+  String get importDateRangeLabel => 'Datumsbereich';
+
+  @override
+  String get importSumsLabel => 'Summen';
+
+  @override
+  String importSumsValue(String expenses, String income) {
+    return 'Ausgaben $expenses · Einnahmen $income';
+  }
+
+  @override
+  String get importCounterImported => 'Importiert';
+
+  @override
+  String get importCounterDuplicate => 'Duplikate';
+
+  @override
+  String get importCounterWarning => 'Warnungen';
+
+  @override
+  String get importCounterError => 'Fehler';
+
+  @override
+  String get importCounterSkipped => 'Übersprungen';
+
+  @override
+  String get importCounterTotal => 'Gesamt';
+
+  @override
+  String get importEncodingLabel => 'Encoding';
+
+  @override
+  String get importDelimiterLabel => 'Trennzeichen';
+
+  @override
+  String get importHeaderRowLabel => 'Kopfzeile';
+
+  @override
+  String get importHeaderlessValue => 'Keine Kopfzeile';
+
+  @override
+  String importHeaderRowValue(int row) {
+    return 'Zeile $row';
+  }
+
+  @override
+  String get importDateFormatLabel => 'Datumsformat';
+
+  @override
+  String get importNumberFormatLabel => 'Zahlenformat';
+
+  @override
+  String get importInvertSignLabel => 'Vorzeichen umkehren';
+
+  @override
+  String get importBooleanOn => 'An';
+
+  @override
+  String get importBooleanOff => 'Aus';
+
+  @override
+  String get importFallbackCategoryLabel => 'Fallback-Kategorie';
+
+  @override
+  String get importMappingDate => 'Datum';
+
+  @override
+  String get importMappingValueDate => 'Wertstellung';
+
+  @override
+  String get importMappingAmount => 'Betrag';
+
+  @override
+  String get importMappingDebit => 'Soll';
+
+  @override
+  String get importMappingCredit => 'Haben';
+
+  @override
+  String get importMappingAdditionalAmount => 'Zusatzbetrag';
+
+  @override
+  String get importMappingTitle => 'Bezeichnung';
+
+  @override
+  String get importMappingPayee => 'Empfänger';
+
+  @override
+  String get importMappingNote => 'Notiz';
+
+  @override
+  String get importMappingCategory => 'Kategorie';
+
+  @override
+  String get importMappingCurrency => 'Währung';
+
+  @override
+  String get importMappingStatus => 'Status';
+
+  @override
+  String get importMappingDirection => 'Richtung';
+
+  @override
+  String get importMappingDirectional => 'je Richtung';
+
+  @override
+  String get importMappingFallback => 'Fallback';
+
+  @override
+  String get importMappingRaw => 'Zuordnung';
+
+  @override
+  String get importUndo => 'Rückgängig';
+
+  @override
+  String get importUndoAction => 'Import rückgängig machen';
+
+  @override
+  String get importUndoDialogTitle => 'Import rückgängig machen?';
+
+  @override
+  String importUndoDialogBody(int count) {
+    return 'Alle noch aktiven Buchungen dieses Imports ($count) werden gelöscht. Kontostände, Budgets und Auswertungen werden neu berechnet. Das lässt sich nicht wiederherstellen.';
+  }
+
+  @override
+  String get importUndoConfirm => 'Rückgängig machen';
+
+  @override
+  String get importUndoSuccess => 'Import rückgängig gemacht';
+
+  @override
+  String get importUndoError =>
+      'Import konnte nicht rückgängig gemacht werden.';
+
+  @override
+  String importStepTitle(int step, String title) {
+    return 'Schritt $step von 5: $title';
+  }
+
+  @override
+  String get importStepFile => 'Datei & Erkennung';
+
+  @override
+  String get importStepAccount => 'Konto';
+
+  @override
+  String get importStepMapping => 'Zuordnung';
+
+  @override
+  String get importStepReview => 'Prüfen';
+
+  @override
+  String get importStepResult => 'Import & Ergebnis';
+
+  @override
+  String get importNext => 'Weiter';
+
+  @override
+  String get importAbort => 'Import abbrechen';
+
+  @override
+  String get importAbortDialogTitle => 'Import abbrechen?';
+
+  @override
+  String get importAbortDialogBody =>
+      'Der Entwurf wird verworfen. Es werden keine Buchungen gespeichert.';
+
+  @override
+  String get importAbortConfirm => 'Verwerfen';
+
+  @override
+  String get importLoadingFile => 'Datei wird gelesen…';
+
+  @override
+  String get importLoadingReference => 'Daten werden geladen…';
+
+  @override
+  String get importLoadReferenceError => 'Daten konnten nicht geladen werden.';
+
+  @override
+  String get importFileNotSelectedTitle => 'Keine Datei ausgewählt';
+
+  @override
+  String get importFileNotSelectedDescription =>
+      'Wähle eine CSV-Datei aus, um sie zu importieren.';
+
+  @override
+  String importFileMeta(
+    int columns,
+    int rows,
+    String encoding,
+    String delimiter,
+    String header,
+  ) {
+    return '$columns Spalten · $rows Zeilen · $encoding · $delimiter · $header';
+  }
+
+  @override
+  String importFileHeaderDetected(int row) {
+    return 'Header Zeile $row';
+  }
+
+  @override
+  String get importFileHeaderSuggested =>
+      'Kopfzeile vorgeschlagen – bitte prüfen.';
+
+  @override
+  String importFileDuplicateWarning(String date) {
+    return 'Diese Datei wurde am $date bereits importiert.';
+  }
+
+  @override
+  String get importFileTooLarge =>
+      'Die Datei ist größer als 20 MB und kann nicht importiert werden.';
+
+  @override
+  String get importTooManyRows =>
+      'Die Datei enthält mehr als 50.000 Datenzeilen und wird nicht importiert.';
+
+  @override
+  String get importAdvanced => 'Erweitert';
+
+  @override
+  String get importAdvancedHide => 'Weniger';
+
+  @override
+  String get importHeaderDropdownLabel => 'Kopfzeile';
+
+  @override
+  String get importNoHeaderOption => 'Keine Kopfzeile';
+
+  @override
+  String get importDateFormatAuto => 'Automatisch';
+
+  @override
+  String get importFormatDetectedAuto => 'automatisch';
+
+  @override
+  String get importFormatDetectedAmbiguous => 'mehrdeutig';
+
+  @override
+  String get importRawPreviewTitle => 'Rohvorschau';
+
+  @override
+  String importColumnLabel(int index) {
+    return 'Spalte $index';
+  }
+
+  @override
+  String get importLineLabel => 'Zeile';
+
+  @override
+  String get importPreviewTitle => 'Vorschau der ersten 10 Zeilen';
+
+  @override
+  String get importPreviewDate => 'Datum';
+
+  @override
+  String get importPreviewAmount => 'Betrag';
+
+  @override
+  String get importPreviewType => 'Typ';
+
+  @override
+  String get importPreviewTitleColumn => 'Bezeichnung';
+
+  @override
+  String get importPreviewPayee => 'Empfänger';
+
+  @override
+  String get importPreviewCategory => 'Kategorie';
+
+  @override
+  String get importPreviewError => 'Nicht interpretierbar';
+
+  @override
+  String get importAccountSelectTitle => 'Zielkonto wählen';
+
+  @override
+  String get importAccountRequired => 'Bitte wähle ein Konto.';
+
+  @override
+  String get importNoActiveAccountsTitle => 'Keine aktiven Konten';
+
+  @override
+  String get importNoActiveAccountsDescription =>
+      'Lege ein Konto an oder stelle ein archiviertes Konto wieder her.';
+
+  @override
+  String get importCreateAccount => 'Konto anlegen';
+
+  @override
+  String get importMappingDateLabel => 'Datum (Buchungstag)';
+
+  @override
+  String get importMappingValueDateLabel => 'Wertstellung (Fallback)';
+
+  @override
+  String get importMappingAmountLabel => 'Betrag';
+
+  @override
+  String get importMappingDebitLabel => 'Soll (Ausgabe)';
+
+  @override
+  String get importMappingCreditLabel => 'Haben (Einnahme)';
+
+  @override
+  String get importMappingAdditionalAmountLabel => 'Zusatzbetrag';
+
+  @override
+  String get importMappingTitleColumnLabel => 'Bezeichnung';
+
+  @override
+  String get importMappingPayeeColumnLabel => 'Empfänger';
+
+  @override
+  String get importMappingNoteLabel => 'Notiz';
+
+  @override
+  String get importMappingCategoryLabel => 'Kategorie';
+
+  @override
+  String get importMappingCurrencyLabel => 'Währung';
+
+  @override
+  String get importMappingStatusLabel => 'Status';
+
+  @override
+  String get importMappingDirectionLabel => 'Richtung';
+
+  @override
+  String get importMappingNone => 'Nicht zugeordnet';
+
+  @override
+  String get importMappingTitleDirectional => 'Bezeichnung je Richtung';
+
+  @override
+  String get importMappingPayeeDirectional => 'Empfänger je Richtung';
+
+  @override
+  String get importMappingIncomeLabel => 'Eingang';
+
+  @override
+  String get importMappingExpenseLabel => 'Ausgang';
+
+  @override
+  String get importMappingFallbackLabel => 'Fallback';
+
+  @override
+  String get importMappingFallbackCategory => 'Fallback-Kategorie';
+
+  @override
+  String get importMappingInvertSign => 'Vorzeichen umkehren';
+
+  @override
+  String get importMappingOptions => 'Optionen';
+
+  @override
+  String get importMappingPreviewLoadError =>
+      'Vorschau konnte nicht erstellt werden.';
+
+  @override
+  String get importMappingBlocked => 'Zuordnung unvollständig';
+
+  @override
+  String get importMappingRequiredHint =>
+      'Ordne mindestens Datum, Betrag und eine Bezeichnungsquelle zu.';
+
+  @override
+  String get importReviewLoading => 'Zeilen werden geprüft…';
+
+  @override
+  String importReviewProgress(int processed, int total) {
+    return '$processed von $total';
+  }
+
+  @override
+  String get importReviewLoadError => 'Prüfung fehlgeschlagen.';
+
+  @override
+  String get importReviewRetry => 'Erneut prüfen';
+
+  @override
+  String get importReviewSummaryTitle => 'Zusammenfassung';
+
+  @override
+  String get importFilterAll => 'Alle';
+
+  @override
+  String get importFilterValid => 'Gültig';
+
+  @override
+  String get importFilterDuplicate => 'Duplikate';
+
+  @override
+  String get importFilterWarning => 'Warnungen';
+
+  @override
+  String get importFilterError => 'Fehler';
+
+  @override
+  String get importFilterSkipped => 'Übersprungen';
+
+  @override
+  String get importNoRowsForFilter => 'Keine Zeilen in dieser Ansicht.';
+
+  @override
+  String get importBackToMapping => 'Zurück zur Zuordnung';
+
+  @override
+  String importImportButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Buchungen importieren',
+      one: '1 Buchung importieren',
+      zero: 'Keine Buchungen importieren',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importNoImportableRows => 'Keine importierbaren Zeilen';
+
+  @override
+  String get importCommitPhase => 'Buchungen werden importiert…';
+
+  @override
+  String importCommitProgress(int processed, int total) {
+    return '$processed von $total Zeilen importiert';
+  }
+
+  @override
+  String get importCommitFailedTitle =>
+      'Import fehlgeschlagen – keine Buchungen gespeichert';
+
+  @override
+  String get importToHistory => 'Zum Importverlauf';
+
+  @override
+  String get importResultTitle => 'Import abgeschlossen';
+
+  @override
+  String get importResultSummaryTitle => 'Ergebnis';
+
+  @override
+  String get importResultDuplicates => 'Duplikate übersprungen';
+
+  @override
+  String get importResultSkippedDetail =>
+      'Übersprungen (vorgemerkt/Nicht-EUR/Umbuchung/0 €)';
+
+  @override
+  String get importOpenDetails => 'Importdetails';
+
+  @override
+  String get importFinish => 'Fertig';
+
+  @override
+  String get importUndoneResult => 'Import rückgängig gemacht';
+
+  @override
+  String get importCategoryEdit => 'Kategorie ändern';
+
+  @override
+  String get importCategorySheetTitle => 'Kategorie korrigieren';
+
+  @override
+  String get importApplyCategoryToAll =>
+      'Für alle Zeilen mit diesem Empfänger übernehmen';
+
+  @override
+  String importRowLine(int number) {
+    return 'Zeile $number';
+  }
+
+  @override
+  String importFileHasHeader(int row) {
+    return 'Header Zeile $row';
+  }
+
+  @override
   String get errorValidation =>
       'Die Eingabe ist ungültig. Bitte prüfe deine Angaben.';
 

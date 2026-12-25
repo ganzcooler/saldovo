@@ -9,6 +9,9 @@ import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/categories/presentation/categories_screen.dart';
 import '../../features/categories/presentation/category_create_screen.dart';
 import '../../features/categories/presentation/category_edit_screen.dart';
+import '../../features/import/presentation/import_batch_detail_screen.dart';
+import '../../features/import/presentation/import_history_screen.dart';
+import '../../features/import/presentation/import_wizard_screen.dart';
 import '../../features/recurring/presentation/recurring_form_routes.dart';
 import '../../features/recurring/presentation/recurring_rules_screen.dart';
 import '../../features/reports/presentation/monthly_report_screen.dart';
@@ -241,6 +244,26 @@ class CaptureRoute extends GoRouteData with $CaptureRoute {
   }
 }
 
+@TypedGoRoute<ImportWizardRoute>(path: '/import/new')
+class ImportWizardRoute extends GoRouteData with $ImportWizardRoute {
+  const ImportWizardRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const ImportWizardScreen();
+}
+
+@TypedGoRoute<ImportBatchDetailRoute>(path: '/import/batches/:batchId')
+class ImportBatchDetailRoute extends GoRouteData with $ImportBatchDetailRoute {
+  const ImportBatchDetailRoute({required this.batchId});
+
+  final String batchId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      ImportBatchDetailScreen(batchId: batchId);
+}
+
 @TypedGoRoute<MoreRoute>(
   path: '/more',
   routes: <TypedRoute<RouteData>>[
@@ -276,6 +299,9 @@ class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
     }
     if (entry == MoreEntry.recurring) {
       return const RecurringRulesScreen();
+    }
+    if (entry == MoreEntry.csvImport) {
+      return const ImportHistoryScreen();
     }
     if (entry == MoreEntry.appearance) {
       return const AppearanceScreen();

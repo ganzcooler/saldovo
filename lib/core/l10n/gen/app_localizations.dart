@@ -3362,6 +3362,1032 @@ abstract class AppLocalizations {
   /// **'Farbschema Saldovo Grün · fest'**
   String get appearanceColorSchemeLine;
 
+  /// No description provided for @importTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'CSV-Import'**
+  String get importTitle;
+
+  /// No description provided for @importHistoryTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Importverlauf'**
+  String get importHistoryTitle;
+
+  /// No description provided for @importSelectFile.
+  ///
+  /// In de, this message translates to:
+  /// **'CSV-Datei auswählen'**
+  String get importSelectFile;
+
+  /// No description provided for @importChangeFile.
+  ///
+  /// In de, this message translates to:
+  /// **'Andere Datei wählen'**
+  String get importChangeFile;
+
+  /// No description provided for @importHistoryLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Importverlauf konnte nicht geladen werden.'**
+  String get importHistoryLoadError;
+
+  /// No description provided for @importHistoryEmptyTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Noch keine Importe'**
+  String get importHistoryEmptyTitle;
+
+  /// No description provided for @importHistoryEmptyDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Importierte CSV-Dateien und ihre Ergebnisse erscheinen hier.'**
+  String get importHistoryEmptyDescription;
+
+  /// No description provided for @importFilePickError.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei konnte nicht ausgewählt werden.'**
+  String get importFilePickError;
+
+  /// No description provided for @importStatusCommitted.
+  ///
+  /// In de, this message translates to:
+  /// **'Abgeschlossen'**
+  String get importStatusCommitted;
+
+  /// No description provided for @importStatusUndone.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig gemacht'**
+  String get importStatusUndone;
+
+  /// No description provided for @importStatusFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Fehlgeschlagen'**
+  String get importStatusFailed;
+
+  /// No description provided for @importHistoryCounters.
+  ///
+  /// In de, this message translates to:
+  /// **'{imported} importiert · {duplicates} Duplikate · {errors} Fehler'**
+  String importHistoryCounters(int imported, int duplicates, int errors);
+
+  /// No description provided for @importDetailTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Importdetails'**
+  String get importDetailTitle;
+
+  /// No description provided for @importDetailLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Importdetails konnten nicht geladen werden.'**
+  String get importDetailLoadError;
+
+  /// No description provided for @importBatchNotFoundTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Import nicht gefunden'**
+  String get importBatchNotFoundTitle;
+
+  /// No description provided for @importBatchNotFoundDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieser Import ist nicht mehr vorhanden.'**
+  String get importBatchNotFoundDescription;
+
+  /// No description provided for @importSectionSummary.
+  ///
+  /// In de, this message translates to:
+  /// **'Übersicht'**
+  String get importSectionSummary;
+
+  /// No description provided for @importSectionMapping.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuordnung'**
+  String get importSectionMapping;
+
+  /// No description provided for @importSectionProblems.
+  ///
+  /// In de, this message translates to:
+  /// **'Probleme'**
+  String get importSectionProblems;
+
+  /// No description provided for @importNoProblems.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Probleme'**
+  String get importNoProblems;
+
+  /// No description provided for @importNoProblemsDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Fehler, Warnungen und übersprungene Zeilen erscheinen hier.'**
+  String get importNoProblemsDescription;
+
+  /// No description provided for @importFileLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei'**
+  String get importFileLabel;
+
+  /// No description provided for @importImportedAtLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeitpunkt'**
+  String get importImportedAtLabel;
+
+  /// No description provided for @importAccountLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto'**
+  String get importAccountLabel;
+
+  /// No description provided for @importStatusLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Status'**
+  String get importStatusLabel;
+
+  /// No description provided for @importCountsLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeilen'**
+  String get importCountsLabel;
+
+  /// No description provided for @importDateRangeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Datumsbereich'**
+  String get importDateRangeLabel;
+
+  /// No description provided for @importSumsLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Summen'**
+  String get importSumsLabel;
+
+  /// No description provided for @importSumsValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgaben {expenses} · Einnahmen {income}'**
+  String importSumsValue(String expenses, String income);
+
+  /// No description provided for @importCounterImported.
+  ///
+  /// In de, this message translates to:
+  /// **'Importiert'**
+  String get importCounterImported;
+
+  /// No description provided for @importCounterDuplicate.
+  ///
+  /// In de, this message translates to:
+  /// **'Duplikate'**
+  String get importCounterDuplicate;
+
+  /// No description provided for @importCounterWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Warnungen'**
+  String get importCounterWarning;
+
+  /// No description provided for @importCounterError.
+  ///
+  /// In de, this message translates to:
+  /// **'Fehler'**
+  String get importCounterError;
+
+  /// No description provided for @importCounterSkipped.
+  ///
+  /// In de, this message translates to:
+  /// **'Übersprungen'**
+  String get importCounterSkipped;
+
+  /// No description provided for @importCounterTotal.
+  ///
+  /// In de, this message translates to:
+  /// **'Gesamt'**
+  String get importCounterTotal;
+
+  /// No description provided for @importEncodingLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Encoding'**
+  String get importEncodingLabel;
+
+  /// No description provided for @importDelimiterLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Trennzeichen'**
+  String get importDelimiterLabel;
+
+  /// No description provided for @importHeaderRowLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopfzeile'**
+  String get importHeaderRowLabel;
+
+  /// No description provided for @importHeaderlessValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Kopfzeile'**
+  String get importHeaderlessValue;
+
+  /// No description provided for @importHeaderRowValue.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeile {row}'**
+  String importHeaderRowValue(int row);
+
+  /// No description provided for @importDateFormatLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Datumsformat'**
+  String get importDateFormatLabel;
+
+  /// No description provided for @importNumberFormatLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Zahlenformat'**
+  String get importNumberFormatLabel;
+
+  /// No description provided for @importInvertSignLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorzeichen umkehren'**
+  String get importInvertSignLabel;
+
+  /// No description provided for @importBooleanOn.
+  ///
+  /// In de, this message translates to:
+  /// **'An'**
+  String get importBooleanOn;
+
+  /// No description provided for @importBooleanOff.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus'**
+  String get importBooleanOff;
+
+  /// No description provided for @importFallbackCategoryLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Fallback-Kategorie'**
+  String get importFallbackCategoryLabel;
+
+  /// No description provided for @importMappingDate.
+  ///
+  /// In de, this message translates to:
+  /// **'Datum'**
+  String get importMappingDate;
+
+  /// No description provided for @importMappingValueDate.
+  ///
+  /// In de, this message translates to:
+  /// **'Wertstellung'**
+  String get importMappingValueDate;
+
+  /// No description provided for @importMappingAmount.
+  ///
+  /// In de, this message translates to:
+  /// **'Betrag'**
+  String get importMappingAmount;
+
+  /// No description provided for @importMappingDebit.
+  ///
+  /// In de, this message translates to:
+  /// **'Soll'**
+  String get importMappingDebit;
+
+  /// No description provided for @importMappingCredit.
+  ///
+  /// In de, this message translates to:
+  /// **'Haben'**
+  String get importMappingCredit;
+
+  /// No description provided for @importMappingAdditionalAmount.
+  ///
+  /// In de, this message translates to:
+  /// **'Zusatzbetrag'**
+  String get importMappingAdditionalAmount;
+
+  /// No description provided for @importMappingTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezeichnung'**
+  String get importMappingTitle;
+
+  /// No description provided for @importMappingPayee.
+  ///
+  /// In de, this message translates to:
+  /// **'Empfänger'**
+  String get importMappingPayee;
+
+  /// No description provided for @importMappingNote.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz'**
+  String get importMappingNote;
+
+  /// No description provided for @importMappingCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get importMappingCategory;
+
+  /// No description provided for @importMappingCurrency.
+  ///
+  /// In de, this message translates to:
+  /// **'Währung'**
+  String get importMappingCurrency;
+
+  /// No description provided for @importMappingStatus.
+  ///
+  /// In de, this message translates to:
+  /// **'Status'**
+  String get importMappingStatus;
+
+  /// No description provided for @importMappingDirection.
+  ///
+  /// In de, this message translates to:
+  /// **'Richtung'**
+  String get importMappingDirection;
+
+  /// No description provided for @importMappingDirectional.
+  ///
+  /// In de, this message translates to:
+  /// **'je Richtung'**
+  String get importMappingDirectional;
+
+  /// No description provided for @importMappingFallback.
+  ///
+  /// In de, this message translates to:
+  /// **'Fallback'**
+  String get importMappingFallback;
+
+  /// No description provided for @importMappingRaw.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuordnung'**
+  String get importMappingRaw;
+
+  /// No description provided for @importUndo.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig'**
+  String get importUndo;
+
+  /// No description provided for @importUndoAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Import rückgängig machen'**
+  String get importUndoAction;
+
+  /// No description provided for @importUndoDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Import rückgängig machen?'**
+  String get importUndoDialogTitle;
+
+  /// No description provided for @importUndoDialogBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle noch aktiven Buchungen dieses Imports ({count}) werden gelöscht. Kontostände, Budgets und Auswertungen werden neu berechnet. Das lässt sich nicht wiederherstellen.'**
+  String importUndoDialogBody(int count);
+
+  /// No description provided for @importUndoConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Rückgängig machen'**
+  String get importUndoConfirm;
+
+  /// No description provided for @importUndoSuccess.
+  ///
+  /// In de, this message translates to:
+  /// **'Import rückgängig gemacht'**
+  String get importUndoSuccess;
+
+  /// No description provided for @importUndoError.
+  ///
+  /// In de, this message translates to:
+  /// **'Import konnte nicht rückgängig gemacht werden.'**
+  String get importUndoError;
+
+  /// No description provided for @importStepTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Schritt {step} von 5: {title}'**
+  String importStepTitle(int step, String title);
+
+  /// No description provided for @importStepFile.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei & Erkennung'**
+  String get importStepFile;
+
+  /// No description provided for @importStepAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto'**
+  String get importStepAccount;
+
+  /// No description provided for @importStepMapping.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuordnung'**
+  String get importStepMapping;
+
+  /// No description provided for @importStepReview.
+  ///
+  /// In de, this message translates to:
+  /// **'Prüfen'**
+  String get importStepReview;
+
+  /// No description provided for @importStepResult.
+  ///
+  /// In de, this message translates to:
+  /// **'Import & Ergebnis'**
+  String get importStepResult;
+
+  /// No description provided for @importNext.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiter'**
+  String get importNext;
+
+  /// No description provided for @importAbort.
+  ///
+  /// In de, this message translates to:
+  /// **'Import abbrechen'**
+  String get importAbort;
+
+  /// No description provided for @importAbortDialogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Import abbrechen?'**
+  String get importAbortDialogTitle;
+
+  /// No description provided for @importAbortDialogBody.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Entwurf wird verworfen. Es werden keine Buchungen gespeichert.'**
+  String get importAbortDialogBody;
+
+  /// No description provided for @importAbortConfirm.
+  ///
+  /// In de, this message translates to:
+  /// **'Verwerfen'**
+  String get importAbortConfirm;
+
+  /// No description provided for @importLoadingFile.
+  ///
+  /// In de, this message translates to:
+  /// **'Datei wird gelesen…'**
+  String get importLoadingFile;
+
+  /// No description provided for @importLoadingReference.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten werden geladen…'**
+  String get importLoadingReference;
+
+  /// No description provided for @importLoadReferenceError.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten konnten nicht geladen werden.'**
+  String get importLoadReferenceError;
+
+  /// No description provided for @importFileNotSelectedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Datei ausgewählt'**
+  String get importFileNotSelectedTitle;
+
+  /// No description provided for @importFileNotSelectedDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Wähle eine CSV-Datei aus, um sie zu importieren.'**
+  String get importFileNotSelectedDescription;
+
+  /// No description provided for @importFileMeta.
+  ///
+  /// In de, this message translates to:
+  /// **'{columns} Spalten · {rows} Zeilen · {encoding} · {delimiter} · {header}'**
+  String importFileMeta(
+    int columns,
+    int rows,
+    String encoding,
+    String delimiter,
+    String header,
+  );
+
+  /// No description provided for @importFileHeaderDetected.
+  ///
+  /// In de, this message translates to:
+  /// **'Header Zeile {row}'**
+  String importFileHeaderDetected(int row);
+
+  /// No description provided for @importFileHeaderSuggested.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopfzeile vorgeschlagen – bitte prüfen.'**
+  String get importFileHeaderSuggested;
+
+  /// No description provided for @importFileDuplicateWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Datei wurde am {date} bereits importiert.'**
+  String importFileDuplicateWarning(String date);
+
+  /// No description provided for @importFileTooLarge.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Datei ist größer als 20 MB und kann nicht importiert werden.'**
+  String get importFileTooLarge;
+
+  /// No description provided for @importTooManyRows.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Datei enthält mehr als 50.000 Datenzeilen und wird nicht importiert.'**
+  String get importTooManyRows;
+
+  /// No description provided for @importAdvanced.
+  ///
+  /// In de, this message translates to:
+  /// **'Erweitert'**
+  String get importAdvanced;
+
+  /// No description provided for @importAdvancedHide.
+  ///
+  /// In de, this message translates to:
+  /// **'Weniger'**
+  String get importAdvancedHide;
+
+  /// No description provided for @importHeaderDropdownLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Kopfzeile'**
+  String get importHeaderDropdownLabel;
+
+  /// No description provided for @importNoHeaderOption.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Kopfzeile'**
+  String get importNoHeaderOption;
+
+  /// No description provided for @importDateFormatAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatisch'**
+  String get importDateFormatAuto;
+
+  /// No description provided for @importFormatDetectedAuto.
+  ///
+  /// In de, this message translates to:
+  /// **'automatisch'**
+  String get importFormatDetectedAuto;
+
+  /// No description provided for @importFormatDetectedAmbiguous.
+  ///
+  /// In de, this message translates to:
+  /// **'mehrdeutig'**
+  String get importFormatDetectedAmbiguous;
+
+  /// No description provided for @importRawPreviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Rohvorschau'**
+  String get importRawPreviewTitle;
+
+  /// No description provided for @importColumnLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Spalte {index}'**
+  String importColumnLabel(int index);
+
+  /// No description provided for @importLineLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeile'**
+  String get importLineLabel;
+
+  /// No description provided for @importPreviewTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschau der ersten 10 Zeilen'**
+  String get importPreviewTitle;
+
+  /// No description provided for @importPreviewDate.
+  ///
+  /// In de, this message translates to:
+  /// **'Datum'**
+  String get importPreviewDate;
+
+  /// No description provided for @importPreviewAmount.
+  ///
+  /// In de, this message translates to:
+  /// **'Betrag'**
+  String get importPreviewAmount;
+
+  /// No description provided for @importPreviewType.
+  ///
+  /// In de, this message translates to:
+  /// **'Typ'**
+  String get importPreviewType;
+
+  /// No description provided for @importPreviewTitleColumn.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezeichnung'**
+  String get importPreviewTitleColumn;
+
+  /// No description provided for @importPreviewPayee.
+  ///
+  /// In de, this message translates to:
+  /// **'Empfänger'**
+  String get importPreviewPayee;
+
+  /// No description provided for @importPreviewCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get importPreviewCategory;
+
+  /// No description provided for @importPreviewError.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht interpretierbar'**
+  String get importPreviewError;
+
+  /// No description provided for @importAccountSelectTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zielkonto wählen'**
+  String get importAccountSelectTitle;
+
+  /// No description provided for @importAccountRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte wähle ein Konto.'**
+  String get importAccountRequired;
+
+  /// No description provided for @importNoActiveAccountsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine aktiven Konten'**
+  String get importNoActiveAccountsTitle;
+
+  /// No description provided for @importNoActiveAccountsDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Lege ein Konto an oder stelle ein archiviertes Konto wieder her.'**
+  String get importNoActiveAccountsDescription;
+
+  /// No description provided for @importCreateAccount.
+  ///
+  /// In de, this message translates to:
+  /// **'Konto anlegen'**
+  String get importCreateAccount;
+
+  /// No description provided for @importMappingDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Datum (Buchungstag)'**
+  String get importMappingDateLabel;
+
+  /// No description provided for @importMappingValueDateLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Wertstellung (Fallback)'**
+  String get importMappingValueDateLabel;
+
+  /// No description provided for @importMappingAmountLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Betrag'**
+  String get importMappingAmountLabel;
+
+  /// No description provided for @importMappingDebitLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Soll (Ausgabe)'**
+  String get importMappingDebitLabel;
+
+  /// No description provided for @importMappingCreditLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Haben (Einnahme)'**
+  String get importMappingCreditLabel;
+
+  /// No description provided for @importMappingAdditionalAmountLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Zusatzbetrag'**
+  String get importMappingAdditionalAmountLabel;
+
+  /// No description provided for @importMappingTitleColumnLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezeichnung'**
+  String get importMappingTitleColumnLabel;
+
+  /// No description provided for @importMappingPayeeColumnLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Empfänger'**
+  String get importMappingPayeeColumnLabel;
+
+  /// No description provided for @importMappingNoteLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Notiz'**
+  String get importMappingNoteLabel;
+
+  /// No description provided for @importMappingCategoryLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie'**
+  String get importMappingCategoryLabel;
+
+  /// No description provided for @importMappingCurrencyLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Währung'**
+  String get importMappingCurrencyLabel;
+
+  /// No description provided for @importMappingStatusLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Status'**
+  String get importMappingStatusLabel;
+
+  /// No description provided for @importMappingDirectionLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Richtung'**
+  String get importMappingDirectionLabel;
+
+  /// No description provided for @importMappingNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht zugeordnet'**
+  String get importMappingNone;
+
+  /// No description provided for @importMappingTitleDirectional.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezeichnung je Richtung'**
+  String get importMappingTitleDirectional;
+
+  /// No description provided for @importMappingPayeeDirectional.
+  ///
+  /// In de, this message translates to:
+  /// **'Empfänger je Richtung'**
+  String get importMappingPayeeDirectional;
+
+  /// No description provided for @importMappingIncomeLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Eingang'**
+  String get importMappingIncomeLabel;
+
+  /// No description provided for @importMappingExpenseLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Ausgang'**
+  String get importMappingExpenseLabel;
+
+  /// No description provided for @importMappingFallbackLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Fallback'**
+  String get importMappingFallbackLabel;
+
+  /// No description provided for @importMappingFallbackCategory.
+  ///
+  /// In de, this message translates to:
+  /// **'Fallback-Kategorie'**
+  String get importMappingFallbackCategory;
+
+  /// No description provided for @importMappingInvertSign.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorzeichen umkehren'**
+  String get importMappingInvertSign;
+
+  /// No description provided for @importMappingOptions.
+  ///
+  /// In de, this message translates to:
+  /// **'Optionen'**
+  String get importMappingOptions;
+
+  /// No description provided for @importMappingPreviewLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorschau konnte nicht erstellt werden.'**
+  String get importMappingPreviewLoadError;
+
+  /// No description provided for @importMappingBlocked.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuordnung unvollständig'**
+  String get importMappingBlocked;
+
+  /// No description provided for @importMappingRequiredHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Ordne mindestens Datum, Betrag und eine Bezeichnungsquelle zu.'**
+  String get importMappingRequiredHint;
+
+  /// No description provided for @importReviewLoading.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeilen werden geprüft…'**
+  String get importReviewLoading;
+
+  /// No description provided for @importReviewProgress.
+  ///
+  /// In de, this message translates to:
+  /// **'{processed} von {total}'**
+  String importReviewProgress(int processed, int total);
+
+  /// No description provided for @importReviewLoadError.
+  ///
+  /// In de, this message translates to:
+  /// **'Prüfung fehlgeschlagen.'**
+  String get importReviewLoadError;
+
+  /// No description provided for @importReviewRetry.
+  ///
+  /// In de, this message translates to:
+  /// **'Erneut prüfen'**
+  String get importReviewRetry;
+
+  /// No description provided for @importReviewSummaryTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Zusammenfassung'**
+  String get importReviewSummaryTitle;
+
+  /// No description provided for @importFilterAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle'**
+  String get importFilterAll;
+
+  /// No description provided for @importFilterValid.
+  ///
+  /// In de, this message translates to:
+  /// **'Gültig'**
+  String get importFilterValid;
+
+  /// No description provided for @importFilterDuplicate.
+  ///
+  /// In de, this message translates to:
+  /// **'Duplikate'**
+  String get importFilterDuplicate;
+
+  /// No description provided for @importFilterWarning.
+  ///
+  /// In de, this message translates to:
+  /// **'Warnungen'**
+  String get importFilterWarning;
+
+  /// No description provided for @importFilterError.
+  ///
+  /// In de, this message translates to:
+  /// **'Fehler'**
+  String get importFilterError;
+
+  /// No description provided for @importFilterSkipped.
+  ///
+  /// In de, this message translates to:
+  /// **'Übersprungen'**
+  String get importFilterSkipped;
+
+  /// No description provided for @importNoRowsForFilter.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Zeilen in dieser Ansicht.'**
+  String get importNoRowsForFilter;
+
+  /// No description provided for @importBackToMapping.
+  ///
+  /// In de, this message translates to:
+  /// **'Zurück zur Zuordnung'**
+  String get importBackToMapping;
+
+  /// No description provided for @importImportButton.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Keine Buchungen importieren} =1{1 Buchung importieren} other{{count} Buchungen importieren}}'**
+  String importImportButton(int count);
+
+  /// No description provided for @importNoImportableRows.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine importierbaren Zeilen'**
+  String get importNoImportableRows;
+
+  /// No description provided for @importCommitPhase.
+  ///
+  /// In de, this message translates to:
+  /// **'Buchungen werden importiert…'**
+  String get importCommitPhase;
+
+  /// No description provided for @importCommitProgress.
+  ///
+  /// In de, this message translates to:
+  /// **'{processed} von {total} Zeilen importiert'**
+  String importCommitProgress(int processed, int total);
+
+  /// No description provided for @importCommitFailedTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Import fehlgeschlagen – keine Buchungen gespeichert'**
+  String get importCommitFailedTitle;
+
+  /// No description provided for @importToHistory.
+  ///
+  /// In de, this message translates to:
+  /// **'Zum Importverlauf'**
+  String get importToHistory;
+
+  /// No description provided for @importResultTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Import abgeschlossen'**
+  String get importResultTitle;
+
+  /// No description provided for @importResultSummaryTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ergebnis'**
+  String get importResultSummaryTitle;
+
+  /// No description provided for @importResultDuplicates.
+  ///
+  /// In de, this message translates to:
+  /// **'Duplikate übersprungen'**
+  String get importResultDuplicates;
+
+  /// No description provided for @importResultSkippedDetail.
+  ///
+  /// In de, this message translates to:
+  /// **'Übersprungen (vorgemerkt/Nicht-EUR/Umbuchung/0 €)'**
+  String get importResultSkippedDetail;
+
+  /// No description provided for @importOpenDetails.
+  ///
+  /// In de, this message translates to:
+  /// **'Importdetails'**
+  String get importOpenDetails;
+
+  /// No description provided for @importFinish.
+  ///
+  /// In de, this message translates to:
+  /// **'Fertig'**
+  String get importFinish;
+
+  /// No description provided for @importUndoneResult.
+  ///
+  /// In de, this message translates to:
+  /// **'Import rückgängig gemacht'**
+  String get importUndoneResult;
+
+  /// No description provided for @importCategoryEdit.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie ändern'**
+  String get importCategoryEdit;
+
+  /// No description provided for @importCategorySheetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Kategorie korrigieren'**
+  String get importCategorySheetTitle;
+
+  /// No description provided for @importApplyCategoryToAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Für alle Zeilen mit diesem Empfänger übernehmen'**
+  String get importApplyCategoryToAll;
+
+  /// No description provided for @importRowLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Zeile {number}'**
+  String importRowLine(int number);
+
+  /// No description provided for @importFileHasHeader.
+  ///
+  /// In de, this message translates to:
+  /// **'Header Zeile {row}'**
+  String importFileHasHeader(int row);
+
   /// No description provided for @errorValidation.
   ///
   /// In de, this message translates to:

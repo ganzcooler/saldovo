@@ -17,6 +17,8 @@ List<RouteBase> get $appRoutes => [
   $recurringCreateRoute,
   $recurringEditRoute,
   $captureRoute,
+  $importWizardRoute,
+  $importBatchDetailRoute,
   $moreRoute,
 ];
 
@@ -379,6 +381,64 @@ mixin $CaptureRoute on GoRouteData {
   String get location => GoRouteData.$location(
     '/capture',
     queryParams: {if (_self.accountId != null) 'account-id': _self.accountId},
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $importWizardRoute => GoRouteData.$route(
+  path: '/import/new',
+  hasOverriddenOnExit: false,
+  factory: $ImportWizardRoute._fromState,
+);
+
+mixin $ImportWizardRoute on GoRouteData {
+  static ImportWizardRoute _fromState(GoRouterState state) =>
+      const ImportWizardRoute();
+
+  @override
+  String get location => GoRouteData.$location('/import/new');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $importBatchDetailRoute => GoRouteData.$route(
+  path: '/import/batches/:batchId',
+  hasOverriddenOnExit: false,
+  factory: $ImportBatchDetailRoute._fromState,
+);
+
+mixin $ImportBatchDetailRoute on GoRouteData {
+  static ImportBatchDetailRoute _fromState(GoRouterState state) =>
+      ImportBatchDetailRoute(batchId: state.pathParameters['batchId']!);
+
+  ImportBatchDetailRoute get _self => this as ImportBatchDetailRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/import/batches/${Uri.encodeComponent(_self.batchId)}',
   );
 
   @override

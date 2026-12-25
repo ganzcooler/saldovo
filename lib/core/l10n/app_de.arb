@@ -887,6 +887,257 @@
   "appearanceTextSizeXLarge": "Sehr groß",
   "appearanceColorSchemeLine": "Farbschema Saldovo Grün · fest",
 
+  "importTitle": "CSV-Import",
+  "importHistoryTitle": "Importverlauf",
+  "importSelectFile": "CSV-Datei auswählen",
+  "importChangeFile": "Andere Datei wählen",
+  "importHistoryLoadError": "Importverlauf konnte nicht geladen werden.",
+  "importHistoryEmptyTitle": "Noch keine Importe",
+  "importHistoryEmptyDescription": "Importierte CSV-Dateien und ihre Ergebnisse erscheinen hier.",
+  "importFilePickError": "Datei konnte nicht ausgewählt werden.",
+  "importStatusCommitted": "Abgeschlossen",
+  "importStatusUndone": "Rückgängig gemacht",
+  "importStatusFailed": "Fehlgeschlagen",
+  "importHistoryCounters": "{imported} importiert · {duplicates} Duplikate · {errors} Fehler",
+  "@importHistoryCounters": {
+    "placeholders": {
+      "imported": { "type": "int" },
+      "duplicates": { "type": "int" },
+      "errors": { "type": "int" }
+    }
+  },
+  "importDetailTitle": "Importdetails",
+  "importDetailLoadError": "Importdetails konnten nicht geladen werden.",
+  "importBatchNotFoundTitle": "Import nicht gefunden",
+  "importBatchNotFoundDescription": "Dieser Import ist nicht mehr vorhanden.",
+  "importSectionSummary": "Übersicht",
+  "importSectionMapping": "Zuordnung",
+  "importSectionProblems": "Probleme",
+  "importNoProblems": "Keine Probleme",
+  "importNoProblemsDescription": "Fehler, Warnungen und übersprungene Zeilen erscheinen hier.",
+  "importFileLabel": "Datei",
+  "importImportedAtLabel": "Zeitpunkt",
+  "importAccountLabel": "Konto",
+  "importStatusLabel": "Status",
+  "importCountsLabel": "Zeilen",
+  "importDateRangeLabel": "Datumsbereich",
+  "importSumsLabel": "Summen",
+  "importSumsValue": "Ausgaben {expenses} · Einnahmen {income}",
+  "@importSumsValue": {
+    "placeholders": {
+      "expenses": { "type": "String" },
+      "income": { "type": "String" }
+    }
+  },
+  "importCounterImported": "Importiert",
+  "importCounterDuplicate": "Duplikate",
+  "importCounterWarning": "Warnungen",
+  "importCounterError": "Fehler",
+  "importCounterSkipped": "Übersprungen",
+  "importCounterTotal": "Gesamt",
+  "importEncodingLabel": "Encoding",
+  "importDelimiterLabel": "Trennzeichen",
+  "importHeaderRowLabel": "Kopfzeile",
+  "importHeaderlessValue": "Keine Kopfzeile",
+  "importHeaderRowValue": "Zeile {row}",
+  "@importHeaderRowValue": {
+    "placeholders": {
+      "row": { "type": "int" }
+    }
+  },
+  "importDateFormatLabel": "Datumsformat",
+  "importNumberFormatLabel": "Zahlenformat",
+  "importInvertSignLabel": "Vorzeichen umkehren",
+  "importBooleanOn": "An",
+  "importBooleanOff": "Aus",
+  "importFallbackCategoryLabel": "Fallback-Kategorie",
+  "importMappingDate": "Datum",
+  "importMappingValueDate": "Wertstellung",
+  "importMappingAmount": "Betrag",
+  "importMappingDebit": "Soll",
+  "importMappingCredit": "Haben",
+  "importMappingAdditionalAmount": "Zusatzbetrag",
+  "importMappingTitle": "Bezeichnung",
+  "importMappingPayee": "Empfänger",
+  "importMappingNote": "Notiz",
+  "importMappingCategory": "Kategorie",
+  "importMappingCurrency": "Währung",
+  "importMappingStatus": "Status",
+  "importMappingDirection": "Richtung",
+  "importMappingDirectional": "je Richtung",
+  "importMappingFallback": "Fallback",
+  "importMappingRaw": "Zuordnung",
+  "importUndo": "Rückgängig",
+  "importUndoAction": "Import rückgängig machen",
+  "importUndoDialogTitle": "Import rückgängig machen?",
+  "importUndoDialogBody": "Alle noch aktiven Buchungen dieses Imports ({count}) werden gelöscht. Kontostände, Budgets und Auswertungen werden neu berechnet. Das lässt sich nicht wiederherstellen.",
+  "@importUndoDialogBody": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "importUndoConfirm": "Rückgängig machen",
+  "importUndoSuccess": "Import rückgängig gemacht",
+  "importUndoError": "Import konnte nicht rückgängig gemacht werden.",
+  "importStepTitle": "Schritt {step} von 5: {title}",
+  "@importStepTitle": {
+    "placeholders": {
+      "step": { "type": "int" },
+      "title": { "type": "String" }
+    }
+  },
+  "importStepFile": "Datei & Erkennung",
+  "importStepAccount": "Konto",
+  "importStepMapping": "Zuordnung",
+  "importStepReview": "Prüfen",
+  "importStepResult": "Import & Ergebnis",
+  "importNext": "Weiter",
+  "importAbort": "Import abbrechen",
+  "importAbortDialogTitle": "Import abbrechen?",
+  "importAbortDialogBody": "Der Entwurf wird verworfen. Es werden keine Buchungen gespeichert.",
+  "importAbortConfirm": "Verwerfen",
+  "importLoadingFile": "Datei wird gelesen…",
+  "importLoadingReference": "Daten werden geladen…",
+  "importLoadReferenceError": "Daten konnten nicht geladen werden.",
+  "importFileNotSelectedTitle": "Keine Datei ausgewählt",
+  "importFileNotSelectedDescription": "Wähle eine CSV-Datei aus, um sie zu importieren.",
+  "importFileMeta": "{columns} Spalten · {rows} Zeilen · {encoding} · {delimiter} · {header}",
+  "@importFileMeta": {
+    "placeholders": {
+      "columns": { "type": "int" },
+      "rows": { "type": "int" },
+      "encoding": { "type": "String" },
+      "delimiter": { "type": "String" },
+      "header": { "type": "String" }
+    }
+  },
+  "importFileHeaderDetected": "Header Zeile {row}",
+  "@importFileHeaderDetected": {
+    "placeholders": {
+      "row": { "type": "int" }
+    }
+  },
+  "importFileHeaderSuggested": "Kopfzeile vorgeschlagen – bitte prüfen.",
+  "importFileDuplicateWarning": "Diese Datei wurde am {date} bereits importiert.",
+  "@importFileDuplicateWarning": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "importFileTooLarge": "Die Datei ist größer als 20 MB und kann nicht importiert werden.",
+  "importTooManyRows": "Die Datei enthält mehr als 50.000 Datenzeilen und wird nicht importiert.",
+  "importAdvanced": "Erweitert",
+  "importAdvancedHide": "Weniger",
+  "importHeaderDropdownLabel": "Kopfzeile",
+  "importNoHeaderOption": "Keine Kopfzeile",
+  "importDateFormatAuto": "Automatisch",
+  "importFormatDetectedAuto": "automatisch",
+  "importFormatDetectedAmbiguous": "mehrdeutig",
+  "importRawPreviewTitle": "Rohvorschau",
+  "importColumnLabel": "Spalte {index}",
+  "@importColumnLabel": {
+    "placeholders": {
+      "index": { "type": "int" }
+    }
+  },
+  "importLineLabel": "Zeile",
+  "importPreviewTitle": "Vorschau der ersten 10 Zeilen",
+  "importPreviewDate": "Datum",
+  "importPreviewAmount": "Betrag",
+  "importPreviewType": "Typ",
+  "importPreviewTitleColumn": "Bezeichnung",
+  "importPreviewPayee": "Empfänger",
+  "importPreviewCategory": "Kategorie",
+  "importPreviewError": "Nicht interpretierbar",
+  "importAccountSelectTitle": "Zielkonto wählen",
+  "importAccountRequired": "Bitte wähle ein Konto.",
+  "importNoActiveAccountsTitle": "Keine aktiven Konten",
+  "importNoActiveAccountsDescription": "Lege ein Konto an oder stelle ein archiviertes Konto wieder her.",
+  "importCreateAccount": "Konto anlegen",
+  "importMappingDateLabel": "Datum (Buchungstag)",
+  "importMappingValueDateLabel": "Wertstellung (Fallback)",
+  "importMappingAmountLabel": "Betrag",
+  "importMappingDebitLabel": "Soll (Ausgabe)",
+  "importMappingCreditLabel": "Haben (Einnahme)",
+  "importMappingAdditionalAmountLabel": "Zusatzbetrag",
+  "importMappingTitleColumnLabel": "Bezeichnung",
+  "importMappingPayeeColumnLabel": "Empfänger",
+  "importMappingNoteLabel": "Notiz",
+  "importMappingCategoryLabel": "Kategorie",
+  "importMappingCurrencyLabel": "Währung",
+  "importMappingStatusLabel": "Status",
+  "importMappingDirectionLabel": "Richtung",
+  "importMappingNone": "Nicht zugeordnet",
+  "importMappingTitleDirectional": "Bezeichnung je Richtung",
+  "importMappingPayeeDirectional": "Empfänger je Richtung",
+  "importMappingIncomeLabel": "Eingang",
+  "importMappingExpenseLabel": "Ausgang",
+  "importMappingFallbackLabel": "Fallback",
+  "importMappingFallbackCategory": "Fallback-Kategorie",
+  "importMappingInvertSign": "Vorzeichen umkehren",
+  "importMappingOptions": "Optionen",
+  "importMappingPreviewLoadError": "Vorschau konnte nicht erstellt werden.",
+  "importMappingBlocked": "Zuordnung unvollständig",
+  "importMappingRequiredHint": "Ordne mindestens Datum, Betrag und eine Bezeichnungsquelle zu.",
+  "importReviewLoading": "Zeilen werden geprüft…",
+  "importReviewProgress": "{processed} von {total}",
+  "@importReviewProgress": {
+    "placeholders": {
+      "processed": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "importReviewLoadError": "Prüfung fehlgeschlagen.",
+  "importReviewRetry": "Erneut prüfen",
+  "importReviewSummaryTitle": "Zusammenfassung",
+  "importFilterAll": "Alle",
+  "importFilterValid": "Gültig",
+  "importFilterDuplicate": "Duplikate",
+  "importFilterWarning": "Warnungen",
+  "importFilterError": "Fehler",
+  "importFilterSkipped": "Übersprungen",
+  "importNoRowsForFilter": "Keine Zeilen in dieser Ansicht.",
+  "importBackToMapping": "Zurück zur Zuordnung",
+  "importImportButton": "{count, plural, =0{Keine Buchungen importieren} =1{1 Buchung importieren} other{{count} Buchungen importieren}}",
+  "@importImportButton": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "importNoImportableRows": "Keine importierbaren Zeilen",
+  "importCommitPhase": "Buchungen werden importiert…",
+  "importCommitProgress": "{processed} von {total} Zeilen importiert",
+  "@importCommitProgress": {
+    "placeholders": {
+      "processed": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "importCommitFailedTitle": "Import fehlgeschlagen – keine Buchungen gespeichert",
+  "importToHistory": "Zum Importverlauf",
+  "importResultTitle": "Import abgeschlossen",
+  "importResultSummaryTitle": "Ergebnis",
+  "importResultDuplicates": "Duplikate übersprungen",
+  "importResultSkippedDetail": "Übersprungen (vorgemerkt/Nicht-EUR/Umbuchung/0 €)",
+  "importOpenDetails": "Importdetails",
+  "importFinish": "Fertig",
+  "importUndoneResult": "Import rückgängig gemacht",
+  "importCategoryEdit": "Kategorie ändern",
+  "importCategorySheetTitle": "Kategorie korrigieren",
+  "importApplyCategoryToAll": "Für alle Zeilen mit diesem Empfänger übernehmen",
+  "importRowLine": "Zeile {number}",
+  "@importRowLine": {
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
+  "importFileHasHeader": "Header Zeile {row}",
+  "@importFileHasHeader": {
+    "placeholders": {
+      "row": { "type": "int" }
+    }
+  },
+
   "errorValidation": "Die Eingabe ist ungültig. Bitte prüfe deine Angaben.",
   "errorNotFound": "Der Eintrag wurde nicht gefunden. Bitte kehre zurück und versuche es erneut.",
   "errorCrypto": "Die Daten konnten nicht entschlüsselt werden. Prüfe die Passphrase und versuche es erneut.",

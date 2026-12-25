@@ -16,6 +16,9 @@ import 'package:saldovo/features/budgets/domain/budget_repository.dart';
 import 'package:saldovo/features/categories/data/category_repository_provider.dart';
 import 'package:saldovo/features/categories/data/drift_category_repository.dart';
 import 'package:saldovo/features/categories/domain/category_repository.dart';
+import 'package:saldovo/features/import/data/drift_import_repository.dart';
+import 'package:saldovo/features/import/data/import_repository_provider.dart';
+import 'package:saldovo/features/import/domain/import_repository.dart';
 import 'package:saldovo/features/recurring/data/drift_recurring_repository.dart';
 import 'package:saldovo/features/recurring/data/recurring_repository_provider.dart';
 import 'package:saldovo/features/recurring/domain/recurring_repository.dart';
@@ -33,6 +36,7 @@ Future<GoRouter> pumpRouterApp(
   BudgetRepository? budgetRepository,
   RecurringRepository? recurringRepository,
   TransactionRepository? transactionRepository,
+  ImportRepository? importRepository,
   List<Override> overrides = const <Override>[],
   double textScale = 1,
   Size? surfaceSize,
@@ -52,6 +56,8 @@ Future<GoRouter> pumpRouterApp(
       budgetRepository ?? DriftBudgetRepository(db);
   final RecurringRepository recurring =
       recurringRepository ?? DriftRecurringRepository(db, transactions);
+  final ImportRepository imports =
+      importRepository ?? DriftImportRepository(db, transactions);
   final GoRouter router = createAppRouter(initialLocation: initialLocation);
   addTearDown(router.dispose);
   await tester.pumpWidget(
@@ -62,6 +68,7 @@ Future<GoRouter> pumpRouterApp(
         budgetRepositoryProvider.overrideWithValue(budgets),
         recurringRepositoryProvider.overrideWithValue(recurring),
         transactionRepositoryProvider.overrideWithValue(transactions),
+        importRepositoryProvider.overrideWithValue(imports),
         ...overrides,
       ],
       child: MaterialApp.router(

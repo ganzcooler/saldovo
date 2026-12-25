@@ -12,6 +12,7 @@ import 'package:saldovo/core/theme/app_text_scaler.dart';
 import 'package:saldovo/features/accounts/presentation/accounts_screen.dart';
 import 'package:saldovo/features/budgets/presentation/budgets_screen.dart';
 import 'package:saldovo/features/categories/presentation/categories_screen.dart';
+import 'package:saldovo/features/import/presentation/import_history_screen.dart';
 import 'package:saldovo/features/recurring/presentation/recurring_rules_screen.dart';
 import 'package:saldovo/features/settings/data/drift_user_preferences_repository.dart';
 import 'package:saldovo/features/settings/domain/user_preferences.dart';
@@ -214,6 +215,9 @@ void main() {
       } else if (entry == MoreEntry.recurring) {
         expect(find.byType(RecurringRulesScreen), findsOneWidget);
         expect(find.text(l10n.recurringTitle), findsWidgets);
+      } else if (entry == MoreEntry.csvImport) {
+        expect(find.byType(ImportHistoryScreen), findsOneWidget);
+        expect(find.text(l10n.importTitle), findsWidgets);
       } else if (entry == MoreEntry.appearance) {
         expect(find.byType(AppearanceScreen), findsOneWidget);
         expect(find.text(l10n.appearanceTitle), findsOneWidget);

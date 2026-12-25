@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/import/data/drift_import_repository.dart';
+import 'package:saldovo/features/import/domain/import_hash.dart';
 import 'package:saldovo/features/import/domain/import_models.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
@@ -119,7 +120,7 @@ void main() {
     );
   });
 
-  test('failing transaction rolls back batch and problems', () async {
+  test('failing transaction rolls back and records a failed batch', () async {
     await expectLater(
       repo.commitBatch(
         batch: batch(id: 'batch-fail'),
@@ -148,9 +149,136 @@ void main() {
       ),
       throwsA(isA<StorageFailure>()),
     );
-    expect(await repo.getBatch('batch-fail'), isNull);
-    expect(await db.select(db.importProblems).get(), isEmpty);
+    final ImportBatch? failed = await repo.getBatch('batch-fail');
+    expect(failed?.status, ImportBatchStatus.failed);
+    expect(failed?.rowsImported, 0);
+    expect(failed?.sumExpenseCents, 0);
+    expect((await repo.getProblems('batch-fail')).map((p) => p.id), <String>[
+      'problem-fail',
+    ]);
     expect(await db.select(db.transactions).get(), isEmpty);
+  });
+
+  test('lists batches and problems, finds committed duplicate files and counts active rows', () async {
+    await repo.commitBatch(
+      batch: batch(id: 'batch-1', account: accountId),
+      problems: <ImportProblem>[problem()],
+      transactions: <Transaction>[imported()],
+    );
+    await repo.commitBatch(
+      batch: batch(id: 'batch-2', account: accountId).copyWith(
+        importedAt: DateTime.utc(2026, 12, 2, 12),
+        fileSha256: 'b' * 64,
+      ),
+      problems: const <ImportProblem>[],
+      transactions: <Transaction>[
+        Transaction(
+          id: 'tx-2',
+          type: TransactionType.expense,
+          amountCents: 2000,
+          occurredAt: '2026-12-02T00:00',
+          accountId: accountId,
+          title: 'Import 2',
+          importBatchId: 'batch-2',
+          importHash: 'b' * 64,
+          importOccurrence: 0,
+        ),
+      ],
+    );
+    final List<ImportBatch> batches = await repo.getBatches();
+    expect(batches.map((b) => b.id), <String>['batch-2', 'batch-1']);
+    expect((await repo.getProblems('batch-1')).single.rowNumber, 2);
+    expect((await repo.findCommittedBatchByFileHash(hash))?.id, 'batch-1');
+    expect(await repo.findCommittedBatchByFileHash('c' * 64), isNull);
+    expect(await repo.activeTransactionCountForBatch('batch-1'), 1);
+    expect(await repo.activeImportSlots(accountId), <String>{
+      importSlotKey(hash, 0),
+      importSlotKey('b' * 64, 0),
+    });
+    await repo.undoBatch('batch-1', DateTime.utc(2026, 12, 3));
+    expect(await repo.findCommittedBatchByFileHash(hash), isNull);
+    expect(await repo.activeTransactionCountForBatch('batch-1'), 0);
+    expect(await repo.activeImportSlots(accountId), <String>{
+      importSlotKey('b' * 64, 0),
+    });
+  });
+
+  test(
+    'suggests last-used categories from active non-deleted bookings',
+    () async {
+      final String activeCat = (await fx.addCategory(
+        id: 'cat-active',
+        name: 'Lebensmittel',
+      )).id;
+      final String archivedCat = (await fx.addCategory(
+        id: 'cat-archived',
+        name: 'Alt',
+        archivedAt: DateTime.utc(2026, 1, 1),
+      )).id;
+      await fx.addTransaction(
+        id: 'old',
+        accountId: accountId,
+        categoryId: activeCat,
+        title: 'Rewe',
+        payee: 'REWE GmbH',
+        occurredAt: '2026-11-01T10:00',
+      );
+      await fx.addTransaction(
+        id: 'latest',
+        accountId: accountId,
+        categoryId: activeCat,
+        title: 'Kaffee',
+        payee: 'Rewe   GmbH!',
+        occurredAt: '2026-12-01T10:00',
+      );
+      await fx.addTransaction(
+        id: 'deleted',
+        accountId: accountId,
+        categoryId: activeCat,
+        title: 'Tank',
+        payee: 'Aral',
+        occurredAt: '2026-12-02T10:00',
+        deletedAt: DateTime.utc(2026, 12, 3),
+      );
+      await fx.addTransaction(
+        id: 'archived-cat',
+        accountId: accountId,
+        categoryId: archivedCat,
+        title: 'Alt',
+        payee: 'ADAC',
+        occurredAt: '2026-12-01T10:00',
+      );
+      final Map<String, String?> result = await repo.lastUsedCategoryIdsByKey();
+      expect(result['rewe gmbh'], activeCat);
+      expect(result.containsKey('aral'), isFalse);
+      expect(result['adac'], isNull);
+    },
+  );
+
+  test('reports commit progress in chunks and supports 1000 rows', () async {
+    final List<int> progress = <int>[];
+    await repo.commitBatch(
+      batch: batch(id: 'batch-chunks')
+          .copyWith(rowsTotal: 1000, rowsImported: 1000),
+      problems: const <ImportProblem>[],
+      transactions: <Transaction>[
+        for (int i = 0; i < 1000; i++)
+          Transaction(
+            id: 'tx-$i',
+            type: TransactionType.expense,
+            amountCents: 100 + i,
+            occurredAt: '2026-12-01T00:00',
+            accountId: accountId,
+            title: 'Import $i',
+            importBatchId: 'batch-chunks',
+            importHash: hash,
+            importOccurrence: i,
+          ),
+      ],
+      onProgress: (int processed, int total) => progress.add(processed),
+    );
+    expect(progress, <int>[0, 500, 1000]);
+    expect((await db.select(db.transactions).get()).length, 1000);
   });
 
   test(

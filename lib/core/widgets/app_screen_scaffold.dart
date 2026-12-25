@@ -17,6 +17,7 @@ class AppScreenScaffold extends StatelessWidget {
     this.showBackButton = false,
     this.backLabel,
     this.backIcon = Icons.arrow_back,
+    this.onBack,
     this.actions,
     this.shellTab,
     this.titleKey,
@@ -30,6 +31,7 @@ class AppScreenScaffold extends StatelessWidget {
   final bool showBackButton;
   final String? backLabel;
   final IconData backIcon;
+  final VoidCallback? onBack;
   final List<Widget>? actions;
   final ShellTab? shellTab;
 
@@ -76,7 +78,7 @@ class AppScreenScaffold extends StatelessWidget {
             ? AppIconAction(
                 icon: backIcon,
                 label: backLabel ?? context.l10n.actionBack,
-                onPressed: () => Navigator.of(context).maybePop(),
+                onPressed: onBack ?? () => Navigator.of(context).maybePop(),
               )
             : null,
         title: titleWidget,
