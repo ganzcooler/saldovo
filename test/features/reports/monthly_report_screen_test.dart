@@ -126,14 +126,12 @@ void main() {
         transactionRepository ?? DriftTransactionRepository(db);
     await pumpTestApp(
       tester,
-      MonthlyReportScreen(
-        key: ValueKey<DateTime>((clock ?? _fixedNow)()),
-        clock: clock ?? _fixedNow,
-      ),
+      MonthlyReportScreen(key: ValueKey<DateTime>((clock ?? _fixedNow)())),
       textScale: textScale,
       surfaceSize: surfaceSize,
       disableAnimations: disableAnimations,
       overrides: <Override>[
+        monthlyReportClockProvider.overrideWithValue(clock ?? _fixedNow),
         accountRepositoryProvider.overrideWithValue(
           DriftAccountRepository(db, transactions: transactions),
         ),
@@ -1923,8 +1921,9 @@ void main() {
           _DelayedReportTransactionRepository(db)..gate = Completer<void>();
       await pumpTestApp(
         tester,
-        const MonthlyReportScreen(clock: _fixedNow),
+        const MonthlyReportScreen(),
         overrides: <Override>[
+          monthlyReportClockProvider.overrideWithValue(_fixedNow),
           accountRepositoryProvider.overrideWithValue(
             DriftAccountRepository(db, transactions: repo),
           ),
@@ -1964,8 +1963,9 @@ void main() {
       repo.failNext = true;
       await pumpTestApp(
         tester,
-        const MonthlyReportScreen(clock: _fixedNow),
+        const MonthlyReportScreen(),
         overrides: <Override>[
+          monthlyReportClockProvider.overrideWithValue(_fixedNow),
           accountRepositoryProvider.overrideWithValue(
             DriftAccountRepository(db, transactions: repo),
           ),
@@ -2259,8 +2259,9 @@ void main() {
             _DelayedReportTransactionRepository(db);
         await pumpTestApp(
           tester,
-          const MonthlyReportScreen(clock: _fixedNow),
+          const MonthlyReportScreen(),
           overrides: <Override>[
+            monthlyReportClockProvider.overrideWithValue(_fixedNow),
             accountRepositoryProvider.overrideWithValue(
               DriftAccountRepository(db, transactions: repo),
             ),
@@ -2330,8 +2331,9 @@ void main() {
       final TransactionRepository transactions = DriftTransactionRepository(db);
       await pumpTestApp(
         tester,
-        const MonthlyReportScreen(clock: _fixedNow),
+        const MonthlyReportScreen(),
         overrides: <Override>[
+          monthlyReportClockProvider.overrideWithValue(_fixedNow),
           accountRepositoryProvider.overrideWithValue(
             DriftAccountRepository(db, transactions: transactions),
           ),

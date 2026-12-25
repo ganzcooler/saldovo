@@ -90,8 +90,13 @@ void main() {
 
     await pumpGoldenWidget(
       tester,
-      MonthlyReportScreen(clock: () => DateTime(2026, 12, 15, 12)),
-      overrides: <Override>[appDatabaseProvider.overrideWithValue(db)],
+      const MonthlyReportScreen(),
+      overrides: <Override>[
+        appDatabaseProvider.overrideWithValue(db),
+        monthlyReportClockProvider.overrideWithValue(
+          () => DateTime(2026, 12, 15, 12),
+        ),
+      ],
       size: const Size(430, 1760),
     );
     await tester.pumpAndSettle();

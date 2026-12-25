@@ -1,22 +1,18 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/l10n/app_formats.dart';
-import 'package:saldovo/core/widgets/saldovo_dock.dart';
 import 'package:saldovo/features/reports/presentation/monthly_report_screen.dart';
 import 'package:saldovo/features/reports/presentation/reports_screen.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 import 'package:saldovo/features/transactions/presentation/transactions_screen.dart';
 
 import '../../test/helpers/database_fixture.dart';
+import '../../test/helpers/interaction_helpers.dart';
 import '../support/journey_harness.dart';
-
-Finder _dock(String label) => find.descendant(
-  of: find.byType(SaldovoDock),
-  matching: find.bySemanticsLabel(label),
-);
 
 Future<void> _seedReportData(AppDatabase db, {required int months}) async {
   final DbFixture fx = DbFixture(db);
@@ -97,7 +93,7 @@ Future<JourneyHarness> _openReport(WidgetTester tester) async {
     ],
     seed: (AppDatabase db) => _seedReportData(db, months: 5),
   );
-  await h.tap(_dock('Auswertungen'));
+  await h.tap(dockTab('Auswertungen'));
   await h.waitFor(find.byType(ReportsScreen));
   await h.tap(
     find.byKey(const ValueKey<String>('reports-monthly-report-action')),
@@ -208,6 +204,47 @@ void main() {
       await h.waitFor(
         find.byKey(const ValueKey<String>('transaction-row-food-2026-11')),
       );
+
+      // Top-5 largest-expense drill-down opens the transaction detail sheet.
+      await h.tap(dockTab('Auswertungen'));
+      await h.waitFor(find.byType(ReportsScreen));
+      await h.tap(
+        find.byKey(const ValueKey<String>('reports-monthly-report-action')),
+      );
+      await h.waitFor(find.byType(MonthlyReportScreen));
+      await h.tap(
+        find.byKey(const ValueKey<String>('report-largest-nov-big1')),
+      );
+      await h.waitFor(
+        find.byKey(const ValueKey<String>('transaction-detail-title')),
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('transaction-detail-title')),
+            )
+            .data,
+        'Groß 1',
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await h.waitForGone(
+        find.byKey(const ValueKey<String>('transaction-detail-title')),
+      );
+
+      // Budget-row drill-down opens the filtered list for the budget category.
+      await h.tap(find.byKey(const ValueKey<String>('report-budget-food')));
+      await h.waitFor(find.byType(TransactionsScreen));
+      expect(
+        find.byKey(const ValueKey<String>('transactions-filter-chip-category')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('transactions-filter-chip-period')),
+        findsOneWidget,
+      );
+      await h.waitFor(
+        find.byKey(const ValueKey<String>('transaction-row-food-2026-11')),
+      );
     },
   );
 
@@ -223,7 +260,7 @@ void main() {
         ],
         seed: (AppDatabase db) => _seedReportData(db, months: 2),
       );
-      await h.tap(_dock('Auswertungen'));
+      await h.tap(dockTab('Auswertungen'));
       await h.waitFor(find.byType(ReportsScreen));
       await h.tap(
         find.byKey(const ValueKey<String>('reports-monthly-report-action')),

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/widgets/app_modal.dart';
@@ -55,7 +56,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Schließen'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(AppDialog), findsNothing);
     expect(triggerFocus.hasFocus, isTrue);
@@ -104,7 +105,7 @@ void main() {
       findsOneWidget,
     );
 
-    Navigator.of(tester.element(find.byType(AppSheet))).pop();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(AppSheet), findsNothing);
     expect(triggerFocus.hasFocus, isTrue);

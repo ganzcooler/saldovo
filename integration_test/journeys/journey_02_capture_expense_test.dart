@@ -1,21 +1,17 @@
 import 'package:drift/drift.dart' show QueryRow;
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
-import 'package:saldovo/core/time/wall_clock.dart';
-import 'package:saldovo/core/widgets/saldovo_dock.dart';
+import 'package:saldovo/core/time/app_clock.dart';
 import 'package:saldovo/features/start/presentation/start_screen.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 import 'package:saldovo/features/transactions/presentation/capture_screen.dart';
 
 import '../../test/helpers/database_fixture.dart';
+import '../../test/helpers/interaction_helpers.dart';
 import '../support/journey_harness.dart';
-
-Finder _dock(String label) => find.descendant(
-  of: find.byType(SaldovoDock),
-  matching: find.bySemanticsLabel(label),
-);
 
 Future<int> _activeExpenseCount(JourneyHarness h) async {
   return h.dbOp((AppDatabase db) async {
@@ -34,7 +30,7 @@ Future<void> _captureExpense(
   required String amount,
   required String title,
 }) async {
-  await h.tap(_dock('Buchung erfassen'));
+  await h.tap(dockTab('Buchung erfassen'));
   await h.waitFor(find.byType(CaptureScreen));
   await h.enterText(
     find.byKey(const ValueKey<String>('capture-amount-field')),
@@ -55,8 +51,12 @@ void main() {
     'journey 2 (smoke): amount-first expense, undo, then appears on start and '
     'in the transaction list',
     (WidgetTester tester) async {
+      final JourneyClock clock = JourneyClock(DateTime(2026, 12, 15, 12));
       final JourneyHarness h = await JourneyHarness.start(
         tester,
+        overrides: <Override>[
+          appClockProvider.overrideWithValue(() => clock.now),
+        ],
         seed: (AppDatabase db) async {
           final DbFixture fx = DbFixture(db);
           await fx.addAccount(id: 'a1', name: 'Girokonto');
@@ -91,15 +91,11 @@ void main() {
       expect(await _activeExpenseCount(h), 1);
 
       // And the transaction list shows the expense, its category and balance.
-      await h.tap(_dock('Buchungen'));
+      await h.tap(dockTab('Buchungen'));
       await h.waitFor(find.text('Mittag'));
       expect(find.text('Lebensmittel'), findsWidgets);
       expect(
-        find.byKey(
-          ValueKey<String>(
-            'transaction-day-${WallClock.formatDate(DateTime.now())}',
-          ),
-        ),
+        find.byKey(const ValueKey<String>('transaction-day-2026-12-15')),
         findsWidgets,
       );
       expect(await _activeExpenseCount(h), 1);

@@ -142,6 +142,7 @@ void main() {
       expect(last['title'], 'Buchung 49999');
     },
     timeout: const Timeout(Duration(minutes: 2)),
+    tags: 'benchmark',
   );
 
   test(

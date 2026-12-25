@@ -5,17 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
-import 'package:saldovo/core/widgets/saldovo_dock.dart';
 import 'package:saldovo/features/import/presentation/import_history_screen.dart';
 import 'package:saldovo/features/import/presentation/import_wizard_screen.dart';
 
 import '../../test/helpers/database_fixture.dart';
+import '../../test/helpers/interaction_helpers.dart';
 import '../support/journey_harness.dart';
-
-Finder _dock(String label) => find.descendant(
-  of: find.byType(SaldovoDock),
-  matching: find.bySemanticsLabel(label),
-);
 
 Future<int> _activeTransactions(JourneyHarness h) async {
   return h.dbOp((AppDatabase db) async {
@@ -68,7 +63,7 @@ void main() {
         },
       );
 
-      await h.tap(_dock('Mehr'));
+      await h.tap(dockTab('Mehr'));
       await h.tap(find.text('CSV-Import'));
       await h.waitFor(find.byType(ImportHistoryScreen));
       expect(find.text('Noch keine Importe'), findsOneWidget);

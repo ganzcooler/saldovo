@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Batch, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -8,71 +7,7 @@ import 'package:saldovo/core/database/database_providers.dart';
 import 'package:saldovo/features/reports/presentation/monthly_report_provider.dart';
 
 import '../../helpers/benchmark_metrics.dart';
-import '../../helpers/database_fixture.dart';
-
-Future<void> _seed50k(AppDatabase db, {required bool worstCase}) async {
-  final DbFixture fx = DbFixture(db);
-  final String account = (await fx.addAccount(
-    id: 'account-1',
-    name: 'Girokonto',
-  )).id;
-  final String target = (await fx.addAccount(
-    id: 'account-2',
-    name: 'Sparkonto',
-    sortOrder: 1,
-  )).id;
-  final List<String> categories = <String>[
-    for (int i = 0; i < 12; i++)
-      (await fx.addCategory(id: 'category-$i', name: 'Kategorie $i')).id,
-  ];
-  await db.batch((Batch batch) {
-    for (int i = 0; i < 50000; i++) {
-      final String occurredAt;
-      if (worstCase) {
-        final int day = (i % 28) + 1;
-        final int hour = i % 24;
-        final int minute = i % 60;
-        occurredAt =
-            '2026-11-${day.toString().padLeft(2, '0')}T'
-            '${hour.toString().padLeft(2, '0')}:'
-            '${minute.toString().padLeft(2, '0')}';
-      } else {
-        final int year = 2017 + (i ~/ 5000);
-        final int month = (i % 12) + 1;
-        final int day = (i % 28) + 1;
-        final int hour = i % 24;
-        final int minute = i % 60;
-        occurredAt =
-            '${year.toString().padLeft(4, '0')}-'
-            '${month.toString().padLeft(2, '0')}-'
-            '${day.toString().padLeft(2, '0')}T'
-            '${hour.toString().padLeft(2, '0')}:'
-            '${minute.toString().padLeft(2, '0')}';
-      }
-      final bool income = i % 7 == 0;
-      final bool transfer = !income && i % 13 == 0;
-      batch.insert(
-        db.transactions,
-        TransactionsCompanion.insert(
-          id: '00000000-0000-7000-8000-${i.toString().padLeft(12, '0')}',
-          type: transfer
-              ? 'transfer'
-              : income
-              ? 'income'
-              : 'expense',
-          amountCents: 100 + (i * 37) % 90000,
-          occurredAt: occurredAt,
-          accountId: account,
-          targetAccountId: Value(transfer ? target : null),
-          categoryId: Value(
-            transfer ? null : categories[i % categories.length],
-          ),
-          title: 'Buchung $i',
-        ),
-      );
-    }
-  });
-}
+import '../../helpers/performance_seed.dart';
 
 Future<int> _medianReportMillis(
   AppDatabase db,
@@ -111,7 +46,7 @@ void main() {
       final AppDatabase db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await db.ensureReady();
-      await _seed50k(db, worstCase: false);
+      await seedPerformanceDatabase(db);
 
       final int millis = await _medianReportMillis(
         db,
@@ -121,6 +56,7 @@ void main() {
       expect(millis, lessThan(300));
     },
     timeout: const Timeout(Duration(minutes: 3)),
+    tags: 'benchmark',
   );
 
   test(
@@ -129,7 +65,7 @@ void main() {
       final AppDatabase db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await db.ensureReady();
-      await _seed50k(db, worstCase: true);
+      await seedPerformanceDatabase(db, worstCaseSingleMonth: true);
 
       final int millis = await _medianReportMillis(
         db,
@@ -139,5 +75,6 @@ void main() {
       expect(millis, lessThan(300));
     },
     timeout: const Timeout(Duration(minutes: 3)),
+    tags: 'benchmark',
   );
 }

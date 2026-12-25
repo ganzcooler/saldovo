@@ -24,19 +24,7 @@ abstract final class AppTheme {
 
   static ThemeData dark() => darkTheme;
 
-  /// Golden-test theme with the bundled Roboto font loaded under `Roboto`.
-  /// Production keeps the system sans font (no app font asset, spec §5.2).
-  static ThemeData lightWithFontFamily(String fontFamily) =>
-      _build(SaldovoColors.light, Brightness.light, fontFamily: fontFamily);
-
-  static ThemeData darkWithFontFamily(String fontFamily) =>
-      _build(SaldovoColors.dark, Brightness.dark, fontFamily: fontFamily);
-
-  static ThemeData _build(
-    SaldovoColors colors,
-    Brightness brightness, {
-    String? fontFamily,
-  }) {
+  static ThemeData _build(SaldovoColors colors, Brightness brightness) {
     final ColorScheme scheme =
         ColorScheme.fromSeed(
           seedColor: seedColor,
@@ -146,7 +134,6 @@ abstract final class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: colors.bg,
       canvasColor: colors.bg,
-      fontFamily: fontFamily,
       textTheme: SaldovoTypography.textTheme(colors),
       primaryTextTheme: SaldovoTypography.textTheme(colors),
       extensions: <ThemeExtension<dynamic>>[colors],

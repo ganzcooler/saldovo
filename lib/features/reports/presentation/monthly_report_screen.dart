@@ -3,11 +3,13 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/l10n/app_formats.dart';
 import '../../../core/l10n/l10n.dart';
 import '../../../core/router/router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_scaler.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/time/wall_clock.dart';
@@ -29,19 +31,16 @@ import 'monthly_report_provider.dart';
 import 'monthly_report_sheets.dart';
 import 'report_formatting.dart';
 
-DateTime _systemNow() => DateTime.now();
+part 'monthly_report_screen.g.dart';
 
 /// Local clock for the monthly report; overridable in tests/E2E journeys.
-final Provider<DateTime Function()> monthlyReportClockProvider =
-    Provider<DateTime Function()>((Ref ref) => _systemNow);
+@Riverpod(keepAlive: true)
+DateTime Function() monthlyReportClock(Ref ref) => DateTime.now;
 
 /// Monthly report for a completed calendar month: cashflow, categories,
 /// budgets, wealth with 12-month trend/forecast and largest expenses.
 class MonthlyReportScreen extends ConsumerStatefulWidget {
-  const MonthlyReportScreen({super.key, this.clock});
-
-  /// Optional clock override; defaults to [monthlyReportClockProvider].
-  final DateTime Function()? clock;
+  const MonthlyReportScreen({super.key});
 
   @override
   ConsumerState<MonthlyReportScreen> createState() =>
@@ -65,7 +64,7 @@ class _MonthlyReportScreenState extends ConsumerState<MonthlyReportScreen> {
   @override
   void initState() {
     super.initState();
-    _clock = widget.clock ?? ref.read(monthlyReportClockProvider);
+    _clock = ref.read(monthlyReportClockProvider);
     _today = WallClock.dateOnly(_clock());
     _month = lastCompletedReportMonth(_today);
   }
@@ -1719,7 +1718,6 @@ class _LargestExpenseRow extends StatelessWidget {
       categoryName,
       AppFormats.semanticCurrencyCents(-transaction.amountCents),
     ].join(', ');
-    final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
     final Widget date = SizedBox(
       width: 42,
       child: Text(
@@ -1727,24 +1725,6 @@ class _LargestExpenseRow extends StatelessWidget {
         key: ValueKey<String>('report-largest-date-$id'),
         style: SaldovoTypography.label.copyWith(color: colors.muted),
       ),
-    );
-    final Widget title = Text(
-      transaction.title,
-      maxLines: largeText ? 2 : 1,
-      overflow: TextOverflow.ellipsis,
-      style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
-    );
-    final Widget category = Text(
-      categoryName,
-      key: ValueKey<String>('report-largest-category-$id'),
-      maxLines: largeText ? 2 : 1,
-      overflow: TextOverflow.ellipsis,
-      style: SaldovoTypography.rowDetail.copyWith(color: colors.muted),
-    );
-    final Widget amount = Text(
-      amountText,
-      key: ValueKey<String>('report-largest-amount-$id'),
-      style: SaldovoTypography.amount.copyWith(color: colors.negative),
     );
     return AppTappable(
       key: ValueKey<String>('report-largest-$id'),
@@ -1757,47 +1737,60 @@ class _LargestExpenseRow extends StatelessWidget {
           horizontal: SaldovoSpacing.sm,
           vertical: SaldovoSpacing.sm,
         ),
-        child: largeText
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  date,
-                  const SizedBox(width: SaldovoSpacing.xs),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        title,
-                        const SizedBox(height: 2),
-                        category,
-                        const SizedBox(height: SaldovoSpacing.xxs),
-                        amount,
-                      ],
-                    ),
-                  ),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool stacked =
+                AppTextLayout.usesStackedRows(context) ||
+                constraints.maxWidth < AppTextLayout.minInlineRowWidth;
+            final int lineLimit = stacked ? 2 : 1;
+            final Widget title = Text(
+              transaction.title,
+              key: ValueKey<String>('report-largest-title-$id'),
+              maxLines: lineLimit,
+              overflow: TextOverflow.ellipsis,
+              style: SaldovoTypography.rowTitle.copyWith(color: colors.ink),
+            );
+            final Widget category = Text(
+              categoryName,
+              key: ValueKey<String>('report-largest-category-$id'),
+              maxLines: lineLimit,
+              overflow: TextOverflow.ellipsis,
+              style: SaldovoTypography.rowDetail.copyWith(color: colors.muted),
+            );
+            final Widget amount = Text(
+              amountText,
+              key: ValueKey<String>('report-largest-amount-$id'),
+              style: SaldovoTypography.amount.copyWith(color: colors.negative),
+            );
+            final Widget details = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                title,
+                const SizedBox(height: 2),
+                category,
+                if (stacked) ...<Widget>[
+                  const SizedBox(height: SaldovoSpacing.xxs),
+                  amount,
                 ],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  date,
-                  const SizedBox(width: SaldovoSpacing.xs),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        title,
-                        const SizedBox(height: 2),
-                        category,
-                      ],
-                    ),
-                  ),
+              ],
+            );
+            return Row(
+              crossAxisAlignment: stacked
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
+              children: <Widget>[
+                date,
+                const SizedBox(width: SaldovoSpacing.xs),
+                Expanded(child: details),
+                if (!stacked) ...<Widget>[
                   const SizedBox(width: SaldovoSpacing.xs),
                   amount,
                 ],
-              ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

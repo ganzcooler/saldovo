@@ -685,143 +685,156 @@ void main() {
     expect(result.rows.last.title, 'Brot');
   });
 
-  test('10k row validation reports isolate progress', () async {
-    final StringBuffer buffer = StringBuffer('Datum;Betrag;Bezeichnung\n');
-    for (int i = 1; i <= 10000; i++) {
-      final String day = (i % 28 + 1).toString().padLeft(2, '0');
-      buffer.writeln('$day.11.2026;-$i,00;Text $i');
-    }
-    final Uint8List bytes = Uint8List.fromList(utf8.encode(buffer.toString()));
-    final CsvParsedLayout layout = buildCsvParsedLayout(
-      bytes,
-      const CsvParseConfig(),
-    );
-    const IsolateCsvImportEngine engine = IsolateCsvImportEngine(
-      forceIsolate: true,
-    );
-    final List<int> progress = <int>[];
-    final CsvValidationResult result = await engine.validate(
-      CsvValidationRequest(
-        columns: layout.columns,
-        dataRecords: layout.dataRecords,
-        mapping: autoMapCsvColumns(layout.columns),
-        config: const CsvParseConfig(),
-        accountId: accountId,
-        today: '2026-12-25',
-        activeCategories: const <CsvCategoryOption>[],
-        lastUsedCategoryIdsByKey: const <String, String?>{},
-        activeImportSlots: const <String>{},
-      ),
-      onProgress: (int processed, int total) => progress.add(processed),
-    );
-    expect(result.summary.importable, 10000);
-    expect(progress.first, 0);
-    expect(progress.last, 10000);
-    expect(progress.length, greaterThan(2));
-  });
-
-  test('50k commit completes in background DB isolate with progress', () async {
-    final Directory temp = await Directory.systemTemp.createTemp(
-      'saldovo-import-50k-',
-    );
-    addTearDown(() async {
-      if (await temp.exists()) {
-        await temp.delete(recursive: true);
+  test(
+    '10k row validation reports isolate progress',
+    tags: 'benchmark',
+    () async {
+      final StringBuffer buffer = StringBuffer('Datum;Betrag;Bezeichnung\n');
+      for (int i = 1; i <= 10000; i++) {
+        final String day = (i % 28 + 1).toString().padLeft(2, '0');
+        buffer.writeln('$day.11.2026;-$i,00;Text $i');
       }
-    });
-    final AppDatabase fileDb = AppDatabase.open(File('${temp.path}/db.sqlite'));
-    addTearDown(fileDb.close);
-    await fileDb.ensureReady();
-    final DbFixture fileFx = DbFixture(fileDb);
-    final account = await fileFx.addAccount(id: 'acc-50k', name: 'Giro');
-    final DriftTransactionRepository fileTxRepo = DriftTransactionRepository(
-      fileDb,
-    );
-    final DriftImportRepository fileImportRepo = DriftImportRepository(
-      fileDb,
-      fileTxRepo,
-    );
-    final DateTime importedAt = DateTime.utc(2026, 12, 25, 12);
-    final List<Transaction> transactions = <Transaction>[
-      for (int i = 0; i < 50000; i++)
-        Transaction(
-          id: '00000000-0000-7000-8000-${i.toString().padLeft(12, '0')}',
-          type: TransactionType.expense,
-          amountCents: 100 + (i % 1000),
-          occurredAt: '2026-12-01T00:00',
-          accountId: account.id,
-          title: 'Row $i',
-          importBatchId: 'batch-50k',
-          importHash: 'c' * 64,
-          importOccurrence: i,
-        ),
-    ];
-    final ImportBatch batch = ImportBatch(
-      id: 'batch-50k',
-      accountId: account.id,
-      fileName: 'fifty-thousand.csv',
-      fileSha256: 'd' * 64,
-      fileSize: 1024,
-      importedAt: importedAt,
-      status: ImportBatchStatus.committed,
-      mappingSnapshot: '{"formatVersion":1}',
-      rowsTotal: 50000,
-      rowsImported: 50000,
-      rowsDuplicate: 0,
-      rowsSkipped: 0,
-      rowsWarning: 0,
-      rowsError: 0,
-      sumExpenseCents: transactions.fold<int>(
-        0,
-        (int sum, Transaction t) => sum + t.amountCents,
-      ),
-      sumIncomeCents: 0,
-    );
-    final List<int> progress = <int>[];
-    await fileImportRepo.commitBatch(
-      batch: batch,
-      problems: const <ImportProblem>[],
-      transactions: transactions,
-      mappingTemplate: ImportMappingTemplate(
-        id: 'template-50k',
-        headerSignature: encodeHeaderSignature(<String>[
-          'datum',
-          'betrag',
-          'bezeichnung',
-        ]),
-        mappingSnapshot: encodeImportTemplate(
-          mapping: const CsvImportMapping(
-            dateColumn: 0,
-            amountColumn: 1,
-            title: DirectionalColumnMapping(single: 2),
-          ),
+      final Uint8List bytes = Uint8List.fromList(
+        utf8.encode(buffer.toString()),
+      );
+      final CsvParsedLayout layout = buildCsvParsedLayout(
+        bytes,
+        const CsvParseConfig(),
+      );
+      const IsolateCsvImportEngine engine = IsolateCsvImportEngine(
+        forceIsolate: true,
+      );
+      final List<int> progress = <int>[];
+      final CsvValidationResult result = await engine.validate(
+        CsvValidationRequest(
+          columns: layout.columns,
+          dataRecords: layout.dataRecords,
+          mapping: autoMapCsvColumns(layout.columns),
           config: const CsvParseConfig(),
-          headerLineNumber: 1,
+          accountId: accountId,
+          today: '2026-12-25',
+          activeCategories: const <CsvCategoryOption>[],
+          lastUsedCategoryIdsByKey: const <String, String?>{},
+          activeImportSlots: const <String>{},
         ),
-      ),
-      now: DateTime(2026, 12, 25, 12),
-      onProgress: (int processed, int total) => progress.add(processed),
-    );
-    expect(progress.first, 0);
-    expect(progress.last, 50000);
-    expect(progress.length, 101);
-    final countRow = await fileDb
-        .customSelect(
-          'SELECT COUNT(*) AS n FROM transactions WHERE import_batch_id = ?',
-          variables: <Variable<Object>>[const Variable<String>('batch-50k')],
-        )
-        .getSingle();
-    expect(countRow.read<int>('n'), 50000);
-    final List<ImportMappingTemplate> templates = await fileImportRepo
-        .getMappingTemplates();
-    expect(templates, hasLength(1));
-    expect(templates.single.id, 'template-50k');
-    expect(
-      decodeImportTemplate(templates.single.mappingSnapshot)
-          .mapping
-          .amountColumn,
-      1,
-    );
-    await fileDb.checkFtsIntegrity();
-  }, timeout: const Timeout(Duration(minutes: 3)));
+        onProgress: (int processed, int total) => progress.add(processed),
+      );
+      expect(result.summary.importable, 10000);
+      expect(progress.first, 0);
+      expect(progress.last, 10000);
+      expect(progress.length, greaterThan(2));
+    },
+  );
+
+  test(
+    '50k commit completes in background DB isolate with progress',
+    () async {
+      final Directory temp = await Directory.systemTemp.createTemp(
+        'saldovo-import-50k-',
+      );
+      addTearDown(() async {
+        if (await temp.exists()) {
+          await temp.delete(recursive: true);
+        }
+      });
+      final AppDatabase fileDb = AppDatabase.open(
+        File('${temp.path}/db.sqlite'),
+      );
+      addTearDown(fileDb.close);
+      await fileDb.ensureReady();
+      final DbFixture fileFx = DbFixture(fileDb);
+      final account = await fileFx.addAccount(id: 'acc-50k', name: 'Giro');
+      final DriftTransactionRepository fileTxRepo = DriftTransactionRepository(
+        fileDb,
+      );
+      final DriftImportRepository fileImportRepo = DriftImportRepository(
+        fileDb,
+        fileTxRepo,
+      );
+      final DateTime importedAt = DateTime.utc(2026, 12, 25, 12);
+      final List<Transaction> transactions = <Transaction>[
+        for (int i = 0; i < 50000; i++)
+          Transaction(
+            id: '00000000-0000-7000-8000-${i.toString().padLeft(12, '0')}',
+            type: TransactionType.expense,
+            amountCents: 100 + (i % 1000),
+            occurredAt: '2026-12-01T00:00',
+            accountId: account.id,
+            title: 'Row $i',
+            importBatchId: 'batch-50k',
+            importHash: 'c' * 64,
+            importOccurrence: i,
+          ),
+      ];
+      final ImportBatch batch = ImportBatch(
+        id: 'batch-50k',
+        accountId: account.id,
+        fileName: 'fifty-thousand.csv',
+        fileSha256: 'd' * 64,
+        fileSize: 1024,
+        importedAt: importedAt,
+        status: ImportBatchStatus.committed,
+        mappingSnapshot: '{"formatVersion":1}',
+        rowsTotal: 50000,
+        rowsImported: 50000,
+        rowsDuplicate: 0,
+        rowsSkipped: 0,
+        rowsWarning: 0,
+        rowsError: 0,
+        sumExpenseCents: transactions.fold<int>(
+          0,
+          (int sum, Transaction t) => sum + t.amountCents,
+        ),
+        sumIncomeCents: 0,
+      );
+      final List<int> progress = <int>[];
+      await fileImportRepo.commitBatch(
+        batch: batch,
+        problems: const <ImportProblem>[],
+        transactions: transactions,
+        mappingTemplate: ImportMappingTemplate(
+          id: 'template-50k',
+          headerSignature: encodeHeaderSignature(<String>[
+            'datum',
+            'betrag',
+            'bezeichnung',
+          ]),
+          mappingSnapshot: encodeImportTemplate(
+            mapping: const CsvImportMapping(
+              dateColumn: 0,
+              amountColumn: 1,
+              title: DirectionalColumnMapping(single: 2),
+            ),
+            config: const CsvParseConfig(),
+            headerLineNumber: 1,
+          ),
+        ),
+        now: DateTime(2026, 12, 25, 12),
+        onProgress: (int processed, int total) => progress.add(processed),
+      );
+      expect(progress.first, 0);
+      expect(progress.last, 50000);
+      expect(progress.length, 101);
+      final countRow = await fileDb
+          .customSelect(
+            'SELECT COUNT(*) AS n FROM transactions WHERE import_batch_id = ?',
+            variables: <Variable<Object>>[const Variable<String>('batch-50k')],
+          )
+          .getSingle();
+      expect(countRow.read<int>('n'), 50000);
+      final List<ImportMappingTemplate> templates = await fileImportRepo
+          .getMappingTemplates();
+      expect(templates, hasLength(1));
+      expect(templates.single.id, 'template-50k');
+      expect(
+        decodeImportTemplate(templates.single.mappingSnapshot)
+            .mapping
+            .amountColumn,
+        1,
+      );
+      await fileDb.checkFtsIntegrity();
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+    tags: 'benchmark',
+  );
 }

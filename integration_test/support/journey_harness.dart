@@ -1,33 +1,27 @@
-import 'dart:async';
 import 'dart:io';
 
+import 'package:android_file_picker/android_file_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:local_auth_platform_interface/local_auth_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:saldovo/app/app.dart';
-import 'package:saldovo/core/app_info/app_info.dart';
-import 'package:saldovo/core/app_info/app_info_providers.dart';
 import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/database/database_providers.dart';
-import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/features/accounts/presentation/account_queries.dart';
 import 'package:saldovo/features/app_lock/presentation/app_lock_screen.dart';
-import 'package:saldovo/features/backup/data/backup_providers.dart';
-import 'package:saldovo/features/backup/data/device_backup_temp_store.dart';
-import 'package:saldovo/features/backup/data/restore_file_system.dart';
 import 'package:saldovo/features/categories/presentation/category_queries.dart';
 import 'package:saldovo/features/onboarding/presentation/onboarding_welcome_screen.dart';
 import 'package:saldovo/features/settings/data/drift_user_preferences_repository.dart';
 import 'package:saldovo/features/start/presentation/start_screen.dart';
 import 'package:saldovo/features/transactions/presentation/ledger_refresh.dart';
 
-/// Mutable clock for deterministic recurring, report, budget and app-lock
+/// Mutable clock for deterministic recurring, report, budget, lock and shell
 /// journeys. The same instance is returned by a provider override.
 class JourneyClock {
   JourneyClock(this.now);
@@ -41,14 +35,8 @@ class JourneyClock {
   }
 }
 
-/// Platform-edge outcome queued for the local_auth platform mock.
-enum JourneyAuthOutcome {
-  success,
-  cancel,
-  lockout,
-  noDeviceCredential,
-  noBiometricHardware,
-}
+/// Device-auth outcome queued for the local_auth channel mock.
+enum JourneyAuthOutcome { success, cancel }
 
 class JourneyHarness {
   JourneyHarness._(this.tester);
@@ -59,39 +47,56 @@ class JourneyHarness {
   late final Directory supportDir;
   late final Directory cacheDir;
   late final File databaseFile;
-  AppDatabase? _primaryDatabase;
   ProviderContainer? _container;
   bool _disposed = false;
 
   final List<Uint8List> sharedBackupBytes = <Uint8List>[];
   final List<String> sharedBackupNames = <String>[];
   final List<String> sharedMimeTypes = <String>[];
-  bool shareDismissed = false;
 
-  final List<PickedPlatformFile> _pickedFiles = <PickedPlatformFile>[];
+  final List<_QueuedPick> _pickedFiles = <_QueuedPick>[];
+  int _nextPickId = 0;
   final List<JourneyAuthOutcome> authOutcomes = <JourneyAuthOutcome>[];
   bool deviceLockAvailable = true;
 
   FilePickerPlatform? _previousFilePicker;
-  LocalAuthPlatform? _previousLocalAuth;
+  PathProviderPlatform? _previousPathProvider;
 
   static const MethodChannel _shareChannel = MethodChannel(
     'dev.fluttercommunity.plus/share',
   );
+  static const MethodChannel _packageInfoChannel = MethodChannel(
+    'dev.fluttercommunity.plus/package_info',
+  );
+  static const MethodChannel _filePickerChannel = MethodChannel(
+    'miguelruivo.flutter.plugins.filepicker',
+    StandardMethodCodec(),
+  );
+  static const MethodChannel _legacyLocalAuthChannel = MethodChannel(
+    'plugins.flutter.io/local_auth',
+  );
+
+  static const List<String> _localAuthPigeonMethods = <String>[
+    'isDeviceSupported',
+    'deviceCanSupportBiometrics',
+    'stopAuthentication',
+    'getEnrolledBiometrics',
+    'authenticate',
+  ];
+
+  static String _pigeonChannel(String method) =>
+      'dev.flutter.pigeon.local_auth_android.LocalAuthApi.$method';
 
   AppDatabase? get database {
     final ProviderContainer? existing = _container;
     if (existing != null) {
       try {
-        final AppDatabase? active = existing.read(databaseHolderProvider);
-        if (active != null) {
-          return active;
-        }
+        return existing.read(databaseHolderProvider);
       } on Object {
-        // Fall back to the primary database while the tree is rebuilding.
+        // Holder may not be attached while the tree is rebuilding.
       }
     }
-    return _primaryDatabase;
+    return null;
   }
 
   ProviderContainer get container {
@@ -107,8 +112,22 @@ class JourneyHarness {
     return created;
   }
 
-  /// Opens a real file-backed database in a temporary directory, optionally
-  /// seeds it, installs platform-edge mocks and launches the real [SaldovoApp].
+  /// Installs platform-edge mocks, seeds a real file-backed database when
+  /// requested, and launches the real [SaldovoApp].
+  ///
+  /// Platform fidelity notes:
+  /// - file_picker: production [FilePickerAndroid] + mocked method channel
+  ///   `miguelruivo.flutter.plugins.filepicker`.
+  /// - local_auth: mocked Pigeon `BasicMessageChannel`s for Android
+  ///   `LocalAuthAndroid` plus the legacy `plugins.flutter.io/local_auth`
+  ///   method channel fallback.
+  /// - share_plus and package_info_plus: mocked method channels.
+  /// - path_provider: on Android path_provider_android 2.3.2 talks JNI/FFI, not
+  ///   a method channel, so the test overrides [PathProviderPlatform] instance
+  ///   to point the production database opener, restore file system and backup
+  ///   temp store at the temporary test directories.
+  /// - The database itself is opened, migrated and held by the production
+  ///   bootstrap through [appDatabaseOpenerProvider] (no opener override).
   static Future<JourneyHarness> start(
     WidgetTester tester, {
     bool completedOnboarding = true,
@@ -128,39 +147,33 @@ class JourneyHarness {
       harness.databaseFile = File(
         p.join(harness.supportDir.path, 'saldovo.sqlite'),
       );
-      final AppDatabase db = AppDatabase.open(harness.databaseFile);
-      await db.ensureReady();
-      if (completedOnboarding) {
-        await DriftUserPreferencesRepository(db).setOnboardingCompleted(true);
-      }
-      if (seed != null) {
-        await seed(db);
-      }
-      harness._primaryDatabase = db;
     });
 
     addTearDown(harness.dispose);
     SharedPreferences.setMockInitialValues(sharedPreferences);
     harness._installPlatformMocks();
 
+    // Pre-seed/reopen fixtures before the shell starts; onboarding-only tests
+    // leave the file absent so production bootstrap creates schema v1 itself.
+    if (seed != null || completedOnboarding) {
+      await tester.runAsync(() async {
+        final AppDatabase seedDb = AppDatabase.open(harness.databaseFile);
+        await seedDb.ensureReady();
+        if (completedOnboarding) {
+          await DriftUserPreferencesRepository(seedDb)
+              .setOnboardingCompleted(true);
+        }
+        if (seed != null) {
+          await seed(seedDb);
+        }
+        await seedDb.close();
+      });
+    }
+
     await tester.pumpWidget(
       ProviderScope(
         key: UniqueKey(),
-        overrides: <Override>[
-          appDatabaseOpenerProvider.overrideWithValue(
-            () async => harness.database!,
-          ),
-          backupTempStoreProvider.overrideWithValue(
-            DeviceBackupTempStore(
-              temporaryDirectory: () async => harness.cacheDir,
-            ),
-          ),
-          restoreFileSystemProvider.overrideWithValue(
-            RestoreFileSystem(supportDirectory: () async => harness.supportDir),
-          ),
-          appInfoReaderProvider.overrideWithValue(const _StaticAppInfoReader()),
-          ...overrides,
-        ],
+        overrides: overrides,
         child: const SaldovoApp(),
       ),
     );
@@ -177,12 +190,12 @@ class JourneyHarness {
     return harness;
   }
 
-  /// Resolves [testMain] after loading the German localizations.
-  Future<AppLocalizations> l10n() =>
-      AppLocalizations.delegate.load(const Locale('de'));
-
   Future<T> dbOp<T>(Future<T> Function(AppDatabase db) action) async {
-    final T? result = await tester.runAsync(() => action(database!));
+    final AppDatabase? active = database;
+    if (active == null) {
+      throw StateError('Journey database is not ready');
+    }
+    final T? result = await tester.runAsync(() => action(active));
     return result as T;
   }
 
@@ -198,7 +211,7 @@ class JourneyHarness {
     final Uint8List data = bytes is Uint8List
         ? bytes
         : Uint8List.fromList(bytes);
-    _pickedFiles.add(PickedPlatformFile(name: name, bytes: data));
+    _pickedFiles.add(_QueuedPick(name: name, bytes: data));
   }
 
   void queueSharedBackup() {
@@ -213,13 +226,126 @@ class JourneyHarness {
 
   void _installPlatformMocks() {
     _previousFilePicker = FilePickerPlatform.instance;
-    _previousLocalAuth = LocalAuthPlatform.instance;
-    FilePickerPlatform.instance = _JourneyFilePickerPlatform(this);
-    LocalAuthPlatform.instance = _JourneyLocalAuthPlatform(this);
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      _shareChannel,
-      _handleShare,
+    _previousPathProvider = PathProviderPlatform.instance;
+    FilePickerPlatform.instance = FilePickerAndroid();
+    PathProviderPlatform.instance = _JourneyPathProviderPlatform(
+      supportDir: supportDir,
+      cacheDir: cacheDir,
     );
+    final TestDefaultBinaryMessenger messenger =
+        tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_shareChannel, _handleShare);
+    messenger.setMockMethodCallHandler(_packageInfoChannel, _handlePackageInfo);
+    messenger.setMockMethodCallHandler(_filePickerChannel, _handleFilePicker);
+    _installLocalAuthChannelMocks(messenger);
+  }
+
+  void _installLocalAuthChannelMocks(TestDefaultBinaryMessenger messenger) {
+    const StandardMessageCodec standard = StandardMessageCodec();
+    const _JourneyPigeonReplyCodec pigeon = _JourneyPigeonReplyCodec();
+
+    messenger.setMockMessageHandler(
+      _pigeonChannel('isDeviceSupported'),
+      (ByteData? message) async =>
+          standard.encodeMessage(<Object?>[deviceLockAvailable]),
+    );
+    messenger.setMockMessageHandler(
+      _pigeonChannel('deviceCanSupportBiometrics'),
+      (ByteData? message) async => standard.encodeMessage(<Object?>[false]),
+    );
+    messenger.setMockMessageHandler(
+      _pigeonChannel('stopAuthentication'),
+      (ByteData? message) async => standard.encodeMessage(<Object?>[true]),
+    );
+    messenger.setMockMessageHandler(
+      _pigeonChannel('getEnrolledBiometrics'),
+      (ByteData? message) async =>
+          standard.encodeMessage(<Object?>[<Object?>[]]),
+    );
+    messenger.setMockMessageHandler(_pigeonChannel('authenticate'), (
+      ByteData? message,
+    ) async {
+      final int code = _nextAuthOutcome() == JourneyAuthOutcome.success
+          ? 0 // AuthResultCode.success
+          : 2; // AuthResultCode.userCanceled
+      return pigeon.encodeMessage(<Object?>[_JourneyAuthCodeResult(code)]);
+    });
+
+    messenger.setMockMethodCallHandler(_legacyLocalAuthChannel, (
+      MethodCall call,
+    ) async {
+      switch (call.method) {
+        case 'isDeviceSupported':
+          return deviceLockAvailable;
+        case 'authenticate':
+          return _nextAuthOutcome() == JourneyAuthOutcome.success;
+        case 'getAvailableBiometrics':
+          return <String>[];
+        case 'stopAuthentication':
+          return true;
+      }
+      return null;
+    });
+  }
+
+  JourneyAuthOutcome _nextAuthOutcome() {
+    return authOutcomes.isNotEmpty
+        ? authOutcomes.removeAt(0)
+        : JourneyAuthOutcome.success;
+  }
+
+  Future<Object?> _handlePackageInfo(MethodCall call) async {
+    if (call.method != 'getAll') {
+      return null;
+    }
+    return <String, Object?>{
+      'appName': 'Saldovo',
+      'packageName': 'de.saldovo.app',
+      'version': '1.0.0',
+      'buildNumber': '1',
+      'buildSignature': '',
+    };
+  }
+
+  Future<Object?> _handleFilePicker(MethodCall call) async {
+    switch (call.method) {
+      case 'retrieveLostData':
+        return null;
+      case 'clear':
+      case 'releaseSafGrant':
+        return null;
+      case 'any':
+      case 'media':
+      case 'image':
+      case 'video':
+      case 'audio':
+      case 'custom':
+        break;
+      default:
+        // Save-stream/SAF helpers are not used by the journeys.
+        return null;
+    }
+    if (_pickedFiles.isEmpty) {
+      return <Object?>[];
+    }
+    final _QueuedPick next = _pickedFiles.removeAt(0);
+    final File file = File(
+      p.join(cacheDir.path, 'picked-${_nextPickId++}.bin'),
+    );
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(next.bytes, flush: true);
+    return <Object?>[
+      <String, Object?>{
+        'path': file.path,
+        'name': next.name,
+        'size': next.bytes.length,
+        'safHandle': <String, Object?>{
+          'uri':
+              'content://de.saldovo.journey/${Uri.encodeComponent(next.name)}',
+          'access': 'readOnly',
+        },
+      },
+    ];
   }
 
   Future<Object?> _handleShare(MethodCall call) async {
@@ -246,22 +372,27 @@ class JourneyHarness {
         sharedMimeTypes.add(mimeTypes[i]! as String);
       }
     }
-    return shareDismissed ? '' : 'success';
+    return 'success';
   }
 
   void _restorePlatformMocks() {
+    final TestDefaultBinaryMessenger messenger =
+        tester.binding.defaultBinaryMessenger;
     final FilePickerPlatform? previousFilePicker = _previousFilePicker;
     if (previousFilePicker != null) {
       FilePickerPlatform.instance = previousFilePicker;
     }
-    final LocalAuthPlatform? previousLocalAuth = _previousLocalAuth;
-    if (previousLocalAuth != null) {
-      LocalAuthPlatform.instance = previousLocalAuth;
+    final PathProviderPlatform? previousPathProvider = _previousPathProvider;
+    if (previousPathProvider != null) {
+      PathProviderPlatform.instance = previousPathProvider;
     }
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      _shareChannel,
-      null,
-    );
+    messenger.setMockMethodCallHandler(_shareChannel, null);
+    messenger.setMockMethodCallHandler(_packageInfoChannel, null);
+    messenger.setMockMethodCallHandler(_filePickerChannel, null);
+    messenger.setMockMethodCallHandler(_legacyLocalAuthChannel, null);
+    for (final String method in _localAuthPigeonMethods) {
+      messenger.setMockMessageHandler(_pigeonChannel(method), null);
+    }
   }
 
   Future<void> dispose() async {
@@ -270,25 +401,10 @@ class JourneyHarness {
     }
     _disposed = true;
     _restorePlatformMocks();
-    final List<AppDatabase> databases = <AppDatabase>[];
-    final AppDatabase? primary = _primaryDatabase;
-    if (primary != null) {
-      databases.add(primary);
-    }
-    final ProviderContainer? container = _container;
-    if (container != null) {
+    final AppDatabase? active = database;
+    if (active != null) {
       try {
-        final AppDatabase? active = container.read(databaseHolderProvider);
-        if (active != null && !databases.contains(active)) {
-          databases.add(active);
-        }
-      } on Object {
-        // Database holder may already be disposed.
-      }
-    }
-    for (final AppDatabase db in databases) {
-      try {
-        await db.close();
+        await active.close();
       } on Object {
         // Restore may already have closed a replaced database.
       }
@@ -377,125 +493,64 @@ class JourneyHarness {
   }
 }
 
-class PickedPlatformFile {
-  const PickedPlatformFile({required this.name, required this.bytes});
+class _QueuedPick {
+  const _QueuedPick({required this.name, required this.bytes});
 
   final String name;
   final Uint8List bytes;
 }
 
-base class _MemoryPlatformFile extends PlatformFile {
-  _MemoryPlatformFile({required this.name, required this.bytes})
-    : uri = Uri.parse(
-        'content://de.saldovo.journey/${Uri.encodeComponent(name)}',
-      );
+/// PathProviderPlatform implementation used because path_provider_android
+/// resolves directories through JNI/FFI rather than a mockable method channel.
+class _JourneyPathProviderPlatform extends PathProviderPlatform {
+  _JourneyPathProviderPlatform({
+    required this.supportDir,
+    required this.cacheDir,
+  });
+
+  final Directory supportDir;
+  final Directory cacheDir;
 
   @override
-  final String name;
+  Future<String?> getTemporaryPath() async => cacheDir.path;
 
   @override
-  final Uri uri;
-
-  final Uint8List bytes;
+  Future<String?> getApplicationSupportPath() async => supportDir.path;
 
   @override
-  Never get xFile => throw UnimplementedError('xFile is not used in tests');
+  Future<String?> getApplicationDocumentsPath() async => supportDir.path;
 
   @override
-  int? lengthSync() => bytes.length;
+  Future<String?> getApplicationCachePath() async => cacheDir.path;
+}
+
+/// Minimal Pigeon-compatible reply encoding for local_auth_android:
+/// type 129 = AuthResultCode enum, type 132 = AuthResult.
+class _JourneyAuthCode {
+  const _JourneyAuthCode(this.index);
+
+  final int index;
+}
+
+class _JourneyAuthCodeResult {
+  const _JourneyAuthCodeResult(this.codeIndex);
+
+  final int codeIndex;
+}
+
+class _JourneyPigeonReplyCodec extends StandardMessageCodec {
+  const _JourneyPigeonReplyCodec();
 
   @override
-  Future<int?> length() async => bytes.length;
-
-  @override
-  Future<Uint8List> readAsBytes() async => bytes;
-
-  @override
-  Stream<Uint8List> readAsByteStream() async* {
-    const int chunkSize = 64 * 1024;
-    for (int start = 0; start < bytes.length; start += chunkSize) {
-      final int end = start + chunkSize < bytes.length
-          ? start + chunkSize
-          : bytes.length;
-      yield Uint8List.sublistView(bytes, start, end);
+  void writeValue(WriteBuffer buffer, Object? value) {
+    if (value is _JourneyAuthCode) {
+      buffer.putUint8(129);
+      writeValue(buffer, value.index);
+    } else if (value is _JourneyAuthCodeResult) {
+      buffer.putUint8(132);
+      writeValue(buffer, <Object?>[_JourneyAuthCode(value.codeIndex), null]);
+    } else {
+      super.writeValue(buffer, value);
     }
   }
-}
-
-class _JourneyFilePickerPlatform extends FilePickerPlatform {
-  _JourneyFilePickerPlatform(this._harness);
-
-  final JourneyHarness _harness;
-
-  @override
-  Future<PlatformFile?> pickFile({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    void Function(FilePickerStatus)? onFileLoading,
-    int compressionQuality = 0,
-    AndroidOptions androidOptions = const AndroidOptions(),
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async {
-    if (_harness._pickedFiles.isEmpty) {
-      return null;
-    }
-    final PickedPlatformFile next = _harness._pickedFiles.removeAt(0);
-    return _MemoryPlatformFile(name: next.name, bytes: next.bytes);
-  }
-}
-
-class _JourneyLocalAuthPlatform extends LocalAuthPlatform {
-  _JourneyLocalAuthPlatform(this._harness);
-
-  final JourneyHarness _harness;
-
-  @override
-  Future<bool> isDeviceSupported() async => _harness.deviceLockAvailable;
-
-  @override
-  Future<bool> deviceSupportsBiometrics() async => false;
-
-  @override
-  Future<List<BiometricType>> getEnrolledBiometrics() async =>
-      const <BiometricType>[];
-
-  @override
-  Future<bool> stopAuthentication() async => true;
-
-  @override
-  Future<bool> authenticate({
-    required String localizedReason,
-    required Iterable<AuthMessages> authMessages,
-    AuthenticationOptions options = const AuthenticationOptions(),
-  }) async {
-    final JourneyAuthOutcome outcome = _harness.authOutcomes.isNotEmpty
-        ? _harness.authOutcomes.removeAt(0)
-        : JourneyAuthOutcome.success;
-    return switch (outcome) {
-      JourneyAuthOutcome.success => true,
-      JourneyAuthOutcome.cancel => false,
-      JourneyAuthOutcome.lockout => throw const LocalAuthException(
-        code: LocalAuthExceptionCode.temporaryLockout,
-      ),
-      JourneyAuthOutcome.noDeviceCredential => throw const LocalAuthException(
-        code: LocalAuthExceptionCode.noCredentialsSet,
-      ),
-      JourneyAuthOutcome.noBiometricHardware => throw const LocalAuthException(
-        code: LocalAuthExceptionCode.noBiometricHardware,
-      ),
-    };
-  }
-}
-
-class _StaticAppInfoReader implements AppInfoReader {
-  const _StaticAppInfoReader();
-
-  @override
-  Future<AppInfo> read() async =>
-      const AppInfo(version: '1.0.0', buildNumber: 1);
 }

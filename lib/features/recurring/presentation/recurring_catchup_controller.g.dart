@@ -112,7 +112,7 @@ final class RecurringCatchUpControllerProvider
 }
 
 String _$recurringCatchUpControllerHash() =>
-    r'a8dd23fc0be95b6a98b4c7d7343f530f0d75a832';
+    r'b164cfcf997d525edec3340cc66cd4535caf4670';
 
 /// Serialized entry point for all recurring catch-up triggers.
 ///

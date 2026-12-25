@@ -15,31 +15,49 @@ Future<void> pumpTestApp(
   TextScaler? textScaler,
   bool disableAnimations = false,
   Size? surfaceSize,
+  String? fontFamily,
   List<Override> overrides = const <Override>[],
 }) async {
   if (surfaceSize != null) {
     await tester.binding.setSurfaceSize(surfaceSize);
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
+  ThemeData withFont(ThemeData base) {
+    if (fontFamily == null) {
+      return base;
+    }
+    return base.copyWith(
+      textTheme: base.textTheme.apply(fontFamily: fontFamily),
+      primaryTextTheme: base.primaryTextTheme.apply(fontFamily: fontFamily),
+    );
+  }
+
   await tester.pumpWidget(
     ProviderScope(
       overrides: overrides,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: theme ?? AppTheme.light(),
-        darkTheme: AppTheme.dark(),
+        theme: withFont(theme ?? AppTheme.light()),
+        darkTheme: withFont(AppTheme.dark()),
         themeMode: themeMode,
         locale: const Locale('de', 'DE'),
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         builder: (BuildContext context, Widget? child) {
           final MediaQueryData data = MediaQuery.of(context);
+          final Widget content = child ?? const SizedBox.shrink();
           return MediaQuery(
             data: data.copyWith(
               textScaler: textScaler ?? TextScaler.linear(textScale),
               disableAnimations: disableAnimations,
             ),
-            child: child ?? const SizedBox.shrink(),
+            child: fontFamily == null
+                ? content
+                : DefaultTextStyle(
+                    style: DefaultTextStyle.of(context).style
+                        .copyWith(fontFamily: fontFamily),
+                    child: content,
+                  ),
           );
         },
         home: home,

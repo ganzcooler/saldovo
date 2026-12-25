@@ -4,19 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
-import 'package:saldovo/core/widgets/saldovo_dock.dart';
 import 'package:saldovo/features/recurring/presentation/recurring_catchup_controller.dart';
 import 'package:saldovo/features/recurring/presentation/recurring_form_screen.dart';
 import 'package:saldovo/features/recurring/presentation/recurring_rules_screen.dart';
 import 'package:saldovo/features/settings/presentation/more_screen.dart';
 
 import '../../test/helpers/database_fixture.dart';
+import '../../test/helpers/interaction_helpers.dart';
 import '../support/journey_harness.dart';
-
-Finder _dock(String label) => find.descendant(
-  of: find.byType(SaldovoDock),
-  matching: find.bySemanticsLabel(label),
-);
 
 Future<List<String>> _occurrences(JourneyHarness h) async {
   final List<QueryRow> rows = await h.dbOp(
@@ -57,7 +52,7 @@ void main() {
         },
       );
 
-      await h.tap(_dock('Mehr'));
+      await h.tap(dockTab('Mehr'));
       await h.waitFor(find.byType(MoreScreen));
       await h.tap(find.text('Wiederkehrende Buchungen'));
       await h.waitFor(find.byType(RecurringRulesScreen));

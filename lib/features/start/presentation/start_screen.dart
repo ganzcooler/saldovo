@@ -11,6 +11,7 @@ import '../../../core/router/shell_tab.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/time/app_clock.dart';
 import '../../../core/time/wall_clock.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
@@ -33,13 +34,12 @@ import '../domain/start_overview.dart';
 import 'start_formatting.dart';
 import 'start_overview_provider.dart';
 
-DateTime _systemNow() => DateTime.now();
-
 /// Start tab: honest snapshot of the running month.
 class StartScreen extends ConsumerWidget {
-  const StartScreen({super.key, this.clock = _systemNow});
+  const StartScreen({super.key, this.clock});
 
-  final DateTime Function() clock;
+  /// Optional clock override for widget tests; defaults to [appClockProvider].
+  final DateTime Function()? clock;
 
   Future<void> _openAccountForm(BuildContext context) async {
     await const AccountCreateRoute().push<Account>(context);
@@ -73,13 +73,14 @@ class StartScreen extends ConsumerWidget {
       context: context,
       ref: ref,
       transaction: transaction,
-      clock: clock,
+      clock: clock ?? ref.read(appClockProvider),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
+    final DateTime Function() clock = this.clock ?? ref.watch(appClockProvider);
     final DateTime today = WallClock.dateOnly(clock());
     final String dateKey = WallClock.formatDate(today);
     final AsyncValue<StartOverview> overview = ref.watch(

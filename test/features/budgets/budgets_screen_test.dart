@@ -57,10 +57,11 @@ Future<void> _pumpBudgets(
       budgetRepository ?? DriftBudgetRepository(db);
   await pumpTestApp(
     tester,
-    BudgetsScreen(clock: clock ?? _fixedNow),
+    const BudgetsScreen(),
     textScale: textScale,
     surfaceSize: surfaceSize,
     overrides: <Override>[
+      budgetsClockProvider.overrideWithValue(clock ?? _fixedNow),
       budgetRepositoryProvider.overrideWithValue(budgets),
       categoryRepositoryProvider.overrideWithValue(DriftCategoryRepository(db)),
     ],

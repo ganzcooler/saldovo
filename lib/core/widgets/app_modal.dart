@@ -59,6 +59,24 @@ Future<T?> showAppDialog<T>({
   );
 }
 
+/// Closes the surrounding modal route on Escape.
+class _EscapeDismissScope extends StatelessWidget {
+  const _EscapeDismissScope({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).maybePop(),
+      },
+      child: child,
+    );
+  }
+}
+
 /// Dialog body with header focus and a focus traversal group.
 class AppDialog extends StatelessWidget {
   const AppDialog({
@@ -79,11 +97,7 @@ class AppDialog extends StatelessWidget {
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(SaldovoSpacing.lg),
-      child: CallbackShortcuts(
-        bindings: <ShortcutActivator, VoidCallback>{
-          const SingleActivator(LogicalKeyboardKey.escape): () =>
-              Navigator.of(context).maybePop(),
-        },
+      child: _EscapeDismissScope(
         child: FocusTraversalGroup(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(SaldovoSpacing.xl),
@@ -153,11 +167,7 @@ class AppSheet extends StatelessWidget {
       padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: mediaQuery.size.height * 0.9),
-        child: CallbackShortcuts(
-          bindings: <ShortcutActivator, VoidCallback>{
-            const SingleActivator(LogicalKeyboardKey.escape): () =>
-                Navigator.of(context).maybePop(),
-          },
+        child: _EscapeDismissScope(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(SaldovoSpacing.xl),
             child: FocusTraversalGroup(

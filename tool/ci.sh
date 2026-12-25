@@ -18,58 +18,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-flutter_version() {
-  local bin="$1"
-  "$bin" --version --machine 2>/dev/null |
-    python3 -c 'import json,sys; print(json.load(sys.stdin).get("frameworkVersion", ""))' 2>/dev/null ||
-    true
-}
-
-find_flutter() {
-  local pinned=""
-  if [[ -f .fvmrc ]] && command -v python3 >/dev/null 2>&1; then
-    pinned="$(python3 -c 'import json;print(json.load(open(".fvmrc"))["flutter"])')"
-  fi
-
-  local candidates=()
-  if [[ -n "${FLUTTER:-}" ]]; then
-    candidates+=("$FLUTTER")
-  fi
-  if [[ -n "$pinned" && -x "${HOME}/fvm/versions/${pinned}/bin/flutter" ]]; then
-    candidates+=("${HOME}/fvm/versions/${pinned}/bin/flutter")
-  fi
-  if [[ -x "${HOME}/fvm/default/bin/flutter" ]]; then
-    candidates+=("${HOME}/fvm/default/bin/flutter")
-  fi
-  if command -v flutter >/dev/null 2>&1; then
-    candidates+=("$(command -v flutter)")
-  fi
-
-  if [[ -z "$pinned" ]]; then
-    if [[ ${#candidates[@]} -gt 0 ]]; then
-      printf '%s\n' "${candidates[0]}"
-      return
-    fi
-    echo "Flutter SDK not found. Install Flutter or set FLUTTER." >&2
-    return 1
-  fi
-
-  local candidate actual
-  for candidate in "${candidates[@]}"; do
-    if [[ ! -x "$candidate" ]]; then
-      continue
-    fi
-    actual="$(flutter_version "$candidate")"
-    if [[ "$actual" == "$pinned" ]]; then
-      printf '%s\n' "$candidate"
-      return
-    fi
-  done
-  echo "Flutter ${pinned} (pinned in .fvmrc) not found. Install it with FVM or set FLUTTER to that version." >&2
-  return 1
-}
-
-FLUTTER_BIN="$(find_flutter)"
+# shellcheck source=tool/flutter_env.sh
+source "$ROOT/tool/flutter_env.sh"
+FLUTTER_BIN="$(find_pinned_flutter "$ROOT")"
 FLUTTER_DIR="$(dirname "$FLUTTER_BIN")"
 DART_BIN="${FLUTTER_DIR}/dart"
 if [[ ! -x "$DART_BIN" ]]; then
@@ -103,15 +54,19 @@ run_fast() {
   echo "==> Analyze (flutter analyze incl. analyzer plugins, strict casts/inference/raw types)"
   "$FLUTTER_BIN" analyze --fatal-infos --fatal-warnings
 
-  echo "==> Unit, widget and golden tests"
-  "$FLUTTER_BIN" test
+  echo "==> Unit, widget, golden and accessibility tests (benchmark-tagged excluded)"
+  "$FLUTTER_BIN" test --exclude-tags=benchmark
+}
+
+is_emulator_property() {
+  local adb_bin="$1"
+  local serial="$2"
+  local qemu
+  qemu="$("$adb_bin" -s "$serial" shell getprop ro.kernel.qemu 2>/dev/null | tr -d '\r\n' || true)"
+  [[ "$qemu" == "1" ]]
 }
 
 detect_android_device() {
-  if [[ -n "${ANDROID_SERIAL:-}" ]]; then
-    printf '%s\n' "$ANDROID_SERIAL"
-    return 0
-  fi
   local adb_bin=""
   if [[ -n "${ANDROID_HOME:-}" && -x "${ANDROID_HOME}/platform-tools/adb" ]]; then
     adb_bin="${ANDROID_HOME}/platform-tools/adb"
@@ -122,22 +77,63 @@ detect_android_device() {
     echo "adb not found. E2E requires a connected physical Android device." >&2
     return 1
   fi
+
   local devices=()
+  local serial
   while IFS= read -r line; do
     if [[ -n "$line" ]]; then
       devices+=("$line")
     fi
   done < <("$adb_bin" devices | awk 'NR > 1 && $2 == "device" {print $1}')
-  if [[ ${#devices[@]} -eq 0 ]]; then
-    echo "No connected Android device (adb devices is empty)." >&2
+
+  if [[ -n "${ANDROID_SERIAL:-}" ]]; then
+    if [[ "$ANDROID_SERIAL" == emulator-* ]]; then
+      echo "ANDROID_SERIAL=$ANDROID_SERIAL is an emulator serial. Smoke/full E2E require a physical Android device." >&2
+      return 1
+    fi
+    local found=0
+    for serial in "${devices[@]}"; do
+      if [[ "$serial" == "$ANDROID_SERIAL" ]]; then
+        found=1
+        break
+      fi
+    done
+    if [[ "$found" -ne 1 ]]; then
+      echo "ANDROID_SERIAL=$ANDROID_SERIAL is not a connected Android device in state 'device'." >&2
+      return 1
+    fi
+    if is_emulator_property "$adb_bin" "$ANDROID_SERIAL"; then
+      echo "ANDROID_SERIAL=$ANDROID_SERIAL reports ro.kernel.qemu=1 (emulator). Smoke/full E2E require a physical Android device." >&2
+      return 1
+    fi
+    printf '%s\n' "$ANDROID_SERIAL"
+    return 0
+  fi
+
+  local physical=()
+  local emulators=()
+  for serial in "${devices[@]}"; do
+    if [[ "$serial" == emulator-* ]] || is_emulator_property "$adb_bin" "$serial"; then
+      emulators+=("$serial")
+    else
+      physical+=("$serial")
+    fi
+  done
+
+  if [[ ${#physical[@]} -eq 0 ]]; then
+    if [[ ${#emulators[@]} -gt 0 ]]; then
+      echo "Only Android emulators are connected (${emulators[*]}). Smoke/full E2E require a physical Android device." >&2
+    else
+      echo "No connected Android device (adb devices is empty)." >&2
+    fi
     echo "Smoke/full E2E require a physical Android device; connect one or set ANDROID_SERIAL." >&2
     return 1
   fi
-  if [[ ${#devices[@]} -gt 1 ]]; then
-    echo "Multiple Android devices connected; set ANDROID_SERIAL to one of: ${devices[*]}" >&2
+  if [[ ${#physical[@]} -gt 1 ]]; then
+    echo "Multiple Android devices connected; set ANDROID_SERIAL to one of: ${physical[*]}" >&2
     return 1
   fi
-  printf '%s\n' "${devices[0]}"
+  printf '%s\n' "${physical[0]}"
 }
 
 run_smoke_e2e() {

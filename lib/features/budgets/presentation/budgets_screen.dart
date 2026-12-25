@@ -3,6 +3,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/l10n/app_formats.dart';
 import '../../../core/l10n/l10n.dart';
@@ -28,20 +29,17 @@ import 'budget_queries.dart';
 import 'budget_revision.dart';
 import 'budget_sheets.dart';
 
-DateTime _systemNow() => DateTime.now();
+part 'budgets_screen.g.dart';
 
 /// Local clock for budget management; overridable in tests/E2E journeys.
-final Provider<DateTime Function()> budgetsClockProvider =
-    Provider<DateTime Function()>((Ref ref) => _systemNow);
+@Riverpod(keepAlive: true)
+DateTime Function() budgetsClock(Ref ref) => DateTime.now;
 
 enum _BudgetRowAction { delete }
 
 /// Budget management for the running month with no month selector.
 class BudgetsScreen extends ConsumerStatefulWidget {
-  const BudgetsScreen({super.key, this.clock});
-
-  /// Optional clock override; defaults to [budgetsClockProvider].
-  final DateTime Function()? clock;
+  const BudgetsScreen({super.key});
 
   @override
   ConsumerState<BudgetsScreen> createState() => _BudgetsScreenState();
@@ -52,12 +50,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   Object? _deleteError;
   Future<void> Function()? _retryDelete;
 
-  DateTime _now() {
-    final DateTime Function()? override = widget.clock;
-    return override != null ? override() : ref.read(budgetsClockProvider)();
-  }
-
-  String get _month => WallClock.formatMonth(_now());
+  DateTime _now() => ref.read(budgetsClockProvider)();
 
   void _refreshBudgetData(ProviderContainer container, String month) {
     container.invalidate(budgetManagementDataProvider(month));
@@ -65,7 +58,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   }
 
   Future<void> _openAdd() async {
-    final String month = _month;
+    final String month = WallClock.formatMonth(_now());
     final BudgetManagementData? data = ref
         .read(budgetManagementDataProvider(month))
         .value;
@@ -96,7 +89,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   }
 
   Future<void> _openEdit(BudgetOverview overview) async {
-    final String month = _month;
+    final String month = WallClock.formatMonth(_now());
     final ProviderContainer container = ProviderScope.containerOf(
       context,
       listen: false,
@@ -126,7 +119,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
     if (_busy) {
       return;
     }
-    final String month = _month;
+    final String month = WallClock.formatMonth(_now());
     final ProviderContainer container = ProviderScope.containerOf(
       context,
       listen: false,
@@ -190,7 +183,9 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
-    final String month = _month;
+    final String month = WallClock.formatMonth(
+      ref.watch(budgetsClockProvider)(),
+    );
     final AsyncValue<BudgetManagementData> data = ref.watch(
       budgetManagementDataProvider(month),
     );

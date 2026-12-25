@@ -9,6 +9,7 @@ text and icons on any host without depending on system fonts:
 - `Roboto-Regular.ttf`, `Roboto-Medium.ttf`, `Roboto-Bold.ttf`
   — Roboto, Apache License 2.0, see `Roboto_LICENSE.txt`.
 - `MaterialIcons-Regular.otf`
-  — Material Icons, Apache License 2.0, see `MaterialIcons_LICENSE.txt`.
+  — Material Icons, CC BY 4.0 (Attribution 4.0 International), see
+  `MaterialIcons_LICENSE.txt`.
 
 They are loaded in-process via `FontLoader` by `test/helpers/golden_fonts.dart`.

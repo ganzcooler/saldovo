@@ -1,13 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:saldovo/core/l10n/l10n.dart';
-import 'package:saldovo/core/theme/app_theme.dart';
+import 'pump_app.dart';
 
 bool _loaded = false;
 
@@ -48,37 +46,15 @@ Future<void> pumpGoldenWidget(
   List<Override> overrides = const <Override>[],
 }) async {
   await loadGoldenFonts();
-  await tester.binding.setSurfaceSize(size);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  final bool dark = brightness == Brightness.dark;
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: overrides,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightWithFontFamily('Roboto'),
-        darkTheme: AppTheme.darkWithFontFamily('Roboto'),
-        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-        locale: const Locale('de', 'DE'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        builder: (BuildContext context, Widget? child) {
-          final MediaQueryData data = MediaQuery.of(context);
-          return MediaQuery(
-            data: data.copyWith(
-              textScaler: TextScaler.noScaling,
-              disableAnimations: true,
-            ),
-            child: DefaultTextStyle(
-              style: DefaultTextStyle.of(context).style
-                  .copyWith(fontFamily: 'Roboto'),
-              child: child ?? const SizedBox.shrink(),
-            ),
-          );
-        },
-        home: home,
-      ),
-    ),
+  await pumpTestApp(
+    tester,
+    home,
+    themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
+    textScaler: TextScaler.noScaling,
+    disableAnimations: true,
+    surfaceSize: size,
+    fontFamily: 'Roboto',
+    overrides: overrides,
   );
   await tester.pumpAndSettle();
 }

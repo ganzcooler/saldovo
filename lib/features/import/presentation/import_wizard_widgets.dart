@@ -123,6 +123,14 @@ Future<ImportCategorySelection?> showImportCategorySheet({
   );
 }
 
+Widget _semanticTableCell(String header, String value) {
+  return Semantics(
+    label: '$header: $value',
+    excludeSemantics: true,
+    child: Text(value),
+  );
+}
+
 class ImportRawPreviewTable extends StatelessWidget {
   const ImportRawPreviewTable({super.key, required this.layout});
 
@@ -151,22 +159,14 @@ class ImportRawPreviewTable extends StatelessWidget {
     final List<DataColumn> dataColumns = <DataColumn>[
       for (final String header in headers) DataColumn(label: Text(header)),
     ];
-    Widget cell(String header, String value) {
-      return Semantics(
-        label: '$header: $value',
-        excludeSemantics: true,
-        child: Text(value),
-      );
-    }
-
     final List<DataRow> dataRows = <DataRow>[
       for (final CsvRecord record in records)
         DataRow(
           cells: <DataCell>[
-            DataCell(cell(headers[0], '${record.lineNumber}')),
+            DataCell(_semanticTableCell(headers[0], '${record.lineNumber}')),
             for (int i = 0; i < columnCount; i++)
               DataCell(
-                cell(
+                _semanticTableCell(
                   headers[i + 1],
                   i < record.fields.length ? record.fields[i] : '',
                 ),
@@ -230,26 +230,28 @@ class ImportInterpretedPreviewTable extends StatelessWidget {
     final List<DataColumn> dataColumns = <DataColumn>[
       for (final String header in headers) DataColumn(label: Text(header)),
     ];
-    Widget cell(String header, String value) {
-      return Semantics(
-        label: '$header: $value',
-        excludeSemantics: true,
-        child: Text(value),
-      );
-    }
-
     final List<DataRow> dataRows = <DataRow>[
       for (final CsvValidatedRow row in preview)
         DataRow(
           key: ValueKey<String>('import-preview-row-${row.recordIndex}'),
           cells: <DataCell>[
-            DataCell(cell(headers[0], row.date ?? '—')),
-            DataCell(cell(headers[1], importSignedAmount(row))),
-            DataCell(cell(headers[2], importTypeShortLabel(row.type, l10n))),
-            DataCell(cell(headers[3], row.title ?? _problemSummary(row, l10n))),
-            DataCell(cell(headers[4], row.payee ?? '—')),
+            DataCell(_semanticTableCell(headers[0], row.date ?? '—')),
+            DataCell(_semanticTableCell(headers[1], importSignedAmount(row))),
             DataCell(
-              cell(
+              _semanticTableCell(
+                headers[2],
+                importTypeShortLabel(row.type, l10n),
+              ),
+            ),
+            DataCell(
+              _semanticTableCell(
+                headers[3],
+                row.title ?? _problemSummary(row, l10n),
+              ),
+            ),
+            DataCell(_semanticTableCell(headers[4], row.payee ?? '—')),
+            DataCell(
+              _semanticTableCell(
                 headers[5],
                 categoryOverrides.containsKey(row.recordIndex)
                     ? activeCategoryLabel(

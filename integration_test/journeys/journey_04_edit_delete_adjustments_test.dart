@@ -3,16 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
-import 'package:saldovo/core/widgets/saldovo_dock.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 
 import '../../test/helpers/database_fixture.dart';
+import '../../test/helpers/interaction_helpers.dart';
 import '../support/journey_harness.dart';
-
-Finder _dock(String label) => find.descendant(
-  of: find.byType(SaldovoDock),
-  matching: find.bySemanticsLabel(label),
-);
 
 Future<QueryRow> _row(JourneyHarness h, String id) {
   return h.dbOp(
@@ -58,7 +53,7 @@ void main() {
         },
       );
 
-      await h.tap(_dock('Buchungen'));
+      await h.tap(dockTab('Buchungen'));
       await h.waitFor(
         find.byKey(const ValueKey<String>('transaction-row-expense')),
       );

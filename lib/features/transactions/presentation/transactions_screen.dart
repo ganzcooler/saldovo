@@ -12,6 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/time/app_clock.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/app_tappable.dart';
 import '../../../core/widgets/delayed_skeleton.dart';
@@ -33,19 +34,18 @@ import 'transaction_list_header.dart';
 import 'transaction_list_row.dart';
 import 'transactions_revision.dart';
 
-DateTime _systemNow() => DateTime.now();
-
 /// Transactions tab: account-statement ledger with running balances and
 /// keyset pagination.
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({
     super.key,
-    this.clock = _systemNow,
+    this.clock,
     this.initialFilter,
     this.requestId,
   });
 
-  final DateTime Function() clock;
+  /// Optional clock override for widget tests; defaults to [appClockProvider].
+  final DateTime Function()? clock;
   final TransactionListFilter? initialFilter;
 
   /// Changes when a drill-down navigation re-enters the screen with a new
@@ -59,6 +59,8 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   static const int _pageSize = 50;
   static const Duration _searchDebounce = Duration(milliseconds: 250);
+
+  DateTime Function() get _clock => widget.clock ?? ref.read(appClockProvider);
 
   late TransactionListFilter _filter;
   late final TextEditingController _searchController;
@@ -181,7 +183,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final TransactionRepository repository = ref.read(
         transactionRepositoryProvider,
       );
-      final TransactionListFilter queryFilter = _filter.resolve(widget.clock());
+      final TransactionListFilter queryFilter = _filter.resolve(_clock());
       final String? querySearch = _appliedSearch.isEmpty
           ? null
           : _appliedSearch;
@@ -362,7 +364,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final TransactionRepository repository = ref.read(
         transactionRepositoryProvider,
       );
-      final TransactionListFilter queryFilter = _filter.resolve(widget.clock());
+      final TransactionListFilter queryFilter = _filter.resolve(_clock());
       final TransactionPage page = await repository.listPage(
         cursor: _cursor,
         filter: queryFilter,
@@ -496,7 +498,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       filter: _filter,
       accounts: accountsAsync.requireValue,
       categories: categoriesAsync.requireValue,
-      now: widget.clock(),
+      now: _clock(),
       onChanged: (TransactionListFilter next) {
         if (mounted) {
           _setFilter(next);
@@ -541,7 +543,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       context: context,
       ref: ref,
       transaction: transaction,
-      clock: widget.clock,
+      clock: _clock,
       onDeleted: (String id) {
         if (!mounted) {
           return;
@@ -576,7 +578,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final TransactionRepository repository = ref.read(
         transactionRepositoryProvider,
       );
-      await repository.softDelete(transaction.id, widget.clock().toUtc());
+      await repository.softDelete(transaction.id, _clock().toUtc());
       if (!mounted) {
         return;
       }
@@ -632,6 +634,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = context.l10n;
+    final DateTime Function() clock =
+        widget.clock ?? ref.watch(appClockProvider);
+    final DateTime now = clock();
     ref.listen<int>(transactionsRevisionProvider, (int? previous, int next) {
       if (previous == null || previous == next) {
         return;
@@ -708,7 +713,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         onPrimaryAction: () => unawaited(_openCapture()),
       );
     } else {
-      body = _buildList(context, l10n, accountsById, categoriesById);
+      body = _buildList(context, l10n, accountsById, categoriesById, now);
     }
     final Widget content = hideHeader
         ? body
@@ -724,7 +729,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 filter: _filter,
                 accountsById: accountsById,
                 categoriesById: categoriesById,
-                now: widget.clock(),
+                now: now,
                 onSearchChanged: _handleSearchChanged,
                 onSearchSubmitted: _handleSearchSubmitted,
                 onSearchCleared: _clearSearch,
@@ -746,8 +751,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     AppLocalizations l10n,
     Map<String, Account> accountsById,
     Map<String, Category> categoriesById,
+    DateTime now,
   ) {
-    final DateTime now = widget.clock();
     final String currentMonth =
         '${now.year.toString().padLeft(4, '0')}-'
         '${now.month.toString().padLeft(2, '0')}';

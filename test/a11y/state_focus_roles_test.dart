@@ -1,9 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/widgets/app_icon_action.dart';
 import 'package:saldovo/core/widgets/app_inline_error.dart';
-import 'package:saldovo/core/widgets/app_modal.dart';
 import 'package:saldovo/core/widgets/app_unexpected_error_view.dart';
 import 'package:saldovo/core/widgets/screen_error_state.dart';
 
@@ -153,91 +151,5 @@ void main() {
       ),
     );
     semantics.dispose();
-  });
-
-  testWidgets('dialog Escape closes and focus returns to the trigger', (
-    WidgetTester tester,
-  ) async {
-    final FocusNode triggerFocus = FocusNode();
-    addTearDown(triggerFocus.dispose);
-    await pumpTestApp(
-      tester,
-      Scaffold(
-        body: Builder(
-          builder: (BuildContext context) {
-            return TextButton(
-              focusNode: triggerFocus,
-              onPressed: () {
-                triggerFocus.requestFocus();
-                showAppDialog<void>(
-                  context: context,
-                  title: 'Dialogtitel',
-                  content: const Text('Dialoginhalt'),
-                  actions: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Schließen'),
-                    ),
-                  ],
-                );
-              },
-              child: const Text('Öffnen'),
-            );
-          },
-        ),
-      ),
-    );
-    await tester.tap(find.text('Öffnen'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AppDialog), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.byElementPredicate(
-          (Element element) =>
-              element == FocusManager.instance.primaryFocus?.context,
-        ),
-        matching: find.byType(AppDialog),
-      ),
-      findsOneWidget,
-    );
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(AppDialog), findsNothing);
-    expect(triggerFocus.hasFocus, isTrue);
-  });
-
-  testWidgets('sheet Escape closes and focus returns to the trigger', (
-    WidgetTester tester,
-  ) async {
-    final FocusNode triggerFocus = FocusNode();
-    addTearDown(triggerFocus.dispose);
-    await pumpTestApp(
-      tester,
-      Scaffold(
-        body: Builder(
-          builder: (BuildContext context) {
-            return TextButton(
-              focusNode: triggerFocus,
-              onPressed: () {
-                showAppSheet<void>(
-                  context: context,
-                  title: 'Sheettitel',
-                  returnFocusTo: triggerFocus,
-                  child: const Text('Sheetinhalt'),
-                );
-              },
-              child: const Text('Sheet öffnen'),
-            );
-          },
-        ),
-      ),
-    );
-    await tester.tap(find.text('Sheet öffnen'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AppSheet), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byType(AppSheet), findsNothing);
-    expect(triggerFocus.hasFocus, isTrue);
   });
 }

@@ -13,6 +13,7 @@ import '../../../core/router/router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/time/app_clock.dart';
 import '../../../core/time/wall_clock.dart';
 import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
@@ -39,18 +40,14 @@ import 'capture_sheets.dart';
 import 'ledger_refresh.dart';
 import 'transaction_presentation.dart';
 
-DateTime _systemNow() => DateTime.now();
-
 /// Full-screen amount-first capture modal for expenses, income and transfers.
 class CaptureScreen extends ConsumerWidget {
-  const CaptureScreen({
-    super.key,
-    this.initialAccountId,
-    this.clock = _systemNow,
-  });
+  const CaptureScreen({super.key, this.initialAccountId, this.clock});
 
   final String? initialAccountId;
-  final DateTime Function() clock;
+
+  /// Optional clock override for widget tests; defaults to [appClockProvider].
+  final DateTime Function()? clock;
 
   Future<void> _createAccount(BuildContext context, WidgetRef ref) async {
     final Account? created = await const AccountCreateRoute().push<Account>(
@@ -65,6 +62,7 @@ class CaptureScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
+    final DateTime Function() clock = this.clock ?? ref.watch(appClockProvider);
     final ScaffoldMessengerState? rootMessenger = ScaffoldMessenger.maybeOf(
       context,
     );
@@ -83,6 +81,7 @@ class CaptureScreen extends ConsumerWidget {
               data.requireValue,
               selectedFromSession,
               rootMessenger,
+              clock,
             )
           : data.hasError
           ? ScreenErrorState(
@@ -112,6 +111,7 @@ class CaptureScreen extends ConsumerWidget {
     CaptureData data,
     String? selectedFromSession,
     ScaffoldMessengerState? rootMessenger,
+    DateTime Function() clock,
   ) {
     if (data.accounts.isEmpty) {
       return EmptyState.full(

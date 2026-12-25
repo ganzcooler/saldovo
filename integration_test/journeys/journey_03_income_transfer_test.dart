@@ -3,19 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
-import 'package:saldovo/core/widgets/saldovo_dock.dart';
 import 'package:saldovo/features/accounts/domain/account.dart';
 import 'package:saldovo/features/start/presentation/start_screen.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 import 'package:saldovo/features/transactions/presentation/capture_screen.dart';
 
 import '../../test/helpers/database_fixture.dart';
+import '../../test/helpers/interaction_helpers.dart';
 import '../support/journey_harness.dart';
-
-Finder _dock(String label) => find.descendant(
-  of: find.byType(SaldovoDock),
-  matching: find.bySemanticsLabel(label),
-);
 
 Future<List<QueryRow>> _transactions(JourneyHarness h) {
   return h.dbOp(
@@ -81,7 +76,7 @@ void main() {
       expect(find.text('Ausgaben'), findsWidgets);
 
       // Income.
-      await h.tap(_dock('Buchung erfassen'));
+      await h.tap(dockTab('Buchung erfassen'));
       await h.waitFor(find.byType(CaptureScreen));
       await h.tap(find.text('Einnahme'));
       await h.enterText(
@@ -105,7 +100,7 @@ void main() {
       expect(income.read<String>('account_id'), 'asset');
 
       // Transfer asset -> liability.
-      await h.tap(_dock('Buchung erfassen'));
+      await h.tap(dockTab('Buchung erfassen'));
       await h.waitFor(find.byType(CaptureScreen));
       await h.tap(find.text('Umbuchung'));
       await h.enterText(
@@ -118,7 +113,7 @@ void main() {
       await h.waitForGone(find.byType(CaptureScreen));
 
       // Transfer liability -> asset.
-      await h.tap(_dock('Buchung erfassen'));
+      await h.tap(dockTab('Buchung erfassen'));
       await h.waitFor(find.byType(CaptureScreen));
       await h.tap(find.text('Umbuchung'));
       await h.enterText(
@@ -154,7 +149,7 @@ void main() {
       );
       expect(netWorth.read<int>('cents'), 330000);
 
-      await h.tap(_dock('Buchungen'));
+      await h.tap(dockTab('Buchungen'));
       await h.waitFor(find.textContaining('Girokonto → Kreditkarte'));
       expect(find.textContaining('Kreditkarte → Girokonto'), findsWidgets);
     },

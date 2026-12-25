@@ -205,8 +205,11 @@ void main() {
     expect(content, contains('smoke)'));
     expect(content, contains('full)'));
     expect(content, contains('release)'));
-    expect(content, contains('.fvmrc'));
-    expect(content, contains('frameworkVersion'));
+    expect(content, contains('flutter_env.sh'));
+    expect(content, contains('find_pinned_flutter'));
+    expect(content, contains('--exclude-tags=benchmark'));
+    expect(content, contains('emulator-'));
+    expect(content, contains('physical Android device'));
     expect(content, contains('--set-exit-if-changed'));
     expect(content, contains('format'));
     expect(content, contains('analyze --fatal-infos --fatal-warnings'));
@@ -219,10 +222,25 @@ void main() {
     expect(content, contains('de.saldovo.app'));
     expect(script.statSync().mode & 0x49, isNonZero);
 
+    final File flutterEnv = File('tool/flutter_env.sh');
+    expect(flutterEnv.existsSync(), isTrue);
+    final String envContent = flutterEnv.readAsStringSync();
+    expect(envContent, contains('.fvmrc'));
+    expect(envContent, contains('frameworkVersion'));
+    expect(envContent, contains('pinned in .fvmrc'));
+
     final File benchmark = File('tool/benchmark.sh');
     expect(benchmark.existsSync(), isTrue);
-    expect(benchmark.readAsStringSync(), contains('SALDO_BENCHMARK_OUT'));
+    final String benchmarkContent = benchmark.readAsStringSync();
+    expect(benchmarkContent, contains('SALDO_BENCHMARK_OUT'));
+    expect(benchmarkContent, contains('flutter_env.sh'));
+    expect(benchmarkContent, contains('find_pinned_flutter'));
+    expect(benchmarkContent, contains('--tags benchmark'));
+    expect(benchmarkContent, contains('--concurrency=1'));
     expect(benchmark.statSync().mode & 0x49, isNonZero);
+
+    expect(File('dart_test.yaml').existsSync(), isTrue);
+    expect(_read('dart_test.yaml'), contains('benchmark:'));
   });
 
   test(
@@ -259,6 +277,22 @@ void main() {
           reason: font,
         );
       }
+      const String fontDir = 'test/fixtures/fonts';
+      final String fontReadme = _read('$fontDir/README.md');
+      final String robotoLicense = _read('$fontDir/Roboto_LICENSE.txt');
+      final String materialLicense = _read(
+        '$fontDir/MaterialIcons_LICENSE.txt',
+      );
+      expect(robotoLicense, contains('Apache License'));
+      expect(fontReadme, contains('Roboto, Apache License 2.0'));
+      expect(
+        materialLicense.trimLeft(),
+        startsWith('Attribution 4.0 International'),
+      );
+      expect(
+        fontReadme,
+        contains('Material Icons, CC BY 4.0 (Attribution 4.0 International)'),
+      );
       for (final String golden in <String>[
         'design_system_light.png',
         'design_system_dark.png',

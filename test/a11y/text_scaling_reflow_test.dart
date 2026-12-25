@@ -179,8 +179,13 @@ void main() {
     ) async {
       await pumpTestApp(
         tester,
-        MonthlyReportScreen(clock: () => DateTime(2026, 12, 15, 12)),
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(db)],
+        const MonthlyReportScreen(),
+        overrides: <Override>[
+          appDatabaseProvider.overrideWithValue(db),
+          monthlyReportClockProvider.overrideWithValue(
+            () => DateTime(2026, 12, 15, 12),
+          ),
+        ],
         textScaler: scaler,
         surfaceSize: const Size(320, 640),
       );
@@ -209,16 +214,47 @@ void main() {
         find.byKey(const ValueKey<String>('report-budget-percent-food')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const ValueKey<String>('report-largest-expense-2026-11')),
+        findsOneWidget,
+      );
+      _expectNoClipping(
+        tester,
+        find.byKey(
+          const ValueKey<String>('report-largest-title-expense-2026-11'),
+        ),
+        'largest expense title',
+      );
+      _expectNoClipping(
+        tester,
+        find.byKey(
+          const ValueKey<String>('report-largest-category-expense-2026-11'),
+        ),
+        'largest expense category',
+      );
+      _expectNoClipping(
+        tester,
+        find.byKey(
+          const ValueKey<String>('report-largest-amount-expense-2026-11'),
+        ),
+        'largest expense amount',
+      );
     });
   }
 
   testWidgets('landscape keeps Start, Capture and report scrollable', (
     WidgetTester tester,
   ) async {
+    final List<Override> overrides = <Override>[
+      appDatabaseProvider.overrideWithValue(db),
+      monthlyReportClockProvider.overrideWithValue(
+        () => DateTime(2026, 12, 15, 12),
+      ),
+    ];
     await pumpTestApp(
       tester,
       StartScreen(clock: () => DateTime(2026, 12, 16, 12)),
-      overrides: <Override>[appDatabaseProvider.overrideWithValue(db)],
+      overrides: overrides,
       textScale: 2,
       surfaceSize: const Size(800, 400),
     );
@@ -235,7 +271,7 @@ void main() {
     await pumpTestApp(
       tester,
       CaptureScreen(clock: () => DateTime(2026, 12, 16, 12)),
-      overrides: <Override>[appDatabaseProvider.overrideWithValue(db)],
+      overrides: overrides,
       textScale: 2,
       surfaceSize: const Size(800, 400),
     );
@@ -245,8 +281,8 @@ void main() {
 
     await pumpTestApp(
       tester,
-      MonthlyReportScreen(clock: () => DateTime(2026, 12, 15, 12)),
-      overrides: <Override>[appDatabaseProvider.overrideWithValue(db)],
+      const MonthlyReportScreen(),
+      overrides: overrides,
       textScale: 2,
       surfaceSize: const Size(800, 400),
     );

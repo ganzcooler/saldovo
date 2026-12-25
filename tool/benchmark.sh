@@ -1,23 +1,18 @@
 #!/usr/bin/env bash
 # Reproducible host benchmark procedure for the ticket 21 performance gates.
-# Measures host-side SQLite/isolate/UI-provider budgets with the pinned Flutter
-# toolchain; physical-device gates (cold-start home frame, 60 fps, target
-# Argon2id corridor) remain a manual device run documented in docs/measurements.md.
+# Runs only tests tagged `benchmark` sequentially (--concurrency=1) with the
+# Flutter version pinned in .fvmrc. Physical-device gates (cold-start home
+# frame, 60 fps, target Argon2id corridor) remain a manual device run documented
+# in docs/measurements.md.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-pinned="$(python3 -c 'import json;print(json.load(open(".fvmrc"))["flutter"])')"
-FLUTTER_BIN="${FLUTTER:-${HOME}/fvm/versions/${pinned}/bin/flutter}"
-if [[ ! -x "$FLUTTER_BIN" ]]; then
-  FLUTTER_BIN="$(command -v flutter || true)"
-fi
-if [[ -z "$FLUTTER_BIN" || ! -x "$FLUTTER_BIN" ]]; then
-  echo "Flutter ${pinned} not found; install via FVM or set FLUTTER." >&2
-  exit 1
-fi
+# shellcheck source=tool/flutter_env.sh
+source "$ROOT/tool/flutter_env.sh"
+FLUTTER_BIN="$(find_pinned_flutter "$ROOT")"
 
 export SALDO_BENCHMARK_OUT="${SALDO_BENCHMARK_OUT:-$ROOT/build/benchmark_results.txt}"
 mkdir -p "$(dirname "$SALDO_BENCHMARK_OUT")"
@@ -31,7 +26,7 @@ rm -f "$SALDO_BENCHMARK_OUT"
   echo "# note: host-only; Android device gates are pending physical hardware (see docs/measurements.md)"
 } >> "$SALDO_BENCHMARK_OUT"
 
-echo "==> Host performance gates (results: $SALDO_BENCHMARK_OUT)"
+echo "==> Tagged host performance gates (results: $SALDO_BENCHMARK_OUT)"
 "$FLUTTER_BIN" test \
   test/performance/release_performance_test.dart \
   test/features/reports/monthly_report_performance_test.dart \
@@ -39,7 +34,8 @@ echo "==> Host performance gates (results: $SALDO_BENCHMARK_OUT)"
   test/features/backup/backup_round_trip_test.dart \
   test/features/import/import_integration_test.dart \
   test/core/database/migration_test.dart \
-  test/core/database/query_plan_test.dart \
+  --tags benchmark \
+  --concurrency=1 \
   --reporter expanded
 
 echo "==> Metrics"
