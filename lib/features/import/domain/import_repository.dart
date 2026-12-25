@@ -8,6 +8,8 @@ abstract interface class ImportRepository {
     required int occurrence,
   });
 
+  Future<List<ImportMappingTemplate>> getMappingTemplates();
+
   Future<List<ImportBatch>> getBatches();
 
   Future<ImportBatch?> getBatch(String id);
@@ -25,10 +27,14 @@ abstract interface class ImportRepository {
   /// Latest active category suggestion per normalized payee/title key.
   Future<Map<String, String?>> lastUsedCategoryIdsByKey();
 
+  /// Commits the batch, problems, transactions, optional template update and
+  /// optional account IBAN atomically.
   Future<void> commitBatch({
     required ImportBatch batch,
     required List<ImportProblem> problems,
     required List<Transaction> transactions,
+    ImportMappingTemplate? mappingTemplate,
+    String? accountIban,
     DateTime? now,
     void Function(int processed, int total)? onProgress,
   });

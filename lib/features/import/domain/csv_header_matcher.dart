@@ -128,6 +128,22 @@ const List<String> _additionalAmountSynonyms = <String>[
   'additional amount',
 ];
 
+const List<String> _ownIbanSynonyms = <String>[
+  'auftragskonto',
+  'iban auftragskonto',
+  'iban kontoinhaber',
+];
+
+const List<String> _counterIbanSynonyms = <String>[
+  'kontonummer iban',
+  'iban zahlungsbeteiligter',
+  'partner iban',
+  'iban kontonummer',
+  'gegen iban',
+  'account number',
+  'iban',
+];
+
 const List<String> _knownOtherSynonyms = <String>[
   'auftragskonto',
   'iban auftragskonto',
@@ -404,5 +420,7 @@ CsvImportMapping autoMapCsvColumns(List<CsvColumn> columns) {
     currencyColumn: _findColumn(columns, _currencySynonyms),
     statusColumn: _findColumn(columns, _statusSynonyms),
     directionColumn: direction,
+    ownIbanColumn: _findColumn(columns, _ownIbanSynonyms),
+    counterIbanColumn: _findColumn(columns, _counterIbanSynonyms),
   );
 }

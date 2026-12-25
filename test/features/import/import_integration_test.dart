@@ -17,6 +17,7 @@ import 'package:saldovo/features/import/domain/csv_validation.dart';
 import 'package:saldovo/features/import/domain/import_hash.dart';
 import 'package:saldovo/features/import/domain/import_models.dart';
 import 'package:saldovo/features/import/domain/import_snapshot.dart';
+import 'package:saldovo/features/import/domain/import_templates.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 import 'package:saldovo/features/transactions/domain/transaction_repository.dart';
@@ -781,6 +782,23 @@ void main() {
       batch: batch,
       problems: const <ImportProblem>[],
       transactions: transactions,
+      mappingTemplate: ImportMappingTemplate(
+        id: 'template-50k',
+        headerSignature: encodeHeaderSignature(<String>[
+          'datum',
+          'betrag',
+          'bezeichnung',
+        ]),
+        mappingSnapshot: encodeImportTemplate(
+          mapping: const CsvImportMapping(
+            dateColumn: 0,
+            amountColumn: 1,
+            title: DirectionalColumnMapping(single: 2),
+          ),
+          config: const CsvParseConfig(),
+          headerLineNumber: 1,
+        ),
+      ),
       now: DateTime(2026, 12, 25, 12),
       onProgress: (int processed, int total) => progress.add(processed),
     );
@@ -794,6 +812,16 @@ void main() {
         )
         .getSingle();
     expect(countRow.read<int>('n'), 50000);
+    final List<ImportMappingTemplate> templates = await fileImportRepo
+        .getMappingTemplates();
+    expect(templates, hasLength(1));
+    expect(templates.single.id, 'template-50k');
+    expect(
+      decodeImportTemplate(templates.single.mappingSnapshot)
+          .mapping
+          .amountColumn,
+      1,
+    );
     await fileDb.checkFtsIntegrity();
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

@@ -168,10 +168,19 @@ RouteBase get $accountCreateRoute => GoRouteData.$route(
 
 mixin $AccountCreateRoute on GoRouteData {
   static AccountCreateRoute _fromState(GoRouterState state) =>
-      const AccountCreateRoute();
+      AccountCreateRoute(
+        initialIban: state.uri.queryParameters['initial-iban'],
+      );
+
+  AccountCreateRoute get _self => this as AccountCreateRoute;
 
   @override
-  String get location => GoRouteData.$location('/accounts/new');
+  String get location => GoRouteData.$location(
+    '/accounts/new',
+    queryParams: {
+      if (_self.initialIban != null) 'initial-iban': _self.initialIban,
+    },
+  );
 
   @override
   void go(BuildContext context) => context.go(location);

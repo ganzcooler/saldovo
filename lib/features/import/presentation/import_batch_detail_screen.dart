@@ -477,6 +477,14 @@ class _MappingSnapshotCard extends StatelessWidget {
             value: view.mappingColumn('direction'),
           ),
           _DetailRow(
+            label: l10n.importMappingOwnIbanLabel,
+            value: view.mappingColumn('ownIban'),
+          ),
+          _DetailRow(
+            label: l10n.importMappingCounterIbanLabel,
+            value: view.mappingColumn('counterIban'),
+          ),
+          _DetailRow(
             label: l10n.importFallbackCategoryLabel,
             value: fallbackLabel,
           ),

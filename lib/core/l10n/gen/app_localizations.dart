@@ -4232,6 +4232,42 @@ abstract class AppLocalizations {
   /// **'Konto anlegen'**
   String get importCreateAccount;
 
+  /// No description provided for @importDetectedIbanLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Erkannte eigene IBAN'**
+  String get importDetectedIbanLabel;
+
+  /// No description provided for @importNoDetectedIban.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine eigene IBAN in der Datei erkannt.'**
+  String get importNoDetectedIban;
+
+  /// No description provided for @importSaveAccountIban.
+  ///
+  /// In de, this message translates to:
+  /// **'IBAN am Konto speichern'**
+  String get importSaveAccountIban;
+
+  /// No description provided for @importTemplateApplied.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuordnungsvorlage angewendet ({count} Spalten). Alle Felder bleiben änderbar.'**
+  String importTemplateApplied(int count);
+
+  /// No description provided for @importTemplatePrefixApplied.
+  ///
+  /// In de, this message translates to:
+  /// **'Präfix-Vorlage angewendet ({count} Spalten). Angehängte Spalten bleiben ungemappt.'**
+  String importTemplatePrefixApplied(int count);
+
+  /// No description provided for @importTemplateWillUpdate.
+  ///
+  /// In de, this message translates to:
+  /// **'Zuordnungsvorlage wird beim Import aktualisiert ({count} Spalten).'**
+  String importTemplateWillUpdate(int count);
+
   /// No description provided for @importMappingDateLabel.
   ///
   /// In de, this message translates to:
@@ -4309,6 +4345,18 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Richtung'**
   String get importMappingDirectionLabel;
+
+  /// No description provided for @importMappingOwnIbanLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Eigene IBAN'**
+  String get importMappingOwnIbanLabel;
+
+  /// No description provided for @importMappingCounterIbanLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'Gegen-IBAN'**
+  String get importMappingCounterIbanLabel;
 
   /// No description provided for @importMappingNone.
   ///

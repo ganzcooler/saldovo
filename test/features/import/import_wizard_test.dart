@@ -6,16 +6,24 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
+import 'package:saldovo/core/widgets/app_tappable.dart';
 import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/features/accounts/data/account_repository_provider.dart';
 import 'package:saldovo/features/accounts/data/drift_account_repository.dart';
+import 'package:saldovo/features/accounts/domain/account.dart';
+import 'package:saldovo/features/accounts/presentation/account_form_screen.dart';
 import 'package:saldovo/features/categories/data/category_repository_provider.dart';
 import 'package:saldovo/features/categories/data/drift_category_repository.dart';
 import 'package:saldovo/features/import/data/csv_file_picker_provider.dart';
 import 'package:saldovo/features/import/data/drift_import_repository.dart';
 import 'package:saldovo/features/import/data/import_repository_provider.dart';
+import 'package:saldovo/features/import/data/mappers/import_mappers.dart';
+import 'package:saldovo/features/import/domain/csv_amount_parser.dart';
+import 'package:saldovo/features/import/domain/csv_date_parser.dart';
 import 'package:saldovo/features/import/domain/csv_layout.dart';
 import 'package:saldovo/features/import/domain/csv_models.dart';
+import 'package:saldovo/features/import/domain/import_models.dart';
+import 'package:saldovo/features/import/domain/import_templates.dart';
 import 'package:saldovo/features/import/domain/import_storage_preflight.dart';
 import 'package:saldovo/features/import/presentation/import_batch_detail_screen.dart';
 import 'package:saldovo/features/import/presentation/import_history_screen.dart';
@@ -487,7 +495,11 @@ void main() {
     WidgetTester tester,
   ) async {
     final AppLocalizations l10n = await _l10n();
-    await _pumpWizard(tester, db, file: _file('01.12.2026;-4,50;Kaffee\n'));
+    final _WizardHarness harness = await _pumpWizard(
+      tester,
+      db,
+      file: _file('01.12.2026;-4,50;Kaffee\n'),
+    );
     await _tap(
       tester,
       find.byKey(const ValueKey<String>('import-advanced-toggle')),
@@ -524,6 +536,12 @@ void main() {
       find.byKey(const ValueKey<String>('import-next-button')),
     );
     expect(find.text(l10n.importImportButton(1)), findsOneWidget);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-import-button')),
+    );
+    expect(find.text(l10n.importResultTitle), findsOneWidget);
+    expect(await harness.importRepo.getMappingTemplates(), isEmpty);
   });
 
   testWidgets('zero importable rows disables import with explanatory hint', (
@@ -557,7 +575,7 @@ void main() {
       final ControllableImportRepository controllable =
           ControllableImportRepository(DriftImportRepository(db, transactions))
             ..failCommit = true;
-      await _pumpWizard(
+      final _WizardHarness harness = await _pumpWizard(
         tester,
         db,
         file: _file('Datum;Betrag;Bezeichnung\n01.12.2026;-4,50;Kaffee\n'),
@@ -578,6 +596,7 @@ void main() {
         findsOneWidget,
       );
       expect((await transactions.listPage()).items, isEmpty);
+      expect(await harness.importRepo.getMappingTemplates(), isEmpty);
 
       controllable.failCommit = false;
       await _tap(
@@ -586,6 +605,7 @@ void main() {
       );
       expect(find.text(l10n.importResultTitle), findsOneWidget);
       expect((await transactions.listPage()).items, hasLength(1));
+      expect(await harness.importRepo.getMappingTemplates(), hasLength(1));
     },
   );
 
@@ -676,6 +696,591 @@ void main() {
     expect(find.byType(ImportHistoryScreen), findsOneWidget);
     expect(find.text(l10n.importHistoryEmptyTitle), findsOneWidget);
   });
+
+  testWidgets(
+    'active account IBAN is preselected and account IBAN save is atomic on commit',
+    (WidgetTester tester) async {
+      final AppLocalizations l10n = await _l10n();
+      const String iban = 'DE89370400440532013000';
+      final _WizardHarness harness = await _pumpWizard(
+        tester,
+        db,
+        file: _file(
+          'Datum;Betrag;Bezeichnung;IBAN Kontoinhaber\n'
+          '01.12.2026;-4,50;Kaffee;de89 3704 0044 0532 0130 00\n',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      expect(
+        find.textContaining('${l10n.importDetectedIbanLabel}: $iban'),
+        findsOneWidget,
+      );
+      final AppTappable option = tester.widget<AppTappable>(
+        find.byKey(ValueKey<String>('import-account-option-$accountId')),
+      );
+      expect(option.selected, isTrue);
+      expect(
+        find.byKey(const ValueKey<String>('import-save-account-iban')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<Switch>(
+              find.byKey(const ValueKey<String>('import-save-account-iban')),
+            )
+            .value,
+        isTrue,
+      );
+
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-import-button')),
+      );
+      expect(find.text(l10n.importResultTitle), findsOneWidget);
+      final AccountRow account = (await db.select(db.accounts).get())
+          .singleWhere((AccountRow row) => row.id == accountId);
+      expect(account.iban, iban);
+      final List<ImportMappingTemplate> templates = await harness.importRepo
+          .getMappingTemplates();
+      expect(templates, hasLength(1));
+      final ImportTemplatePayload payload = decodeImportTemplate(
+        templates.single.mappingSnapshot,
+      );
+      expect(payload.mapping.ownIbanColumn, 3);
+    },
+  );
+
+  testWidgets(
+    'recognized IBAN matching exactly one active account preselects it',
+    (WidgetTester tester) async {
+      const String iban = 'DE89370400440532013000';
+      final Account matching = await fx.addAccount(
+        id: 'matching-active',
+        name: 'Passendes Konto',
+        iban: iban,
+      );
+      await fx.addAccount(
+        id: 'other-active',
+        name: 'Anderes Konto',
+        sortOrder: 1,
+      );
+      final _WizardHarness harness = await _pumpWizard(
+        tester,
+        db,
+        file: _file(
+          'Datum;Betrag;Bezeichnung;IBAN Kontoinhaber\n'
+          '01.12.2026;-4,50;Kaffee;$iban\n',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      final AppTappable matchingOption = tester.widget<AppTappable>(
+        find.byKey(ValueKey<String>('import-account-option-${matching.id}')),
+      );
+      expect(matchingOption.selected, isTrue);
+      final AppTappable otherOption = tester.widget<AppTappable>(
+        find.byKey(
+          const ValueKey<String>('import-account-option-other-active'),
+        ),
+      );
+      expect(otherOption.selected, isFalse);
+      expect(
+        find.byKey(const ValueKey<String>('import-save-account-iban')),
+        findsNothing,
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-import-button')),
+      );
+      final List<Transaction> transactions =
+          (await harness.transactions.listPage()).items;
+      expect(transactions.single.accountId, matching.id);
+    },
+  );
+
+  testWidgets('toggle off and abort do not save detected IBAN on account', (
+    WidgetTester tester,
+  ) async {
+    final AppLocalizations l10n = await _l10n();
+    const String iban = 'DE89370400440532013000';
+    final CsvPickedFile file = _file(
+      'Datum;Betrag;Bezeichnung;IBAN Kontoinhaber\n'
+      '01.12.2026;-4,50;Kaffee;$iban\n',
+    );
+    final _WizardHarness harness = await _pumpWizard(tester, db, file: file);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-next-button')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-abort-button')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-abort-confirm')),
+    );
+    AccountRow account = (await db.select(db.accounts).get()).singleWhere(
+      (AccountRow row) => row.id == accountId,
+    );
+    expect(account.iban, isNull);
+    expect(await harness.importRepo.getMappingTemplates(), isEmpty);
+
+    // Toggle off also leaves the account IBAN untouched after commit.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await _pumpWizard(tester, db, file: file);
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-next-button')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-save-account-iban')),
+    );
+    expect(
+      tester
+          .widget<Switch>(
+            find.byKey(const ValueKey<String>('import-save-account-iban')),
+          )
+          .value,
+      isFalse,
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-next-button')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-next-button')),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-import-button')),
+    );
+    expect(find.text(l10n.importResultTitle), findsOneWidget);
+    account = (await db.select(db.accounts).get()).singleWhere(
+      (AccountRow row) => row.id == accountId,
+    );
+    expect(account.iban, isNull);
+  });
+
+  testWidgets(
+    'archived IBAN match blocks with restore hint and archived account is '
+    'not a selectable target',
+    (WidgetTester tester) async {
+      const String iban = 'GB82WEST12345698765432';
+      final Account archived = await fx.addAccount(
+        id: 'archived-iban',
+        name: 'Altes Konto',
+        iban: iban,
+        archivedAt: DateTime.utc(2026, 1, 1),
+      );
+      await _pumpWizard(
+        tester,
+        db,
+        file: _file(
+          'Datum;Betrag;Bezeichnung;IBAN Kontoinhaber\n'
+          '01.12.2026;-4,50;Kaffee;$iban\n',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      expect(find.textContaining('Konto wiederherstellen'), findsOneWidget);
+      expect(
+        find.byKey(ValueKey<String>('import-account-option-${archived.id}')),
+        findsNothing,
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey<String>('import-next-button')),
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
+
+  testWidgets('multiple own IBANs block with export-per-account hint', (
+    WidgetTester tester,
+  ) async {
+    final _WizardHarness harness = await _pumpWizard(
+      tester,
+      db,
+      file: _file(
+        'Datum;Betrag;Bezeichnung;IBAN Kontoinhaber\n'
+        '01.12.2026;-4,50;Kaffee;DE89370400440532013000\n'
+        '02.12.2026;-2,00;Brot;GB82WEST12345698765432\n',
+      ),
+    );
+    await _tap(
+      tester,
+      find.byKey(const ValueKey<String>('import-next-button')),
+    );
+    expect(find.text('Bitte je Konto exportieren.'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.byKey(const ValueKey<String>('import-next-button')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(harness.importRepo, isNotNull);
+  });
+
+  testWidgets(
+    'selected account with another stored IBAN blocks; mapping changes '
+    'revalidate detected IBAN live',
+    (WidgetTester tester) async {
+      const String ownIban = 'DE89370400440532013000';
+      const String otherIban = 'GB82WEST12345698765432';
+      final Account ibanAccount = await fx.addAccount(
+        id: 'iban-account',
+        name: 'IBAN Konto',
+        iban: ownIban,
+      );
+      final Account differentAccount = await fx.addAccount(
+        id: 'other-iban-account',
+        name: 'Anderes Konto',
+        iban: otherIban,
+      );
+      await _pumpWizard(
+        tester,
+        db,
+        file: _file(
+          'Datum;Betrag;Bezeichnung;Konto\n'
+          '01.12.2026;-4,50;Kaffee;$ownIban\n',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      // Header "Konto" is not auto-mapped; choose the first active account.
+      await _tap(
+        tester,
+        find.byKey(
+          ValueKey<String>('import-account-option-${differentAccount.id}'),
+        ),
+      );
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey<String>('import-next-button')),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      // Map the IBAN column live; detection updates and matches active account.
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-map-own-iban')),
+      );
+      await _tap(tester, find.textContaining('Konto ·').last);
+      expect(find.textContaining(ownIban), findsWidgets);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-back-button')),
+      );
+      final AppTappable matched = tester.widget<AppTappable>(
+        find.byKey(ValueKey<String>('import-account-option-${ibanAccount.id}')),
+      );
+      expect(matched.selected, isTrue);
+
+      // Selecting the account with a conflicting stored IBAN blocks.
+      await _tap(
+        tester,
+        find.byKey(
+          ValueKey<String>('import-account-option-${differentAccount.id}'),
+        ),
+      );
+      expect(find.textContaining('weicht von der Datei ab'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey<String>('import-next-button')),
+            )
+            .onPressed,
+        isNull,
+      );
+    },
+  );
+
+  testWidgets(
+    'new account from import form is prefilled with detected IBAN and '
+    'selected after save',
+    (WidgetTester tester) async {
+      final AppLocalizations l10n = await _l10n();
+      const String iban = 'DE89370400440532013000';
+      await rawInsert(
+        db,
+        "UPDATE accounts SET archived_at = '2026-01-01T00:00:00.000Z'",
+      );
+      final FakeCsvFilePicker picker = FakeCsvFilePicker()
+        ..nextFile = _file(
+          'Datum;Betrag;Bezeichnung;IBAN Kontoinhaber\n'
+          '01.12.2026;-4,50;Kaffee;$iban\n',
+        );
+      await pumpRouterApp(
+        tester,
+        db,
+        initialLocation: '/more/entry/csvImport',
+        overrides: <Override>[csvFilePickerProvider.overrideWithValue(picker)],
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-select-file')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      expect(find.byType(ImportWizardScreen), findsOneWidget);
+      await _tap(tester, find.text(l10n.importCreateAccount));
+      expect(find.byType(AccountFormScreen), findsOneWidget);
+      final TextField ibanField = tester.widget<TextField>(
+        find.byKey(const ValueKey<String>('account-iban-field')),
+      );
+      expect(ibanField.controller?.text, iban);
+      await tester.enterText(
+        find.byKey(const ValueKey<String>('account-name-field')),
+        'Neues Konto',
+      );
+      await tester.pump();
+      await _tap(tester, find.text(l10n.actionSave));
+      expect(find.byType(ImportWizardScreen), findsOneWidget);
+      final AccountRow created = (await db.select(db.accounts).get())
+          .singleWhere((AccountRow row) => row.name == 'Neues Konto');
+      expect(created.iban, iban);
+      expect(
+        find.byKey(ValueKey<String>('import-account-option-${created.id}')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<AppTappable>(
+              find.byKey(
+                ValueKey<String>('import-account-option-${created.id}'),
+              ),
+            )
+            .selected,
+        isTrue,
+      );
+      expect(find.textContaining(iban), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'exact and prefix templates prefill mappings, ignore archived fallback, '
+    'show update state and save under full header signature on commit',
+    (WidgetTester tester) async {
+      final AppLocalizations l10n = await _l10n();
+      await fx.addCategory(
+        id: 'archived-cat',
+        name: 'Alt',
+        archivedAt: DateTime.utc(2026, 1, 1),
+      );
+      const CsvParseConfig config = CsvParseConfig();
+      final String exactSnapshot = encodeImportTemplate(
+        mapping: const CsvImportMapping(
+          dateColumn: 0,
+          amountColumn: 1,
+          title: DirectionalColumnMapping(single: 2),
+          noteColumn: 3,
+          invertSign: true,
+          fallbackCategoryId: 'archived-cat',
+        ),
+        config: config,
+        headerLineNumber: 1,
+        resolvedDateFormat: CsvDateFormat.ddMMyyyy,
+        resolvedNumberFormat: CsvNumberFormat.decimalComma,
+      );
+      await db
+          .into(db.importMappingTemplates)
+          .insert(
+            ImportMappingTemplate(
+              id: 'exact-template',
+              headerSignature: encodeHeaderSignature(
+                normalizedHeaderNames(const <CsvColumn>[
+                  CsvColumn(index: 0, label: 'Datum', rawName: 'Datum'),
+                  CsvColumn(index: 1, label: 'Betrag', rawName: 'Betrag'),
+                  CsvColumn(
+                    index: 2,
+                    label: 'Bezeichnung',
+                    rawName: 'Bezeichnung',
+                  ),
+                  CsvColumn(index: 3, label: 'Notiz', rawName: 'Notiz'),
+                ]),
+              ),
+              mappingSnapshot: exactSnapshot,
+              fallbackCategoryId: 'archived-cat',
+            ).toCompanion(),
+          );
+      final _WizardHarness harness = await _pumpWizard(
+        tester,
+        db,
+        file: _file(
+          'Datum;Betrag;Bezeichnung;Notiz\n'
+          '01.12.2026;-4,50;Kaffee;Kaffee\n',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      expect(find.text(l10n.importTemplateApplied(4)), findsOneWidget);
+      expect(
+        tester
+            .widget<Switch>(
+              find.byKey(const ValueKey<String>('import-invert-sign')),
+            )
+            .value,
+        isTrue,
+      );
+      // Archived fallback category is ignored ("Ohne Kategorie").
+      expect(find.text(l10n.captureWithoutCategory), findsWidgets);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-invert-sign')),
+      );
+      expect(find.text(l10n.importTemplateWillUpdate(4)), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-import-button')),
+      );
+      expect(find.text(l10n.importResultTitle), findsOneWidget);
+      final List<ImportMappingTemplate> templates = await harness.importRepo
+          .getMappingTemplates();
+      expect(templates, hasLength(1));
+      expect(templates.single.id, 'exact-template');
+      final ImportTemplatePayload updated = decodeImportTemplate(
+        templates.single.mappingSnapshot,
+      );
+      expect(updated.mapping.invertSign, isFalse);
+      expect(templates.single.fallbackCategoryId, isNull);
+    },
+  );
+
+  testWidgets(
+    'longest prefix template applies with appended columns unmapped and a full '
+    'signature template is added while prefix remains',
+    (WidgetTester tester) async {
+      final AppLocalizations l10n = await _l10n();
+      final String activeCategory = (await fx.addCategory(
+        id: 'active-cat-prefix',
+        name: 'Aktiv',
+      )).id;
+      final String prefixSnapshot = encodeImportTemplate(
+        mapping: CsvImportMapping(
+          dateColumn: 0,
+          amountColumn: 1,
+          title: const DirectionalColumnMapping(single: 2),
+          fallbackCategoryId: activeCategory,
+        ),
+        config: const CsvParseConfig(),
+        headerLineNumber: 1,
+        resolvedDateFormat: CsvDateFormat.ddMMyyyy,
+        resolvedNumberFormat: CsvNumberFormat.decimalComma,
+      );
+      await db
+          .into(db.importMappingTemplates)
+          .insert(
+            ImportMappingTemplate(
+              id: 'prefix-template',
+              headerSignature: encodeHeaderSignature(<String>[
+                'datum',
+                'betrag',
+                'bezeichnung',
+              ]),
+              mappingSnapshot: prefixSnapshot,
+              fallbackCategoryId: activeCategory,
+            ).toCompanion(),
+          );
+      final _WizardHarness harness = await _pumpWizard(
+        tester,
+        db,
+        file: _file(
+          'Datum;Betrag;Bezeichnung;Notiz\n'
+          '01.12.2026;-4,50;Kaffee;Zusatz\n',
+        ),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      expect(find.text(l10n.importTemplatePrefixApplied(3)), findsOneWidget);
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-next-button')),
+      );
+      await _tap(
+        tester,
+        find.byKey(const ValueKey<String>('import-import-button')),
+      );
+      expect(find.text(l10n.importResultTitle), findsOneWidget);
+      final List<ImportMappingTemplate> templates = await harness.importRepo
+          .getMappingTemplates();
+      expect(templates, hasLength(2));
+      final ImportMappingTemplate prefix = templates.singleWhere(
+        (ImportMappingTemplate template) => template.id == 'prefix-template',
+      );
+      expect(prefix.mappingSnapshot, prefixSnapshot);
+      final ImportMappingTemplate full = templates.singleWhere(
+        (ImportMappingTemplate template) => template.id != 'prefix-template',
+      );
+      expect(decodeHeaderSignature(full.headerSignature), <String>[
+        'datum',
+        'betrag',
+        'bezeichnung',
+        'notiz',
+      ]);
+      final ImportTemplatePayload fullPayload = decodeImportTemplate(
+        full.mappingSnapshot,
+      );
+      expect(fullPayload.mapping.noteColumn, isNull);
+    },
+  );
 
   testWidgets('wizard steps reflow at 200 % text in portrait and landscape', (
     WidgetTester tester,

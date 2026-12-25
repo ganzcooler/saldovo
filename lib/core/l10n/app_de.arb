@@ -1085,6 +1085,27 @@
   "importNoActiveAccountsTitle": "Keine aktiven Konten",
   "importNoActiveAccountsDescription": "Lege ein Konto an oder stelle ein archiviertes Konto wieder her.",
   "importCreateAccount": "Konto anlegen",
+  "importDetectedIbanLabel": "Erkannte eigene IBAN",
+  "importNoDetectedIban": "Keine eigene IBAN in der Datei erkannt.",
+  "importSaveAccountIban": "IBAN am Konto speichern",
+  "importTemplateApplied": "Zuordnungsvorlage angewendet ({count} Spalten). Alle Felder bleiben änderbar.",
+  "@importTemplateApplied": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "importTemplatePrefixApplied": "Präfix-Vorlage angewendet ({count} Spalten). Angehängte Spalten bleiben ungemappt.",
+  "@importTemplatePrefixApplied": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "importTemplateWillUpdate": "Zuordnungsvorlage wird beim Import aktualisiert ({count} Spalten).",
+  "@importTemplateWillUpdate": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "importMappingDateLabel": "Datum (Buchungstag)",
   "importMappingValueDateLabel": "Wertstellung (Fallback)",
   "importMappingAmountLabel": "Betrag",
@@ -1098,6 +1119,8 @@
   "importMappingCurrencyLabel": "Währung",
   "importMappingStatusLabel": "Status",
   "importMappingDirectionLabel": "Richtung",
+  "importMappingOwnIbanLabel": "Eigene IBAN",
+  "importMappingCounterIbanLabel": "Gegen-IBAN",
   "importMappingNone": "Nicht zugeordnet",
   "importMappingTitleDirectional": "Bezeichnung je Richtung",
   "importMappingPayeeDirectional": "Empfänger je Richtung",

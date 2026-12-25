@@ -7,6 +7,7 @@ class ControllableImportRepository implements ImportRepository {
   ControllableImportRepository(this.inner);
 
   final ImportRepository inner;
+  bool failGetMappingTemplates = false;
   bool failGetBatches = false;
   bool failGetBatch = false;
   bool failGetProblems = false;
@@ -26,6 +27,14 @@ class ControllableImportRepository implements ImportRepository {
       importHash: importHash,
       occurrence: occurrence,
     );
+  }
+
+  @override
+  Future<List<ImportMappingTemplate>> getMappingTemplates() async {
+    if (failGetMappingTemplates) {
+      throw const StorageFailure();
+    }
+    return inner.getMappingTemplates();
   }
 
   @override
@@ -83,6 +92,8 @@ class ControllableImportRepository implements ImportRepository {
     required ImportBatch batch,
     required List<ImportProblem> problems,
     required List<Transaction> transactions,
+    ImportMappingTemplate? mappingTemplate,
+    String? accountIban,
     DateTime? now,
     void Function(int processed, int total)? onProgress,
   }) async {
@@ -93,6 +104,8 @@ class ControllableImportRepository implements ImportRepository {
       batch: batch,
       problems: problems,
       transactions: transactions,
+      mappingTemplate: mappingTemplate,
+      accountIban: accountIban,
       now: now,
       onProgress: onProgress,
     );

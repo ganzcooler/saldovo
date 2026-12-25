@@ -1,4 +1,5 @@
 import '../../../core/domain/name_key.dart';
+import '../../accounts/domain/account_validation.dart';
 import '../../transactions/domain/transaction.dart';
 import 'csv_amount_parser.dart';
 import 'csv_date_parser.dart';
@@ -207,6 +208,7 @@ class CsvValidationRequest {
     required this.activeCategories,
     required this.lastUsedCategoryIdsByKey,
     required this.activeImportSlots,
+    this.ownAccountIbans = const <String>{},
     this.maxRows,
   });
 
@@ -221,6 +223,10 @@ class CsvValidationRequest {
   final List<CsvCategoryOption> activeCategories;
   final Map<String, String?> lastUsedCategoryIdsByKey;
   final Set<String> activeImportSlots;
+
+  /// Normalized stored IBANs of all own accounts (active and archived), used
+  /// only to skip rows whose mapped counter-IBAN matches one of them.
+  final Set<String> ownAccountIbans;
 
   /// Preview limit. `null` validates every row.
   final int? maxRows;
@@ -305,6 +311,8 @@ List<CsvBlockingIssue> validateCsvMapping(
     if (mapping.currencyColumn != null) mapping.currencyColumn!,
     if (mapping.statusColumn != null) mapping.statusColumn!,
     if (mapping.directionColumn != null) mapping.directionColumn!,
+    if (mapping.ownIbanColumn != null) mapping.ownIbanColumn!,
+    if (mapping.counterIbanColumn != null) mapping.counterIbanColumn!,
   ];
   if (indices.any((int index) => index < 0 || index >= columnCount)) {
     issues.add(
@@ -537,6 +545,7 @@ CsvValidationResult validateCsvRows(
         fallbackCategoryId: fallbackCategoryId,
         lastUsedCategoryIdsByKey: request.lastUsedCategoryIdsByKey,
         activeImportSlots: request.activeImportSlots,
+        ownAccountIbans: request.ownAccountIbans,
         occurrenceByHash: occurrenceByHash,
       ),
     );
@@ -569,6 +578,7 @@ CsvValidatedRow _validateRecord({
   required String? fallbackCategoryId,
   required Map<String, String?> lastUsedCategoryIdsByKey,
   required Set<String> activeImportSlots,
+  required Set<String> ownAccountIbans,
   required Map<String, int> occurrenceByHash,
 }) {
   final List<CsvRowProblem> problems = <CsvRowProblem>[];
@@ -679,6 +689,54 @@ CsvValidatedRow _validateRecord({
       ),
     );
     // Parse amount/title best effort for preview without adding errors.
+    CsvValidatedRow? preview;
+    try {
+      preview = _parseRowContent(
+        record: record,
+        mapping: mapping,
+        today: today,
+        dateFormat: dateFormat,
+        numberFormat: numberFormat,
+        headerCurrencyCode: headerCurrencyCode,
+        activeByNameKey: activeByNameKey,
+        activeByIdName: activeByIdName,
+        activeById: activeById,
+        fallbackCategoryId: fallbackCategoryId,
+        lastUsedCategoryIdsByKey: lastUsedCategoryIdsByKey,
+        effectiveDate: effectiveDate,
+        usedValueDate: usedValueDate,
+        statusUnknown: false,
+        skipOnly: true,
+        problems: problems,
+      );
+    } on Object {
+      preview = null;
+    }
+    return build(
+      state: CsvRowState.skipped,
+      date: preview?.date ?? effectiveDate,
+      type: preview?.type,
+      amountCents: preview?.amountCents,
+      title: preview?.title,
+      payee: preview?.payee,
+      note: preview?.note,
+      categoryId: preview?.categoryId,
+      categorySource: preview?.categorySource,
+      categoryKey: preview?.categoryKey,
+    );
+  }
+
+  final String? counterIban = normalizeIban(
+    _cell(record, mapping.counterIbanColumn),
+  );
+  if (counterIban != null && ownAccountIbans.contains(counterIban)) {
+    problems.add(
+      const CsvRowProblem(
+        severity: ImportProblemSeverity.skipped,
+        code: 'ownTransfer',
+        message: 'Umbuchung zwischen eigenen Konten – in v1 manuell erfassen',
+      ),
+    );
     CsvValidatedRow? preview;
     try {
       preview = _parseRowContent(

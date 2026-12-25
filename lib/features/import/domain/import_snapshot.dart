@@ -6,6 +6,73 @@ import 'csv_encoding.dart';
 import 'csv_models.dart';
 import 'csv_parser.dart';
 
+Map<String, Object?> csvMappingToJson(CsvImportMapping mapping) {
+  return <String, Object?>{
+    'date': mapping.dateColumn,
+    'valueDate': mapping.valueDateColumn,
+    'amount': mapping.amountColumn,
+    'debit': mapping.debitColumn,
+    'credit': mapping.creditColumn,
+    'additionalAmount': mapping.additionalAmountColumn,
+    'title': <String, Object?>{
+      'single': mapping.title.single,
+      'income': mapping.title.income,
+      'expense': mapping.title.expense,
+    },
+    'payee': <String, Object?>{
+      'single': mapping.payee.single,
+      'income': mapping.payee.income,
+      'expense': mapping.payee.expense,
+    },
+    'note': mapping.noteColumn,
+    'category': mapping.categoryColumn,
+    'currency': mapping.currencyColumn,
+    'status': mapping.statusColumn,
+    'direction': mapping.directionColumn,
+    'ownIban': mapping.ownIbanColumn,
+    'counterIban': mapping.counterIbanColumn,
+    'invertSign': mapping.invertSign,
+    'fallbackCategoryId': mapping.fallbackCategoryId,
+  };
+}
+
+int? _intOrNull(Object? value) => value is int ? value : null;
+
+DirectionalColumnMapping _directionalFromJson(Object? raw) {
+  if (raw is! Map) {
+    return const DirectionalColumnMapping();
+  }
+  return DirectionalColumnMapping(
+    single: _intOrNull(raw['single']),
+    income: _intOrNull(raw['income']),
+    expense: _intOrNull(raw['expense']),
+  );
+}
+
+CsvImportMapping csvMappingFromJson(Map<String, Object?> mapping) {
+  return CsvImportMapping(
+    dateColumn: _intOrNull(mapping['date']),
+    valueDateColumn: _intOrNull(mapping['valueDate']),
+    amountColumn: _intOrNull(mapping['amount']),
+    debitColumn: _intOrNull(mapping['debit']),
+    creditColumn: _intOrNull(mapping['credit']),
+    additionalAmountColumn: _intOrNull(mapping['additionalAmount']),
+    title: _directionalFromJson(mapping['title']),
+    payee: _directionalFromJson(mapping['payee']),
+    noteColumn: _intOrNull(mapping['note']),
+    categoryColumn: _intOrNull(mapping['category']),
+    currencyColumn: _intOrNull(mapping['currency']),
+    statusColumn: _intOrNull(mapping['status']),
+    directionColumn: _intOrNull(mapping['direction']),
+    ownIbanColumn: _intOrNull(mapping['ownIban']),
+    counterIbanColumn: _intOrNull(mapping['counterIban']),
+    invertSign: mapping['invertSign'] == true,
+    fallbackCategoryId: mapping['fallbackCategoryId'] is String
+        ? mapping['fallbackCategoryId']! as String
+        : null,
+  );
+}
+
 /// Encodes the read-only mapping snapshot stored with an import batch.
 String encodeImportSnapshot({
   required CsvImportMapping mapping,
@@ -27,31 +94,7 @@ String encodeImportSnapshot({
     'dateFormat': (config.dateFormatOverride ?? resolvedDateFormat)?.name,
     'numberFormat': (config.numberFormatOverride ?? resolvedNumberFormat)?.name,
     'columns': columns.map((CsvColumn c) => c.label).toList(growable: false),
-    'mapping': <String, Object?>{
-      'date': mapping.dateColumn,
-      'valueDate': mapping.valueDateColumn,
-      'amount': mapping.amountColumn,
-      'debit': mapping.debitColumn,
-      'credit': mapping.creditColumn,
-      'additionalAmount': mapping.additionalAmountColumn,
-      'title': <String, Object?>{
-        'single': mapping.title.single,
-        'income': mapping.title.income,
-        'expense': mapping.title.expense,
-      },
-      'payee': <String, Object?>{
-        'single': mapping.payee.single,
-        'income': mapping.payee.income,
-        'expense': mapping.payee.expense,
-      },
-      'note': mapping.noteColumn,
-      'category': mapping.categoryColumn,
-      'currency': mapping.currencyColumn,
-      'status': mapping.statusColumn,
-      'direction': mapping.directionColumn,
-      'invertSign': mapping.invertSign,
-      'fallbackCategoryId': mapping.fallbackCategoryId,
-    },
+    'mapping': csvMappingToJson(mapping),
   };
   return jsonEncode(data);
 }

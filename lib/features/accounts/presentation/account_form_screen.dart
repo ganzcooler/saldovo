@@ -38,9 +38,16 @@ enum _FieldError {
 /// One-step account creation form shared by onboarding, the start page empty
 /// state and capture's blocked state.
 class AccountFormScreen extends StatefulWidget {
-  const AccountFormScreen({super.key, required this.onSubmit});
+  const AccountFormScreen({
+    super.key,
+    required this.onSubmit,
+    this.initialIban,
+  });
 
   final AccountFormSubmit onSubmit;
+
+  /// Optional prefilled IBAN, e.g. detected during CSV import.
+  final String? initialIban;
 
   @override
   State<AccountFormScreen> createState() => _AccountFormScreenState();
@@ -49,7 +56,7 @@ class AccountFormScreen extends StatefulWidget {
 class _AccountFormScreenState extends State<AccountFormScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _balanceController = TextEditingController();
-  final TextEditingController _ibanController = TextEditingController();
+  late final TextEditingController _ibanController;
   final FocusNode _nameFocus = FocusNode();
   final FocusNode _balanceFocus = FocusNode();
   final FocusNode _dateFocus = FocusNode();
@@ -64,6 +71,12 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
   Map<_FormField, _FieldError> _errors = <_FormField, _FieldError>{};
   bool _saving = false;
   Object? _saveError;
+
+  @override
+  void initState() {
+    super.initState();
+    _ibanController = TextEditingController(text: widget.initialIban ?? '');
+  }
 
   @override
   void dispose() {

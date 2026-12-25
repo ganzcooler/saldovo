@@ -11,11 +11,14 @@ import 'account_queries.dart';
 
 /// Route wrapper for creating a regular account after onboarding.
 class AccountCreateScreen extends ConsumerWidget {
-  const AccountCreateScreen({super.key});
+  const AccountCreateScreen({super.key, this.initialIban});
+
+  final String? initialIban;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AccountFormScreen(
+      initialIban: initialIban,
       onSubmit: (AccountOpening opening) async {
         final ProviderContainer container = ProviderScope.containerOf(
           context,

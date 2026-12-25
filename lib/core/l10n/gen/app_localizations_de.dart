@@ -2342,6 +2342,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get importCreateAccount => 'Konto anlegen';
 
   @override
+  String get importDetectedIbanLabel => 'Erkannte eigene IBAN';
+
+  @override
+  String get importNoDetectedIban => 'Keine eigene IBAN in der Datei erkannt.';
+
+  @override
+  String get importSaveAccountIban => 'IBAN am Konto speichern';
+
+  @override
+  String importTemplateApplied(int count) {
+    return 'Zuordnungsvorlage angewendet ($count Spalten). Alle Felder bleiben änderbar.';
+  }
+
+  @override
+  String importTemplatePrefixApplied(int count) {
+    return 'Präfix-Vorlage angewendet ($count Spalten). Angehängte Spalten bleiben ungemappt.';
+  }
+
+  @override
+  String importTemplateWillUpdate(int count) {
+    return 'Zuordnungsvorlage wird beim Import aktualisiert ($count Spalten).';
+  }
+
+  @override
   String get importMappingDateLabel => 'Datum (Buchungstag)';
 
   @override
@@ -2379,6 +2403,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get importMappingDirectionLabel => 'Richtung';
+
+  @override
+  String get importMappingOwnIbanLabel => 'Eigene IBAN';
+
+  @override
+  String get importMappingCounterIbanLabel => 'Gegen-IBAN';
 
   @override
   String get importMappingNone => 'Nicht zugeordnet';

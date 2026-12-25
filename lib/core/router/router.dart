@@ -160,11 +160,13 @@ class MonthlyReportRoute extends GoRouteData with $MonthlyReportRoute {
 
 @TypedGoRoute<AccountCreateRoute>(path: '/accounts/new')
 class AccountCreateRoute extends GoRouteData with $AccountCreateRoute {
-  const AccountCreateRoute();
+  const AccountCreateRoute({this.initialIban});
+
+  final String? initialIban;
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>
-      const AccountCreateScreen();
+      AccountCreateScreen(initialIban: initialIban);
 }
 
 @TypedGoRoute<AccountEditRoute>(path: '/accounts/:accountId/edit')

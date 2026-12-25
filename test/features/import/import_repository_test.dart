@@ -4,6 +4,7 @@ import 'package:saldovo/core/database/app_database.dart';
 import 'package:saldovo/core/errors/app_failure.dart';
 import 'package:saldovo/features/import/data/drift_import_repository.dart';
 import 'package:saldovo/features/import/domain/import_hash.dart';
+import 'package:saldovo/features/import/domain/import_templates.dart';
 import 'package:saldovo/features/import/domain/import_models.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
@@ -66,6 +67,7 @@ void main() {
   Transaction imported({
     String id = 'tx-1',
     String account = '',
+    String batchId = 'batch-1',
     int occurrence = 0,
     int amountCents = 1000,
   }) {
@@ -76,7 +78,7 @@ void main() {
       occurredAt: '2026-12-01T00:00',
       accountId: account.isEmpty ? accountId : account,
       title: 'Import',
-      importBatchId: 'batch-1',
+      importBatchId: batchId,
       importHash: hash,
       importOccurrence: occurrence,
     );
@@ -402,4 +404,169 @@ void main() {
       );
     },
   );
+
+  ImportMappingTemplate template({
+    required String id,
+    required List<String> normalizedHeaders,
+    required String snapshot,
+    String? fallbackCategoryId,
+  }) {
+    return ImportMappingTemplate(
+      id: id,
+      headerSignature: encodeHeaderSignature(normalizedHeaders),
+      mappingSnapshot: snapshot,
+      fallbackCategoryId: fallbackCategoryId,
+    );
+  }
+
+  test('commits templates and account IBAN atomically; updates exact signature '
+      'and preserves shorter prefix templates', () async {
+    const String shortId = 'tpl-short';
+    const String fullId = 'tpl-full';
+    await repo.commitBatch(
+      batch: batch(id: 'batch-short'),
+      problems: const <ImportProblem>[],
+      transactions: const <Transaction>[],
+      mappingTemplate: template(
+        id: shortId,
+        normalizedHeaders: <String>['datum'],
+        snapshot: '{"v":1}',
+      ),
+    );
+    expect((await repo.getMappingTemplates()).map((t) => t.id), <String>[
+      shortId,
+    ]);
+
+    await repo.commitBatch(
+      batch: batch(id: 'batch-full'),
+      problems: const <ImportProblem>[],
+      transactions: const <Transaction>[],
+      mappingTemplate: template(
+        id: fullId,
+        normalizedHeaders: <String>['datum', 'betrag'],
+        snapshot: '{"v":1}',
+      ),
+      accountIban: 'de89 3704 0044 0532 0130 00',
+    );
+    List<ImportMappingTemplate> templates = await repo.getMappingTemplates();
+    expect(templates.length, 2);
+    expect(templates.map((t) => t.id).toSet(), <String>{shortId, fullId});
+    AccountRow accountRow = (await db.select(db.accounts).get()).firstWhere(
+      (AccountRow row) => row.id == accountId,
+    );
+    expect(accountRow.iban, 'DE89370400440532013000');
+
+    // Importing again with the full signature updates that template only.
+    await repo.commitBatch(
+      batch: batch(id: 'batch-full-2'),
+      problems: const <ImportProblem>[],
+      transactions: const <Transaction>[],
+      mappingTemplate: template(
+        id: 'tpl-full-new-id',
+        normalizedHeaders: <String>['datum', 'betrag'],
+        snapshot: '{"v":2}',
+      ),
+    );
+    templates = await repo.getMappingTemplates();
+    expect(templates.length, 2);
+    final ImportMappingTemplate short = templates.singleWhere(
+      (ImportMappingTemplate t) => t.id == shortId,
+    );
+    expect(short.mappingSnapshot, '{"v":1}');
+    final ImportMappingTemplate full = templates.singleWhere(
+      (ImportMappingTemplate t) => t.id == fullId,
+    );
+    expect(full.mappingSnapshot, '{"v":2}');
+  });
+
+  test('failed commit rolls back template and account IBAN changes', () async {
+    await fx.addImportBatch(id: 'batch-rollback', accountId: accountId);
+    await expectLater(
+      repo.commitBatch(
+        batch: batch(id: 'batch-rollback'),
+        problems: const <ImportProblem>[],
+        transactions: <Transaction>[imported(batchId: 'batch-rollback')],
+        mappingTemplate: template(
+          id: 'tpl-rollback',
+          normalizedHeaders: <String>['datum'],
+          snapshot: '{"v":1}',
+        ),
+        accountIban: 'DE89370400440532013000',
+      ),
+      throwsA(isA<StorageFailure>()),
+    );
+    final AccountRow accountRow = (await db.select(db.accounts).get())
+        .firstWhere((AccountRow row) => row.id == accountId);
+    expect(accountRow.iban, isNull);
+    expect(await repo.getMappingTemplates(), isEmpty);
+    expect(await db.select(db.transactions).get(), isEmpty);
+  });
+
+  test('rejects invalid, duplicate and conflicting account IBAN without partial commit', () async {
+    await fx.addAccount(
+      id: 'iban-other',
+      name: 'Anderes',
+      iban: 'GB82WEST12345698765432',
+    );
+    await expectLater(
+      repo.commitBatch(
+        batch: batch(id: 'batch-invalid'),
+        problems: const <ImportProblem>[],
+        transactions: <Transaction>[imported(batchId: 'batch-invalid')],
+        mappingTemplate: template(
+          id: 'tpl-invalid',
+          normalizedHeaders: <String>['datum'],
+          snapshot: '{}',
+        ),
+        accountIban: 'not-an-iban',
+      ),
+      throwsA(
+        isA<ValidationFailure>().having(
+          (ValidationFailure f) => f.field,
+          'field',
+          'iban',
+        ),
+      ),
+    );
+    await expectLater(
+      repo.commitBatch(
+        batch: batch(id: 'batch-duplicate'),
+        problems: const <ImportProblem>[],
+        transactions: <Transaction>[imported(batchId: 'batch-duplicate')],
+        accountIban: 'GB82WEST12345698765432',
+      ),
+      throwsA(
+        isA<ValidationFailure>().having(
+          (ValidationFailure f) => f.field,
+          'field',
+          'ibanDuplicate',
+        ),
+      ),
+    );
+    await rawInsert(
+      db,
+      "UPDATE accounts SET iban = 'DE89370400440532013000' "
+      "WHERE id = '$accountId'",
+    );
+    await expectLater(
+      repo.commitBatch(
+        batch: batch(id: 'batch-conflict'),
+        problems: const <ImportProblem>[],
+        transactions: <Transaction>[imported(batchId: 'batch-conflict')],
+        accountIban: 'FR1420041010050500013M02606',
+      ),
+      throwsA(
+        isA<ValidationFailure>().having(
+          (ValidationFailure f) => f.field,
+          'field',
+          'ibanConflict',
+        ),
+      ),
+    );
+    expect(await repo.getMappingTemplates(), isEmpty);
+    expect(await db.select(db.transactions).get(), isEmpty);
+    expect(await repo.getBatch('batch-invalid'), isNull);
+    expect(await repo.getBatch('batch-duplicate'), isNull);
+    expect(await repo.getBatch('batch-conflict'), isNull);
+  });
 }

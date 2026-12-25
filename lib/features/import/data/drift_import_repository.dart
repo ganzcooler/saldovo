@@ -5,6 +5,7 @@ import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../core/time/wall_clock.dart';
+import '../../accounts/domain/account_validation.dart';
 import '../../transactions/data/mappers/transaction_mapper.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/domain/transaction_repository.dart';
@@ -32,6 +33,22 @@ class DriftImportRepository implements ImportRepository {
       importHash: importHash,
       occurrence: occurrence,
     );
+  }
+
+  @override
+  Future<List<ImportMappingTemplate>> getMappingTemplates() {
+    return guardStorage(() async {
+      final List<ImportMappingTemplateRow> rows =
+          await (_db.select(_db.importMappingTemplates)
+                ..orderBy(<OrderClauseGenerator<$ImportMappingTemplatesTable>>[
+                  (ImportMappingTemplates tbl) =>
+                      OrderingTerm.asc(tbl.headerSignature),
+                ]))
+              .get();
+      return rows
+          .map((ImportMappingTemplateRow row) => row.toDomain())
+          .toList();
+    });
   }
 
   @override
@@ -170,30 +187,41 @@ class DriftImportRepository implements ImportRepository {
     required ImportBatch batch,
     required List<ImportProblem> problems,
     required List<Transaction> transactions,
+    ImportMappingTemplate? mappingTemplate,
+    String? accountIban,
     DateTime? now,
     void Function(int processed, int total)? onProgress,
   }) async {
     final DateTime effectiveNow = now ?? DateTime.now();
     try {
       await guardStorage(() async {
-        final AccountRow? account =
-            await (_db.select(_db.accounts)
-                  ..where((Accounts tbl) => tbl.id.equals(batch.accountId)))
-                .getSingleOrNull();
-        if (account == null) {
-          throw const ValidationFailure(field: 'account');
-        }
-        if (account.archivedAt != null) {
-          throw const ValidationFailure(field: 'accountArchived');
-        }
-        _validateCommitTransactions(
-          batch: batch,
-          transactions: transactions,
-          now: effectiveNow,
-        );
         final int total = transactions.length;
         await _db.transaction(() async {
+          final AccountRow? account =
+              await (_db.select(_db.accounts)
+                    ..where((Accounts tbl) => tbl.id.equals(batch.accountId)))
+                  .getSingleOrNull();
+          if (account == null) {
+            throw const ValidationFailure(field: 'account');
+          }
+          if (account.archivedAt != null) {
+            throw const ValidationFailure(field: 'accountArchived');
+          }
+          _validateCommitTransactions(
+            batch: batch,
+            transactions: transactions,
+            now: effectiveNow,
+          );
+          if (accountIban != null) {
+            await _validateAndSaveAccountIban(
+              account: account,
+              rawIban: accountIban,
+            );
+          }
           await _insertBatchWithProblems(batch, problems);
+          if (mappingTemplate != null) {
+            await _upsertMappingTemplate(mappingTemplate);
+          }
           const int chunkSize = 500;
           int processed = 0;
           onProgress?.call(0, total);
@@ -237,6 +265,57 @@ class DriftImportRepository implements ImportRepository {
         stackTrace: stackTrace,
       );
     }
+  }
+
+  Future<void> _validateAndSaveAccountIban({
+    required AccountRow account,
+    required String rawIban,
+  }) async {
+    final String? normalized = normalizeIban(rawIban);
+    if (normalized == null || !isValidIban(normalized)) {
+      throw const ValidationFailure(field: 'iban');
+    }
+    final String? existing = account.iban;
+    if (existing != null && existing != normalized) {
+      throw const ValidationFailure(field: 'ibanConflict');
+    }
+    if (existing == normalized) {
+      return;
+    }
+    final AccountRow? conflict =
+        await (_db.select(_db.accounts)
+              ..where((Accounts tbl) => tbl.iban.equals(normalized))
+              ..limit(1))
+            .getSingleOrNull();
+    if (conflict != null && conflict.id != account.id) {
+      throw const ValidationFailure(field: 'ibanDuplicate');
+    }
+    await (_db.update(_db.accounts)
+          ..where((Accounts tbl) => tbl.id.equals(account.id)))
+        .write(AccountsCompanion(iban: Value(normalized)));
+  }
+
+  Future<void> _upsertMappingTemplate(ImportMappingTemplate template) async {
+    final ImportMappingTemplateRow? existing =
+        await (_db.select(_db.importMappingTemplates)
+              ..where(
+                (ImportMappingTemplates tbl) =>
+                    tbl.headerSignature.equals(template.headerSignature),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (existing != null) {
+      await (_db.update(_db.importMappingTemplates)
+            ..where((ImportMappingTemplates tbl) => tbl.id.equals(existing.id)))
+          .write(
+            ImportMappingTemplatesCompanion(
+              mappingSnapshot: Value(template.mappingSnapshot),
+              fallbackCategoryId: Value(template.fallbackCategoryId),
+            ),
+          );
+      return;
+    }
+    await _db.into(_db.importMappingTemplates).insert(template.toCompanion());
   }
 
   void _validateCommitTransactions({

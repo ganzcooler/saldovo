@@ -128,6 +128,8 @@ class CsvImportMapping {
     this.currencyColumn,
     this.statusColumn,
     this.directionColumn,
+    this.ownIbanColumn,
+    this.counterIbanColumn,
     this.invertSign = false,
     this.fallbackCategoryId,
   });
@@ -145,6 +147,8 @@ class CsvImportMapping {
   final int? currencyColumn;
   final int? statusColumn;
   final int? directionColumn;
+  final int? ownIbanColumn;
+  final int? counterIbanColumn;
   final bool invertSign;
   final String? fallbackCategoryId;
 
@@ -170,6 +174,8 @@ class CsvImportMapping {
     Object? currencyColumn = _unset,
     Object? statusColumn = _unset,
     Object? directionColumn = _unset,
+    Object? ownIbanColumn = _unset,
+    Object? counterIbanColumn = _unset,
     bool? invertSign,
     Object? fallbackCategoryId = _unset,
   }) {
@@ -209,6 +215,12 @@ class CsvImportMapping {
       directionColumn: identical(directionColumn, _unset)
           ? this.directionColumn
           : directionColumn as int?,
+      ownIbanColumn: identical(ownIbanColumn, _unset)
+          ? this.ownIbanColumn
+          : ownIbanColumn as int?,
+      counterIbanColumn: identical(counterIbanColumn, _unset)
+          ? this.counterIbanColumn
+          : counterIbanColumn as int?,
       invertSign: invertSign ?? this.invertSign,
       fallbackCategoryId: identical(fallbackCategoryId, _unset)
           ? this.fallbackCategoryId
