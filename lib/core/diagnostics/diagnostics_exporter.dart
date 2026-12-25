@@ -10,6 +10,7 @@ import '../database/app_database.dart';
 import '../errors/app_failure.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../lifecycle/system_surface_guard.dart';
+import '../storage/app_storage_paths.dart';
 
 part 'diagnostics_exporter.g.dart';
 
@@ -48,7 +49,9 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
         );
       }
 
-      final Directory logsDirectory = Directory(p.join(support.path, 'logs'));
+      final Directory logsDirectory = Directory(
+        p.join(support.path, AppStoragePaths.logsDirectoryName),
+      );
       List<File> logFiles = const <File>[];
       if (await logsDirectory.exists()) {
         logFiles = await logsDirectory
@@ -76,7 +79,10 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
           '${now.minute.toString().padLeft(2, '0')}'
           '${now.second.toString().padLeft(2, '0')}';
       final File exportFile = File(
-        p.join(temp.path, 'saldovo-diagnostics-$stamp.txt'),
+        p.join(
+          temp.path,
+          '${AppStoragePaths.diagnosticsExportPrefix}$stamp.txt',
+        ),
       );
       await exportFile.writeAsString(contents.toString(), flush: true);
       await _surfaceGuard.run(

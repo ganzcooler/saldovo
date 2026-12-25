@@ -14,9 +14,8 @@ import '../../../core/widgets/app_inline_error.dart';
 import '../../../core/widgets/app_progress.dart';
 import '../../../core/widgets/app_screen_scaffold.dart';
 import '../../../core/widgets/error_banner.dart';
+import '../../app_lock/data/app_lock_gate_provider.dart';
 import '../../app_lock/domain/app_lock_authenticator.dart';
-import '../../app_lock/presentation/app_lock_controller.dart';
-import '../../app_lock/presentation/app_lock_messages.dart';
 import '../../backup/presentation/backup_create_screen.dart';
 
 /// Mehr → Daten → Alle Daten löschen.
@@ -34,7 +33,7 @@ class _DataResetScreenState extends ConsumerState<DataResetScreen> {
   bool _openingBackup = false;
   bool _confirmed = false;
   bool _starting = false;
-  AppLockIssue? _authIssue;
+  AppLockAuthResult? _authIssue;
   Object? _accessError;
 
   @override
@@ -53,16 +52,9 @@ class _DataResetScreenState extends ConsumerState<DataResetScreen> {
       _accessError = null;
       _authIssue = null;
     });
-    final AppLockController controller = ref.read(
-      appLockControllerProvider.notifier,
-    );
+    final bool enabled;
     try {
-      final AppLockState current = ref.read(appLockControllerProvider);
-      if (current.settingsLoadError != null) {
-        await controller.refreshSettings();
-      } else if (!current.initialized) {
-        await controller.ensureInitialized();
-      }
+      enabled = await ref.read(appLockGateProvider).isEnabled();
     } on Object catch (error) {
       if (!mounted) {
         return;
@@ -76,25 +68,14 @@ class _DataResetScreenState extends ConsumerState<DataResetScreen> {
     if (!mounted) {
       return;
     }
-    final AppLockState state = ref.read(appLockControllerProvider);
-    if (state.settingsLoadError != null) {
-      setState(() {
-        _checkingAccess = false;
-        _accessError = state.settingsLoadError;
-      });
-      return;
-    }
-    if (!state.settings.enabled) {
+    if (!enabled) {
       setState(() {
         _checkingAccess = false;
         _authorized = true;
       });
       return;
     }
-    setState(() {
-      _checkingAccess = false;
-      _authenticating = true;
-    });
+    setState(() => _checkingAccess = false);
     await _authenticate();
   }
 
@@ -108,49 +89,30 @@ class _DataResetScreenState extends ConsumerState<DataResetScreen> {
       _authIssue = null;
     });
     final AppLockAuthResult result = await ref
-        .read(appLockControllerProvider.notifier)
-        .verifyDeviceCredential(reason: reason);
+        .read(appLockGateProvider)
+        .authenticate(reason: reason);
     if (!mounted) {
       return;
     }
-    switch (result) {
-      case AppLockAuthResult.authenticated:
-        setState(() {
-          _authenticating = false;
-          _authorized = true;
-          _authIssue = null;
-        });
-      case AppLockAuthResult.canceled:
-        setState(() {
-          _authenticating = false;
-          _authorized = false;
-          _authIssue = null;
-        });
-      case AppLockAuthResult.lockout:
-        setState(() {
-          _authenticating = false;
-          _authorized = false;
-          _authIssue = AppLockIssue.lockout;
-        });
-      case AppLockAuthResult.noDeviceCredential:
-        setState(() {
-          _authenticating = false;
-          _authorized = false;
-          _authIssue = AppLockIssue.noDeviceCredential;
-        });
-      case AppLockAuthResult.noBiometricHardware:
-        setState(() {
-          _authenticating = false;
-          _authorized = false;
-          _authIssue = AppLockIssue.noBiometricHardware;
-        });
-      case AppLockAuthResult.failed:
-        setState(() {
-          _authenticating = false;
-          _authorized = false;
-          _authIssue = AppLockIssue.failed;
-        });
-    }
+    setState(() {
+      _authenticating = false;
+      _authorized = result == AppLockAuthResult.authenticated;
+      _authIssue = result == AppLockAuthResult.authenticated ? null : result;
+    });
+  }
+
+  String? _authIssueMessage(AppLocalizations l10n) {
+    return switch (_authIssue) {
+      null ||
+      AppLockAuthResult.authenticated ||
+      AppLockAuthResult.canceled => null,
+      AppLockAuthResult.lockout => l10n.appLockLockoutMessage,
+      AppLockAuthResult.noDeviceCredential =>
+        l10n.appLockNoDeviceCredentialMessage,
+      AppLockAuthResult.noBiometricHardware =>
+        l10n.appLockNoBiometricHardwareMessage,
+      AppLockAuthResult.failed => l10n.appLockSettingsAuthFailedMessage,
+    };
   }
 
   Future<void> _openBackup() async {
@@ -240,11 +202,11 @@ class _DataResetScreenState extends ConsumerState<DataResetScreen> {
               l10n.dataResetAuthRequired,
               style: SaldovoTypography.body.copyWith(color: colors.ink),
             ),
-            if (_authIssue != null) ...<Widget>[
+            if (_authIssueMessage(l10n) case final String message) ...<Widget>[
               const SizedBox(height: SaldovoSpacing.sm),
               AppInlineError(
                 key: const ValueKey<String>('data-reset-auth-issue'),
-                message: appLockSettingsIssueMessage(_authIssue!, l10n),
+                message: message,
               ),
             ],
             const SizedBox(height: SaldovoSpacing.lg),

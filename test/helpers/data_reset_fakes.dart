@@ -1,7 +1,20 @@
 import 'dart:async';
 
 import 'package:saldovo/core/database/app_database.dart';
+import 'package:saldovo/core/diagnostics/diagnostics_exporter.dart';
 import 'package:saldovo/features/data_reset/data/data_reset_service.dart';
+
+class FakeDiagnosticsExporter implements DiagnosticsExporter {
+  int calls = 0;
+  Object? lastError;
+
+  @override
+  Future<String> export({Object? lastError}) async {
+    calls++;
+    this.lastError = lastError;
+    return '/tmp/diagnostics.txt';
+  }
+}
 
 /// Configurable Data Reset runner for widget and bootstrap tests.
 class FakeDataResetRunner implements DataResetRunner {

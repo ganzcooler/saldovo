@@ -323,12 +323,6 @@ class AppLockController extends _$AppLockController {
     return attempt();
   }
 
-  /// Requests a fresh device authentication for a sensitive action such as
-  /// Data Reset while App Lock is enabled. Does not change the lock state.
-  Future<AppLockAuthResult> verifyDeviceCredential({required String reason}) {
-    return _authenticate(reason);
-  }
-
   /// Clears in-memory lock state after a Data Reset removed device settings.
   void resetAfterDataReset() {
     _hydrateFuture = null;

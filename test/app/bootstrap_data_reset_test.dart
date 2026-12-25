@@ -28,18 +28,6 @@ import 'package:saldovo/features/start/presentation/start_screen.dart';
 import '../helpers/data_reset_fakes.dart';
 import '../helpers/database_fixture.dart';
 
-class _FakeDiagnosticsExporter implements DiagnosticsExporter {
-  int calls = 0;
-  Object? lastError;
-
-  @override
-  Future<String> export({Object? lastError}) async {
-    calls++;
-    this.lastError = lastError;
-    return '/tmp/diagnostics.txt';
-  }
-}
-
 Future<void> _pumpUntil(
   WidgetTester tester,
   bool Function() condition, {
@@ -301,7 +289,7 @@ void main() {
           await preferences.clear();
           return freshDb;
         };
-      final _FakeDiagnosticsExporter exporter = _FakeDiagnosticsExporter();
+      final FakeDiagnosticsExporter exporter = FakeDiagnosticsExporter();
 
       await tester.pumpWidget(
         ProviderScope(

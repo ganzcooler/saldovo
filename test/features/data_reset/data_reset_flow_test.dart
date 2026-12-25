@@ -31,18 +31,6 @@ import '../../helpers/data_reset_fakes.dart';
 import '../../helpers/database_fixture.dart';
 import '../../helpers/fake_app_lock.dart';
 
-class _FakeDiagnosticsExporter implements DiagnosticsExporter {
-  int calls = 0;
-  Object? lastError;
-
-  @override
-  Future<String> export({Object? lastError}) async {
-    calls++;
-    this.lastError = lastError;
-    return '/tmp/diagnostics.txt';
-  }
-}
-
 Future<AppLocalizations> _l10n() =>
     AppLocalizations.delegate.load(const Locale('de'));
 
@@ -260,7 +248,7 @@ void main() {
           const StorageFailure(),
         ])
         ..onReset = (int call) async => freshDb;
-      final _FakeDiagnosticsExporter exporter = _FakeDiagnosticsExporter();
+      final FakeDiagnosticsExporter exporter = FakeDiagnosticsExporter();
 
       await _pumpApp(
         tester,

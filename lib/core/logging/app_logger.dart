@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../storage/app_storage_paths.dart';
 import 'log_sinks.dart';
 
 /// Named logger wrapper. Event names are technical constants; errors are
@@ -46,7 +48,9 @@ abstract final class AppLogging {
     if (kReleaseMode) {
       try {
         final Directory support = await getApplicationSupportDirectory();
-        configureRelease(Directory('${support.path}/logs'));
+        configureRelease(
+          Directory(p.join(support.path, AppStoragePaths.logsDirectoryName)),
+        );
       } on Object catch (error, stackTrace) {
         configureConsole();
         AppLogger(

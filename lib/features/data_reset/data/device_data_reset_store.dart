@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/storage_guard.dart';
-import '../../backup/data/restore_file_system.dart';
+import '../../../core/storage/app_storage_paths.dart';
 import '../domain/data_reset_store.dart';
 
 /// Local device implementation of [DataResetStore].
@@ -129,7 +129,9 @@ class DeviceDataResetStore implements DataResetStore {
   Future<void> deleteLogs() {
     return guardStorage(() async {
       final Directory support = await _support();
-      await _deleteDirectory(Directory(p.join(support.path, 'logs')));
+      await _deleteDirectory(
+        Directory(p.join(support.path, AppStoragePaths.logsDirectoryName)),
+      );
 
       final Directory temp = await _temp();
       if (await temp.exists()) {
@@ -137,7 +139,9 @@ class DeviceDataResetStore implements DataResetStore {
           followLinks: false,
         )) {
           if (entity is File &&
-              p.basename(entity.path).startsWith('saldovo-diagnostics-')) {
+              p
+                  .basename(entity.path)
+                  .startsWith(AppStoragePaths.diagnosticsExportPrefix)) {
             await entity.delete();
           }
         }
@@ -149,8 +153,12 @@ class DeviceDataResetStore implements DataResetStore {
   Future<void> deleteBackupCache() {
     return guardStorage(() async {
       final Directory temp = await _temp();
-      await _deleteDirectory(Directory(p.join(temp.path, 'backups')));
-      await _deleteDirectory(Directory(p.join(temp.path, 'share_plus')));
+      await _deleteDirectory(
+        Directory(p.join(temp.path, AppStoragePaths.backupCacheDirectoryName)),
+      );
+      await _deleteDirectory(
+        Directory(p.join(temp.path, AppStoragePaths.sharedCacheDirectoryName)),
+      );
     });
   }
 

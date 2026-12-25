@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/storage/app_storage_paths.dart';
 import '../domain/backup_temp_store.dart';
 
 /// Writes encrypted backups only into `getTemporaryDirectory()/backups/`.
@@ -22,7 +23,9 @@ class DeviceBackupTempStore implements BackupTempStore {
     File? target;
     try {
       final Directory temp = await _temporaryDirectory();
-      final Directory backups = Directory(p.join(temp.path, 'backups'));
+      final Directory backups = Directory(
+        p.join(temp.path, AppStoragePaths.backupCacheDirectoryName),
+      );
       await backups.create(recursive: true);
       target = File(p.join(backups.path, fileName));
       await target.writeAsBytes(bytes, flush: true);
@@ -81,10 +84,14 @@ class DeviceBackupTempStore implements BackupTempStore {
   Future<void> cleanupStale() async {
     try {
       final Directory temp = await _temporaryDirectory();
-      await _clearDirectory(Directory(p.join(temp.path, 'backups')));
-      // share_plus copies shared files into cache/share_plus for its
+      await _clearDirectory(
+        Directory(p.join(temp.path, AppStoragePaths.backupCacheDirectoryName)),
+      );
+      // share_plus copies shared files into its cache directory for its
       // FileProvider; remove leftovers from earlier runs as well.
-      await _clearDirectory(Directory(p.join(temp.path, 'share_plus')));
+      await _clearDirectory(
+        Directory(p.join(temp.path, AppStoragePaths.sharedCacheDirectoryName)),
+      );
     } on Object {
       // Cleanup must never block app startup.
     }

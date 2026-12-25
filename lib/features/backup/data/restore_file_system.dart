@@ -1,42 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart' show MissingPluginException;
-import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/storage/app_storage_paths.dart';
 import '../domain/restore_journal.dart';
 
+export '../../../core/storage/app_storage_paths.dart' show RestorePaths;
+
 typedef RestoreDatabaseOpener = Future<AppDatabase> Function(File file);
-
-class RestorePaths {
-  const RestorePaths({
-    required this.live,
-    required this.staged,
-    required this.backup,
-    required this.journal,
-  });
-
-  final String live;
-  final String staged;
-  final String backup;
-  final String journal;
-
-  static RestorePaths inDirectory(String directory) {
-    return RestorePaths(
-      live: p.join(directory, 'saldovo.sqlite'),
-      staged: p.join(directory, 'saldovo.restore.sqlite'),
-      backup: p.join(directory, 'saldovo.pre-restore.sqlite'),
-      journal: p.join(directory, 'restore.journal'),
-    );
-  }
-
-  static const List<String> sidecarSuffixes = <String>['-wal', '-shm'];
-
-  static List<String> sidecars(String databasePath) => <String>[
-    for (final String suffix in sidecarSuffixes) '$databasePath$suffix',
-  ];
-}
 
 /// File operations for restore staging, swap and journal recovery.
 ///
