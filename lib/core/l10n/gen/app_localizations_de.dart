@@ -2865,6 +2865,59 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Austausch läuft und kann nicht abgebrochen werden.';
 
   @override
+  String get dataResetTitle => 'Alle Daten löschen';
+
+  @override
+  String get dataResetAuthRequired =>
+      'Zum Fortfahren ist deine Geräte-Authentifizierung erforderlich.';
+
+  @override
+  String get dataResetAuthenticate => 'Authentifizieren';
+
+  @override
+  String get dataResetAuthReason => 'Alle Daten löschen bestätigen';
+
+  @override
+  String get dataResetWarningTitle => 'Alle Daten löschen?';
+
+  @override
+  String get dataResetWarningIntro =>
+      'Diese Aktion löscht alle lokalen Saldovo-Daten dauerhaft und setzt die App auf den ersten Start zurück.';
+
+  @override
+  String get dataResetConsequenceData =>
+      'Alle Konten, Kategorien, Buchungen (auch gelöschte), Budgets, wiederkehrenden Buchungen sowie Import-Verlauf und Zuordnungen werden gelöscht.';
+
+  @override
+  String get dataResetConsequenceSettings =>
+      'Alle Einstellungen, die App-Sperre, der letzte Backup-Zeitpunkt, Diagnose-Logs und Cache-Backups werden gelöscht.';
+
+  @override
+  String get dataResetConsequenceRestart =>
+      'Danach startet das Onboarding erneut. Ohne vorher gesichertes Backup lassen sich die Daten nicht wiederherstellen.';
+
+  @override
+  String get dataResetCreateBackupFirst => 'Vorher Backup erstellen';
+
+  @override
+  String get dataResetConfirmCheckbox =>
+      'Ich verstehe, dass alle lokalen Daten unwiderruflich gelöscht werden.';
+
+  @override
+  String get dataResetConfirmAction => 'Alle Daten löschen';
+
+  @override
+  String get dataResetProgressPhase => 'Daten werden gelöscht…';
+
+  @override
+  String get dataResetFailureTitle =>
+      'Löschen konnte nicht abgeschlossen werden';
+
+  @override
+  String get dataResetFailureDescription =>
+      'Der Vorgang wurde unterbrochen. Die App bleibt gesperrt, bis alle Daten gelöscht und neu vorbereitet sind. Versuche es erneut; der Vorgang ist wiederholbar.';
+
+  @override
   String get errorValidation =>
       'Die Eingabe ist ungültig. Bitte prüfe deine Angaben.';
 

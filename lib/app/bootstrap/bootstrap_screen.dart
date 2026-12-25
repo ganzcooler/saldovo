@@ -12,6 +12,8 @@ import '../../core/widgets/app_progress.dart';
 import '../../core/widgets/error_banner.dart';
 import '../../features/app_lock/presentation/app_lock_screen.dart';
 import '../../features/backup/presentation/restore_emergency_screen.dart';
+import '../../features/data_reset/presentation/data_reset_failure_screen.dart';
+import '../../features/data_reset/presentation/data_reset_progress_screen.dart';
 import 'bootstrap_controller.dart';
 import 'bootstrap_state.dart';
 
@@ -31,6 +33,12 @@ class BootstrapGate extends ConsumerWidget {
             ? const AppLockScreen()
             : const _BootstrapStarting(phaseKey: _PhaseKey.preparing),
       BootstrapStage.failure => BootstrapFailureScreen(error: state.error),
+      BootstrapStage.resetting => const DataResetProgressScreen(),
+      BootstrapStage.resetFailure => DataResetFailureScreen(
+        error: state.error,
+        onRetry: () =>
+            ref.read(bootstrapControllerProvider.notifier).retryDataReset(),
+      ),
       BootstrapStage.emergency => RestoreEmergencyScreen(
         error: state.error,
         onRetry: () => ref.read(bootstrapControllerProvider.notifier).retry(),

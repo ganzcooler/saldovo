@@ -129,6 +129,15 @@ class _SaldovoAppState extends ConsumerState<SaldovoApp>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<BootstrapState>(bootstrapControllerProvider, (
+      BootstrapState? previous,
+      BootstrapState next,
+    ) {
+      if (next.stage == BootstrapStage.resetting &&
+          previous?.stage != BootstrapStage.resetting) {
+        _router.go('/start');
+      }
+    });
     final AppearanceState appearance = ref.watch(appearanceControllerProvider);
     final BootstrapState bootstrap = ref.watch(bootstrapControllerProvider);
 

@@ -5143,6 +5143,96 @@ abstract class AppLocalizations {
   /// **'Der Austausch läuft und kann nicht abgebrochen werden.'**
   String get restoreSwapBlocking;
 
+  /// No description provided for @dataResetTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Daten löschen'**
+  String get dataResetTitle;
+
+  /// No description provided for @dataResetAuthRequired.
+  ///
+  /// In de, this message translates to:
+  /// **'Zum Fortfahren ist deine Geräte-Authentifizierung erforderlich.'**
+  String get dataResetAuthRequired;
+
+  /// No description provided for @dataResetAuthenticate.
+  ///
+  /// In de, this message translates to:
+  /// **'Authentifizieren'**
+  String get dataResetAuthenticate;
+
+  /// No description provided for @dataResetAuthReason.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Daten löschen bestätigen'**
+  String get dataResetAuthReason;
+
+  /// No description provided for @dataResetWarningTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Daten löschen?'**
+  String get dataResetWarningTitle;
+
+  /// No description provided for @dataResetWarningIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Aktion löscht alle lokalen Saldovo-Daten dauerhaft und setzt die App auf den ersten Start zurück.'**
+  String get dataResetWarningIntro;
+
+  /// No description provided for @dataResetConsequenceData.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Konten, Kategorien, Buchungen (auch gelöschte), Budgets, wiederkehrenden Buchungen sowie Import-Verlauf und Zuordnungen werden gelöscht.'**
+  String get dataResetConsequenceData;
+
+  /// No description provided for @dataResetConsequenceSettings.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Einstellungen, die App-Sperre, der letzte Backup-Zeitpunkt, Diagnose-Logs und Cache-Backups werden gelöscht.'**
+  String get dataResetConsequenceSettings;
+
+  /// No description provided for @dataResetConsequenceRestart.
+  ///
+  /// In de, this message translates to:
+  /// **'Danach startet das Onboarding erneut. Ohne vorher gesichertes Backup lassen sich die Daten nicht wiederherstellen.'**
+  String get dataResetConsequenceRestart;
+
+  /// No description provided for @dataResetCreateBackupFirst.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorher Backup erstellen'**
+  String get dataResetCreateBackupFirst;
+
+  /// No description provided for @dataResetConfirmCheckbox.
+  ///
+  /// In de, this message translates to:
+  /// **'Ich verstehe, dass alle lokalen Daten unwiderruflich gelöscht werden.'**
+  String get dataResetConfirmCheckbox;
+
+  /// No description provided for @dataResetConfirmAction.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle Daten löschen'**
+  String get dataResetConfirmAction;
+
+  /// No description provided for @dataResetProgressPhase.
+  ///
+  /// In de, this message translates to:
+  /// **'Daten werden gelöscht…'**
+  String get dataResetProgressPhase;
+
+  /// No description provided for @dataResetFailureTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Löschen konnte nicht abgeschlossen werden'**
+  String get dataResetFailureTitle;
+
+  /// No description provided for @dataResetFailureDescription.
+  ///
+  /// In de, this message translates to:
+  /// **'Der Vorgang wurde unterbrochen. Die App bleibt gesperrt, bis alle Daten gelöscht und neu vorbereitet sind. Versuche es erneut; der Vorgang ist wiederholbar.'**
+  String get dataResetFailureDescription;
+
   /// No description provided for @errorValidation.
   ///
   /// In de, this message translates to:

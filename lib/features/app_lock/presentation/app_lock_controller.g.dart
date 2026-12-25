@@ -92,7 +92,7 @@ final class AppLockControllerProvider
   }
 }
 
-String _$appLockControllerHash() => r'c1c719df795fba06a5ace8d08e72333e96ff0850';
+String _$appLockControllerHash() => r'6fb40ee7904c3b1ae16a956a38b6c0a4cc8045ef';
 
 abstract class _$AppLockController extends $Notifier<AppLockState> {
   AppLockState build();

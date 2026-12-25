@@ -15,6 +15,7 @@ import 'package:saldovo/features/backup/presentation/backup_create_screen.dart';
 import 'package:saldovo/features/backup/presentation/backup_restore_screen.dart';
 import 'package:saldovo/features/budgets/presentation/budgets_screen.dart';
 import 'package:saldovo/features/categories/presentation/categories_screen.dart';
+import 'package:saldovo/features/data_reset/presentation/data_reset_screen.dart';
 import 'package:saldovo/features/import/presentation/import_history_screen.dart';
 import 'package:saldovo/features/recurring/presentation/recurring_rules_screen.dart';
 import 'package:saldovo/features/settings/data/drift_user_preferences_repository.dart';
@@ -233,6 +234,9 @@ void main() {
       } else if (entry == MoreEntry.restoreBackup) {
         expect(find.byType(BackupRestoreScreen), findsOneWidget);
         expect(find.text(l10n.restoreTitle), findsWidgets);
+      } else if (entry == MoreEntry.deleteAllData) {
+        expect(find.byType(DataResetScreen), findsOneWidget);
+        expect(find.text(l10n.dataResetTitle), findsWidgets);
       } else {
         expect(find.text(l10n.placeholderTitle), findsOneWidget);
       }

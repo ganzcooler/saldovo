@@ -7,6 +7,7 @@ import '../../core/logging/app_logger.dart';
 import '../../features/app_lock/presentation/app_lock_controller.dart';
 import '../../features/backup/data/backup_providers.dart';
 import '../../features/backup/domain/backup_restore_models.dart';
+import '../../features/data_reset/data/data_reset_providers.dart';
 import '../../features/recurring/presentation/recurring_catchup_controller.dart';
 import '../../features/settings/data/user_preferences_repository_provider.dart';
 import '../../features/settings/presentation/appearance_controller.dart';
@@ -24,6 +25,7 @@ part 'bootstrap_controller.g.dart';
 class BootstrapController extends _$BootstrapController {
   final AppLogger _logger = AppLogger('bootstrap');
   bool _onboardingCompleted = false;
+  bool _resetting = false;
 
   @override
   BootstrapState build() {
@@ -33,6 +35,12 @@ class BootstrapController extends _$BootstrapController {
   }
 
   Future<void> retry() => _start();
+
+  /// Starts the Data Reset from the settings warning screen.
+  Future<void> startDataReset() => _performDataReset();
+
+  /// Retries continuation of an interrupted or failed Data Reset.
+  Future<void> retryDataReset() => _performDataReset();
 
   /// Switches the ready app from onboarding to the shell after completion.
   void markOnboardingCompleted() {
@@ -142,6 +150,87 @@ class BootstrapController extends _$BootstrapController {
 
   Future<void> _start() async {
     state = const BootstrapState.starting();
+    if (_resetting) {
+      return;
+    }
+    final bool resetPending;
+    try {
+      resetPending = await ref.read(dataResetStoreProvider).isPending();
+    } on Object catch (error, stackTrace) {
+      _logger.error(
+        'bootstrap.reset_marker_read_failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (ref.mounted) {
+        state = BootstrapState.failure(error);
+      }
+      return;
+    }
+    if (!ref.mounted) {
+      return;
+    }
+    if (resetPending) {
+      await _performDataReset();
+      return;
+    }
+    await _startNormally();
+  }
+
+  Future<void> _performDataReset() async {
+    if (_resetting) {
+      return;
+    }
+    _resetting = true;
+    state = const BootstrapState.resetting();
+    AppDatabase? fresh;
+    try {
+      fresh = await ref.read(dataResetRunnerProvider).reset();
+      if (!ref.mounted) {
+        await fresh.close();
+        return;
+      }
+      ref.read(databaseHolderProvider.notifier).attach(fresh);
+      fresh = null;
+      ref.read(appLockControllerProvider.notifier).resetAfterDataReset();
+      _onboardingCompleted = false;
+      ref.invalidate(lastBackupAtProvider);
+      ref.invalidate(allAccountsProvider);
+      ref.invalidate(allCategoriesProvider);
+      refreshLedgerAfterMutationRef(ref);
+      final preferences = await ref
+          .read(userPreferencesRepositoryProvider)
+          .get();
+      if (!ref.mounted) {
+        return;
+      }
+      ref.read(appearanceControllerProvider.notifier).hydrateFrom(preferences);
+      _onboardingCompleted = preferences.onboardingCompleted;
+      state = BootstrapState.ready(
+        onboardingCompleted: preferences.onboardingCompleted,
+      );
+    } on Object catch (error, stackTrace) {
+      if (fresh != null) {
+        try {
+          await fresh.close();
+        } on Object {
+          // Keep the original reset failure.
+        }
+      }
+      _logger.error(
+        'bootstrap.data_reset_failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (ref.mounted) {
+        state = BootstrapState.resetFailure(error);
+      }
+    } finally {
+      _resetting = false;
+    }
+  }
+
+  Future<void> _startNormally() async {
     AppDatabase? database;
     try {
       try {

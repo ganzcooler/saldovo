@@ -323,6 +323,20 @@ class AppLockController extends _$AppLockController {
     return attempt();
   }
 
+  /// Requests a fresh device authentication for a sensitive action such as
+  /// Data Reset while App Lock is enabled. Does not change the lock state.
+  Future<AppLockAuthResult> verifyDeviceCredential({required String reason}) {
+    return _authenticate(reason);
+  }
+
+  /// Clears in-memory lock state after a Data Reset removed device settings.
+  void resetAfterDataReset() {
+    _hydrateFuture = null;
+    _lastSettingsAttempt = null;
+    _pausedAt = null;
+    state = const AppLockState();
+  }
+
   /// Records the pause timestamp when App Lock is enabled and no system
   /// surface or authentication dialog is active.
   void onPaused() {

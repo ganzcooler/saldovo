@@ -553,4 +553,45 @@ void main() {
       );
     });
   });
+
+  test('verifyDeviceCredential checks the device credential without unlocking '
+      'and resetAfterDataReset clears in-memory lock state', () async {
+    final FakeAppLockSettingsRepository repository =
+        FakeAppLockSettingsRepository(const AppLockSettings(enabled: true));
+    final FakeAppLockAuthenticator authenticator = FakeAppLockAuthenticator()
+      ..queuedResults.addAll(<AppLockAuthResult>[
+        AppLockAuthResult.authenticated,
+        AppLockAuthResult.authenticated,
+        AppLockAuthResult.canceled,
+      ]);
+    final ProviderContainer container = _container(
+      repository: repository,
+      authenticator: authenticator,
+      clock: () => now,
+    );
+    final AppLockController controller = container.read(
+      appLockControllerProvider.notifier,
+    );
+    await controller.initializeForColdStart();
+    await controller.unlock(reason: 'unlock');
+    expect(container.read(appLockControllerProvider).locked, isFalse);
+
+    expect(
+      await controller.verifyDeviceCredential(reason: 'reset'),
+      AppLockAuthResult.authenticated,
+    );
+    expect(authenticator.lastReason, 'reset');
+    expect(container.read(appLockControllerProvider).locked, isFalse);
+    expect(container.read(appLockControllerProvider).settings.enabled, isTrue);
+
+    controller.resetAfterDataReset();
+    final AppLockState resetState = container.read(appLockControllerProvider);
+    expect(resetState.initialized, isFalse);
+    expect(resetState.settings.enabled, isFalse);
+    expect(resetState.locked, isFalse);
+    expect(
+      await controller.verifyDeviceCredential(reason: 'again'),
+      AppLockAuthResult.canceled,
+    );
+  });
 }

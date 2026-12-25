@@ -12,6 +12,7 @@ import '../../features/budgets/presentation/budgets_screen.dart';
 import '../../features/categories/presentation/categories_screen.dart';
 import '../../features/categories/presentation/category_create_screen.dart';
 import '../../features/categories/presentation/category_edit_screen.dart';
+import '../../features/data_reset/presentation/data_reset_screen.dart';
 import '../../features/import/presentation/import_batch_detail_screen.dart';
 import '../../features/import/presentation/import_history_screen.dart';
 import '../../features/import/presentation/import_wizard_screen.dart';
@@ -319,6 +320,9 @@ class MoreEntryRoute extends GoRouteData with $MoreEntryRoute {
     }
     if (entry == MoreEntry.restoreBackup) {
       return const BackupRestoreScreen();
+    }
+    if (entry == MoreEntry.deleteAllData) {
+      return const DataResetScreen();
     }
     return MorePlaceholderScreen(entry: entry);
   }

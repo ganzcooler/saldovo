@@ -1,6 +1,14 @@
 import 'package:flutter/foundation.dart';
 
-enum BootstrapStage { starting, locked, ready, failure, emergency }
+enum BootstrapStage {
+  starting,
+  locked,
+  resetting,
+  resetFailure,
+  ready,
+  failure,
+  emergency,
+}
 
 /// State machine for app startup: `starting → locked → ready | failure`.
 @immutable
@@ -15,6 +23,17 @@ class BootstrapState {
     : stage = BootstrapStage.locked,
       error = null,
       onboardingCompleted = false;
+
+  const BootstrapState.resetting()
+    : stage = BootstrapStage.resetting,
+      error = null,
+      onboardingCompleted = false,
+      awaitingUnlock = false;
+
+  const BootstrapState.resetFailure(this.error)
+    : stage = BootstrapStage.resetFailure,
+      onboardingCompleted = false,
+      awaitingUnlock = false;
 
   const BootstrapState.ready({this.onboardingCompleted = false})
     : stage = BootstrapStage.ready,
