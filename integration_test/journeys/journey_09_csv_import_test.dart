@@ -27,6 +27,7 @@ Future<int> _activeTransactions(JourneyHarness h) async {
 Future<void> _advanceToReview(
   JourneyHarness h, {
   bool expectTemplate = false,
+  int reviewRowIndex = 0,
 }) async {
   final Finder next = find.byKey(const ValueKey<String>('import-next-button'));
   await h.tap(next);
@@ -44,7 +45,9 @@ Future<void> _advanceToReview(
     );
   }
   await h.tap(next);
-  await h.waitFor(find.byKey(const ValueKey<String>('import-review-row-0')));
+  await h.waitFor(
+    find.byKey(ValueKey<String>('import-review-row-$reviewRowIndex')),
+  );
 }
 
 void main() {
@@ -106,7 +109,7 @@ void main() {
       await h.waitFor(
         find.byKey(const ValueKey<String>('import-raw-preview-table')),
       );
-      await _advanceToReview(h, expectTemplate: true);
+      await _advanceToReview(h, expectTemplate: true, reviewRowIndex: 2);
       expect(find.text('1 Buchung importieren'), findsOneWidget);
 
       await h.tap(find.byKey(const ValueKey<String>('import-import-button')));

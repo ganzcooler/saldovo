@@ -1697,6 +1697,14 @@ void main() {
     (WidgetTester tester) async {
       await fx.addAccount(id: 'a', name: 'Giro');
       await fx.addTransaction(
+        id: 'open',
+        type: TransactionType.adjustment,
+        accountId: 'a',
+        amountCents: 100000,
+        occurredAt: '2026-11-30T00:00',
+        title: 'Anfangsbestand',
+      );
+      await fx.addTransaction(
         id: 'e1',
         accountId: 'a',
         amountCents: 1000,
@@ -1717,11 +1725,19 @@ void main() {
         find.byKey(const ValueKey<String>('transaction-row-e1')),
         findsNothing,
       );
+      expect(
+        find.byKey(const ValueKey<String>('transaction-row-open')),
+        findsOneWidget,
+      );
       expect(find.text(l10n.transactionsDeletedMessage), findsOneWidget);
       expect(find.text(l10n.actionUndo), findsOneWidget);
       await _tap(tester, find.text(l10n.actionUndo));
       expect(
         find.byKey(const ValueKey<String>('transaction-row-e1')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('transaction-row-open')),
         findsOneWidget,
       );
     },

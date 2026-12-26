@@ -20,14 +20,6 @@ Future<void> _seedReportData(AppDatabase db, {required int months}) async {
   await fx.addCategory(id: 'food', name: 'Lebensmittel');
   await fx.addCategory(id: 'rent', name: 'Wohnen');
   await fx.addCategory(id: 'salary', name: 'Gehalt');
-  await fx.addTransaction(
-    id: 'opening',
-    type: TransactionType.adjustment,
-    accountId: 'a',
-    amountCents: 100000,
-    occurredAt: '2026-06-01T00:00',
-    title: 'Anfangsbestand',
-  );
   final List<String> reportMonths = <String>[
     '2026-07',
     '2026-08',
@@ -35,8 +27,18 @@ Future<void> _seedReportData(AppDatabase db, {required int months}) async {
     '2026-10',
     '2026-11',
   ];
-  for (int i = 0; i < months; i++) {
-    final String month = reportMonths[i];
+  final List<String> seededMonths = reportMonths.sublist(
+    reportMonths.length - months,
+  );
+  await fx.addTransaction(
+    id: 'opening',
+    type: TransactionType.adjustment,
+    accountId: 'a',
+    amountCents: 100000,
+    occurredAt: '${seededMonths.first}-01T00:00',
+    title: 'Anfangsbestand',
+  );
+  for (final String month in seededMonths) {
     await fx.addTransaction(
       id: 'income-$month',
       type: TransactionType.income,
@@ -275,8 +277,16 @@ void main() {
         findsNothing,
       );
       expect(
-        find.byKey(const ValueKey<String>('report-forecast-end')),
+        find.byKey(const ValueKey<String>('report-legend-forecast')),
         findsNothing,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.byKey(const ValueKey<String>('report-forecast-end')),
+            )
+            .data,
+        '—',
       );
       expect(find.textContaining('Noch keine Prognose'), findsOneWidget);
       expect(

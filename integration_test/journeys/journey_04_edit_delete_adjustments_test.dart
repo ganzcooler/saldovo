@@ -82,6 +82,9 @@ void main() {
       expect(row.read<String>('title'), 'Einkauf geändert');
       expect(row.read<int>('amount_cents'), 2500);
 
+      // Let the saved snackbar expire so it cannot cover sheet actions below.
+      await h.waitForGone(find.byType(SnackBar));
+
       // Delete with 5 s undo.
       await h.tap(
         find.byKey(const ValueKey<String>('transaction-row-expense')),
@@ -102,6 +105,7 @@ void main() {
       );
       row = await _row(h, 'expense');
       expect(row.readNullable<String>('deleted_at'), isNull);
+      await h.waitForGone(find.byType(SnackBar));
 
       // Adjustment: no delete action, signed edit remains possible.
       await h.tap(

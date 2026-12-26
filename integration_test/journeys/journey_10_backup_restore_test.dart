@@ -35,12 +35,18 @@ void main() {
         tester,
         seed: (AppDatabase db) async {
           final DbFixture fx = DbFixture(db);
-          await fx.addAccount(id: 'a', name: 'Girokonto');
-          await fx.addCategory(id: 'food', name: 'Lebensmittel');
+          await fx.addAccount(
+            id: '01900000-0000-7000-8000-000000000201',
+            name: 'Girokonto',
+          );
+          await fx.addCategory(
+            id: '01900000-0000-7000-8000-000000000202',
+            name: 'Lebensmittel',
+          );
           await fx.addTransaction(
-            id: 'tx-original',
-            accountId: 'a',
-            categoryId: 'food',
+            id: '01900000-0000-7000-8000-000000000203',
+            accountId: '01900000-0000-7000-8000-000000000201',
+            categoryId: '01900000-0000-7000-8000-000000000202',
             amountCents: 1250,
             occurredAt: '2026-12-10T10:00',
             title: 'Wocheneinkauf',
@@ -82,7 +88,10 @@ void main() {
 
       // Mutate live data after the backup so replace-all is observable.
       await h.dbOp((AppDatabase db) {
-        return DbFixture(db).addAccount(id: 'extra', name: 'NachBackup');
+        return DbFixture(db).addAccount(
+          id: '01900000-0000-7000-8000-000000000204',
+          name: 'NachBackup',
+        );
       });
       expect(await _accountNames(h), contains('NachBackup'));
 

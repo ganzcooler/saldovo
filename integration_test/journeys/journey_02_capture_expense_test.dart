@@ -40,6 +40,8 @@ Future<void> _captureExpense(
     find.byKey(const ValueKey<String>('capture-title-field')),
     title,
   );
+  await h.tap(find.byKey(const ValueKey<String>('capture-category-row')));
+  await h.tap(find.byKey(const ValueKey<String>('capture-category-c1')));
   await h.tap(find.byKey(const ValueKey<String>('capture-save')));
   await h.waitForGone(find.byType(CaptureScreen));
 }
@@ -93,7 +95,7 @@ void main() {
       // And the transaction list shows the expense, its category and balance.
       await h.tap(dockTab('Buchungen'));
       await h.waitFor(find.text('Mittag'));
-      expect(find.text('Lebensmittel'), findsWidgets);
+      expect(find.textContaining('Lebensmittel'), findsWidgets);
       expect(
         find.byKey(const ValueKey<String>('transaction-day-2026-12-15')),
         findsWidgets,

@@ -77,7 +77,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   TransactionCursor? _cursor;
   bool _hasMore = false;
   int _pagesLoaded = 0;
-  int? _preserveCount;
   bool _focusAfterMutation = false;
   String? _focusAfterMutationId;
   bool _loadingInitial = true;
@@ -151,7 +150,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       _searchController.clear();
       _resetSearchState();
       _filter = newFilter;
-      _preserveCount = null;
       _focusAfterMutation = false;
       _focusAfterMutationId = null;
       _scrollToTop();
@@ -164,10 +162,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     bool preserveLoaded = false,
   }) async {
     final int generation = ++_generation;
-    final int targetCount = preserveLoaded
-        ? (_preserveCount ?? (_items.isNotEmpty ? _items.length : _pageSize))
-        : _pageSize;
-    _preserveCount = null;
+    final int targetPages = preserveLoaded
+        ? (_pagesLoaded > 0 ? _pagesLoaded : 1)
+        : 1;
     if (mounted) {
       setState(() {
         if (showSkeleton) {
@@ -191,7 +188,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       TransactionCursor? cursor;
       bool hasMore = false;
       int pages = 0;
-      while (collected.length < targetCount) {
+      while (pages < targetPages) {
         final TransactionPage page = await repository.listPage(
           cursor: cursor,
           filter: queryFilter,
@@ -203,31 +200,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           cursor = page.nextCursor;
           break;
         }
-        final int remaining = targetCount - collected.length;
-        if (page.items.length >= remaining) {
-          final List<Transaction> retained = page.items
-              .take(remaining)
-              .toList(growable: false);
-          collected.addAll(retained);
-          pages++;
-          final bool trimmed = page.items.length > remaining;
-          hasMore = page.hasMore || trimmed;
-          if (trimmed) {
-            final Transaction last = retained.last;
-            cursor = TransactionCursor(
-              occurredAt: last.occurredAt,
-              id: last.id,
-            );
-          } else {
-            cursor = page.nextCursor;
-          }
-          break;
-        }
         collected.addAll(page.items);
         pages++;
         hasMore = page.hasMore;
         cursor = page.nextCursor;
-        if (!preserveLoaded || !page.hasMore || cursor == null) {
+        if (!hasMore || cursor == null) {
           break;
         }
       }
@@ -270,7 +247,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
 
   void _prepareDeleteFocus(String deletedId) {
     _focusAfterMutation = true;
-    _preserveCount = _items.length;
     final int index = _items.indexWhere(
       (Transaction transaction) => transaction.id == deletedId,
     );

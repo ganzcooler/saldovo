@@ -489,6 +489,12 @@ class JourneyHarness {
 
   Future<void> lifecycle(AppLifecycleState state) async {
     tester.binding.handleAppLifecycleStateChanged(state);
+    // The binding disables frame scheduling while paused; pumping here would
+    // block a live test until a real platform resume arrives. The test calls
+    // resumed right after advancing its clock, which re-enables frames.
+    if (!tester.binding.framesEnabled) {
+      return;
+    }
     await pump(cycles: 2);
   }
 }
