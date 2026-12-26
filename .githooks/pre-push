@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+if [[ "$branch" == "main" || "$branch" == "master" ]]; then
+  echo "Direct pushes to ${branch} are not allowed; push a feature branch instead." >&2
+  exit 1
+fi
+
+# Pre-push always runs fast (format, analyze, unit/widget/golden tests) plus
+# the smoke E2E journeys 2, 10 and 11 on the connected Android device.
+# The complete suite, release APK and manifest check run manually via
+# `tool/ci.sh full` before merge/release.
+exec tool/ci.sh smoke
