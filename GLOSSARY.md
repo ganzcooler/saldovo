@@ -135,7 +135,7 @@ The report for a completed calendar month. Its screen title shows the selected m
 _Avoid_: Monatsrückblick, monthly review
 
 **Forecast** (UI: *Prognose*):
-The projected **Net Worth** 12 months after the selected month, based on the median monthly **Cashflow** of the last six completed months.
+The projected **Net Worth** 12 months after the selected month, based on the median monthly **Cashflow** of the last up to six completed months (no forecast under three months; three to five months are provisional).
 _Avoid_: Prediction, estimate
 
 ## Backup and security
