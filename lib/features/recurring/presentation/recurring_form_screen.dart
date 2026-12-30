@@ -599,7 +599,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen> {
         _errors = failureErrors;
       });
       _focusFirstError(failureErrors);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

@@ -89,7 +89,7 @@ class _RecurringRulesScreenState extends ConsumerState<RecurringRulesScreen> {
       }
       setState(() => _busy = false);
       return true;
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return false;
       }

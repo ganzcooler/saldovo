@@ -84,7 +84,22 @@ class AppScreenScaffold extends StatelessWidget {
         title: titleWidget,
         actions: actions,
       ),
-      body: SafeArea(top: false, child: child),
+      body: SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: SaldovoSizes.screenMaxWidth,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              height: double.infinity,
+              child: child,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

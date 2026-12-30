@@ -51,7 +51,7 @@ abstract final class AppLogging {
         configureRelease(
           Directory(p.join(support.path, AppStoragePaths.logsDirectoryName)),
         );
-      } on Object catch (error, stackTrace) {
+      } on Exception catch (error, stackTrace) {
         configureConsole();
         AppLogger(
           'logging',

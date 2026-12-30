@@ -36,7 +36,7 @@ class FlutterLicenseRepository implements AppLicenseRepository {
       return List<AppLicenseEntry>.unmodifiable(entries);
     } on AppFailure {
       rethrow;
-    } on Object {
+    } on Exception {
       throw const StorageFailure(kind: StorageFailureKind.read);
     }
   }

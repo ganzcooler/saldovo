@@ -44,7 +44,7 @@ void main() {
   test('maps registry stream failures to StorageFailure(kind: read)', () async {
     LicenseRegistry.reset();
     LicenseRegistry.addLicense(() {
-      return Stream<LicenseEntry>.error(StateError('registry broken'));
+      return Stream<LicenseEntry>.error(Exception('registry broken'));
     });
 
     await expectLater(

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -376,6 +378,43 @@ void main() {
     await _tap(tester, find.widgetWithText(FilledButton, l10n.actionRetry));
     expect(find.text('umsatz.csv'), findsOneWidget);
   });
+
+  testWidgets(
+    'mapping snapshot with non-string format values renders parsed details',
+    (WidgetTester tester) async {
+      await seedBatch(
+        id: 'bad-format-batch',
+        mappingSnapshot: jsonEncode(<String, Object?>{
+          'formatVersion': 1,
+          'encoding': 'utf8',
+          'delimiter': 'comma',
+          'headerless': false,
+          'headerline': 1,
+          'dateFormat': 123,
+          'numberFormat': true,
+          'columns': <String>['Datum', 'Betrag'],
+          'mapping': <String, Object?>{
+            'date': 0,
+            'amount': 1,
+            'fallbackCategoryId': 99,
+          },
+        }),
+      );
+      final AppLocalizations l10n = await AppLocalizations.delegate.load(
+        const Locale('de'),
+      );
+      await _pumpDetail(tester, db, 'bad-format-batch');
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey<String>('import-mapping-raw')),
+        findsNothing,
+      );
+      expect(find.text(l10n.importDateFormatLabel), findsOneWidget);
+      expect(find.text(l10n.importNumberFormatLabel), findsOneWidget);
+      expect(find.text(l10n.captureWithoutCategory), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'mapping snapshot fallback renders raw snapshot and no problems hint',

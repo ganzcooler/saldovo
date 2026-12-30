@@ -16,6 +16,7 @@ analyzer:
 
 linter:
   rules:
+    avoid_catching_errors: true
     avoid_print: true
     prefer_const_constructors: true
     prefer_const_declarations: true

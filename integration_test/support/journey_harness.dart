@@ -1,3 +1,6 @@
+// E2E journeys run with the modern integration_test + `flutter test` runner.
+// No flutter_driver extension or test_driver script is registered by design.
+
 import 'dart:io';
 
 import 'package:android_file_picker/android_file_picker.dart';

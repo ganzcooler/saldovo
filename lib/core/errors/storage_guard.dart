@@ -37,7 +37,7 @@ Future<T> guardStorage<T>(Future<T> Function() action) async {
       throw error.cause as AppFailure;
     }
     throw const StorageFailure();
-  } on Object {
+  } on Exception {
     throw const StorageFailure();
   }
 }

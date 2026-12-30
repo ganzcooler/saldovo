@@ -129,7 +129,7 @@ void main() {
   });
 
   test('unexpected platform errors fail closed', () async {
-    platform.unexpectedError = StateError('platform failure');
+    platform.unexpectedError = Exception('platform failure');
     expect(
       await authenticator.authenticate(reason: 'r'),
       AppLockAuthResult.failed,

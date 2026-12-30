@@ -65,7 +65,7 @@ class AppLockController extends _$AppLockController {
         settings: settings,
         settingsLoadError: null,
       );
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'app_lock.settings_load_failed',
         error: error,
@@ -130,7 +130,7 @@ class AppLockController extends _$AppLockController {
             ? AppLockAvailability.available
             : AppLockAvailability.unavailable,
       );
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'app_lock.availability_failed',
         error: error,
@@ -250,7 +250,7 @@ class AppLockController extends _$AppLockController {
     final AppLockSettings next = state.settings.copyWith(enabled: enabled);
     try {
       await ref.read(appLockSettingsRepositoryProvider).write(next);
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'app_lock.settings_write_failed',
         error: error,
@@ -291,7 +291,7 @@ class AppLockController extends _$AppLockController {
     final AppLockSettings next = state.settings.copyWith(timeout: timeout);
     try {
       await ref.read(appLockSettingsRepositoryProvider).write(next);
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'app_lock.timeout_write_failed',
         error: error,
@@ -381,7 +381,7 @@ class AppLockController extends _$AppLockController {
         () =>
             ref.read(appLockAuthenticatorProvider).authenticate(reason: reason),
       );
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'app_lock.authenticate_failed',
         error: error,

@@ -109,7 +109,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         return;
       }
       await _handlePickedFile(recovered);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -152,7 +152,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         return;
       }
       await _handlePickedFile(picked);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -234,7 +234,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       bool hasData = false;
       try {
         hasData = await _service.hasExistingData();
-      } on Object {
+      } on Exception {
         hasData = false;
       }
       if (!mounted) {
@@ -262,7 +262,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         _phase = null;
         _step = _RestoreStep.passphrase;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -371,7 +371,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         _rollbackFailure = error;
         _step = _RestoreStep.emergency;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

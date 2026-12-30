@@ -24,6 +24,13 @@ run (fast + all 12 E2E journeys + release APK + manifest check).
 | App label `Saldovo`, `de.saldovo.app`, adaptive icon kit "Zwei Hälften", no custom splash/legacy PNGs, `FLAG_SECURE`, Auto Backup/Device Transfer excluded | `test/platform/android_config_test.dart`, `test/platform/release_gates_test.dart` | Host verified |
 | No open product decisions | Spec §15; ADRs 0001–0007; this checklist | None open |
 
+## Integration-test runner
+
+All 12 journeys use `package:integration_test` with the modern
+`flutter test integration_test -d <device>` runner (`tool/ci.sh`). They
+intentionally do not use `flutter_driver`, `test_driver/integration_test.dart`,
+or `enableFlutterDriverExtension()` from the legacy skill workflow.
+
 ## Manual device gates (pending, require physical Android device)
 
 1. Run all 12 journeys: `tool/ci.sh full` (smoke subset via `tool/ci.sh smoke`).

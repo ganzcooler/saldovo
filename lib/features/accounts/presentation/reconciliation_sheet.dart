@@ -104,7 +104,7 @@ class _ReconciliationFormState extends State<_ReconciliationForm> {
         _computedCents = cents;
         _loadingComputed = false;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted || requestId != _computedRequestId) {
         return;
       }
@@ -345,7 +345,7 @@ class _ReconciliationFormState extends State<_ReconciliationForm> {
       if (mounted) {
         Navigator.of(context).pop(outcome);
       }
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

@@ -202,7 +202,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
         _nameError = mapped;
       });
       _nameFocus.requestFocus();
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

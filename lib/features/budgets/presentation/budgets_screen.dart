@@ -137,7 +137,7 @@ class _BudgetsScreenState extends ConsumerState<BudgetsScreen> {
       }
       setState(() => _busy = false);
       _announceDeleted();
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

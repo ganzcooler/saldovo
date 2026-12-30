@@ -116,7 +116,7 @@ class _BootstrapFailureScreenState
         _exporting = false;
         _exported = true;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

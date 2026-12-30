@@ -123,8 +123,6 @@ Future<AesGcmResult> encryptBackupAesGcm({
       ciphertext: Uint8List.fromList(box.cipherText),
       mac: Uint8List.fromList(box.mac.bytes),
     );
-  } on ArgumentError {
-    throw const CryptoFailure(kind: CryptoFailureKind.invalidParameters);
   } finally {
     key.destroy();
   }
@@ -155,8 +153,6 @@ Future<Uint8List> decryptBackupAesGcm({
     return Uint8List.fromList(clear);
   } on SecretBoxAuthenticationError {
     throw const CryptoFailure(kind: CryptoFailureKind.wrongPassphrase);
-  } on ArgumentError {
-    throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
   } finally {
     key.destroy();
   }
@@ -217,7 +213,7 @@ Uint8List inflateBackupPayloadBounded(
     throw const CryptoFailure(kind: CryptoFailureKind.fileTooLarge);
   } on CryptoFailure {
     rethrow;
-  } on Object {
+  } on Exception {
     throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
   }
 }

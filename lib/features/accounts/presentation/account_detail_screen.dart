@@ -116,7 +116,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         _cursor = page.nextCursor;
         _loadingInitial = false;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -152,7 +152,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         _cursor = page.nextCursor;
         _loadingMore = false;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -182,7 +182,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
       ref.invalidate(recurringListDataProvider);
       setState(() => _busy = false);
       return true;
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return false;
       }
@@ -219,7 +219,7 @@ class _AccountDetailScreenState extends ConsumerState<AccountDetailScreen> {
         title: l10n.accountsArchiveDialogTitle,
         body: balanceCents != 0 ? l10n.accountsArchiveDialogWarning : null,
       );
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

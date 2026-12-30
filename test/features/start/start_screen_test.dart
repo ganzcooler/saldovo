@@ -222,6 +222,72 @@ void main() {
     },
   );
 
+  testWidgets('accounts grid uses two columns on phone width', (
+    WidgetTester tester,
+  ) async {
+    for (int index = 0; index < 4; index++) {
+      final String id = String.fromCharCode('a'.codeUnitAt(0) + index);
+      await fx.addAccount(id: id, name: 'Konto $id', sortOrder: index);
+    }
+    await pumpStart(tester, surfaceSize: const Size(390, 800));
+
+    final Set<double> topDys = <double>{
+      for (final String id in <String>['a', 'b', 'c', 'd'])
+        tester.getTopLeft(find.byKey(ValueKey<String>('start-account-$id'))).dy,
+    };
+    expect(topDys, hasLength(2));
+  });
+
+  testWidgets('accounts grid expands to four columns on wide width', (
+    WidgetTester tester,
+  ) async {
+    for (int index = 0; index < 4; index++) {
+      final String id = String.fromCharCode('a'.codeUnitAt(0) + index);
+      await fx.addAccount(id: id, name: 'Konto $id', sortOrder: index);
+    }
+    await pumpStart(tester, surfaceSize: const Size(1024, 800));
+
+    final Set<double> topDys = <double>{
+      for (final String id in <String>['a', 'b', 'c', 'd'])
+        tester.getTopLeft(find.byKey(ValueKey<String>('start-account-$id'))).dy,
+    };
+    expect(topDys, hasLength(1));
+    final Size firstCard = tester.getSize(
+      find.byKey(const ValueKey<String>('start-account-a')),
+    );
+    expect(firstCard.width, greaterThanOrEqualTo(140));
+  });
+
+  testWidgets('accounts grid keeps three columns on fractional width', (
+    WidgetTester tester,
+  ) async {
+    for (int index = 0; index < 3; index++) {
+      final String id = String.fromCharCode('a'.codeUnitAt(0) + index);
+      await fx.addAccount(id: id, name: 'Konto $id', sortOrder: index);
+    }
+    await pumpStart(tester, surfaceSize: const Size(476.8, 800));
+
+    final Set<double> topDys = <double>{
+      for (final String id in <String>['a', 'b', 'c'])
+        tester.getTopLeft(find.byKey(ValueKey<String>('start-account-$id'))).dy,
+    };
+    expect(topDys, hasLength(1));
+  });
+
+  testWidgets(
+    'accounts grid stays single-column-safe at narrow width with large text',
+    (WidgetTester tester) async {
+      await fx.addAccount(id: 'a', name: 'Girokonto');
+      await pumpStart(tester, surfaceSize: const Size(320, 800), textScale: 2);
+
+      expect(tester.takeException(), isNull);
+      final Size card = tester.getSize(
+        find.byKey(const ValueKey<String>('start-account-a')),
+      );
+      expect(card.width, greaterThan(0));
+    },
+  );
+
   testWidgets('only archived accounts show active-empty hint and net worth', (
     WidgetTester tester,
   ) async {

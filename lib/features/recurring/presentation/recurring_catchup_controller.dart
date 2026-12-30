@@ -51,7 +51,7 @@ class RecurringCatchUpController extends _$RecurringCatchUpController {
         recurringRepositoryProvider,
       );
       outcome = await _run(repository, today);
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'recurring.catchup_failed',
         error: error,

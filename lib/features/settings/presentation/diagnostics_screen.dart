@@ -83,7 +83,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
             ? _DiagnosticsResult.exported
             : _DiagnosticsResult.deleted;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

@@ -343,7 +343,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         templates = await ref
             .read(importRepositoryProvider)
             .getMappingTemplates();
-      } on Object {
+      } on Exception {
         // Templates only prefill; a read failure never blocks the import.
       }
       if (!mounted) {
@@ -363,7 +363,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
           _accountId != null) {
         unawaited(_refreshPreview());
       }
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -381,7 +381,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         return;
       }
       await _setFile(picked);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -470,7 +470,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         return;
       }
       setState(() => _duplicateFileBatch = batch);
-    } on Object {
+    } on Exception {
       // The duplicate-file hint is non-blocking; ignore read errors here.
     }
   }
@@ -520,7 +520,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         if (selected != null) {
           try {
             payload = decodeImportTemplate(selected.mappingSnapshot);
-          } on Object {
+          } on Exception {
             payload = null;
           }
         }
@@ -632,7 +632,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
           _layoutToken = null;
         });
       }
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (mounted && generation == _layoutGeneration) {
         setState(() {
           _loadingLayout = false;
@@ -829,7 +829,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         _previewResult = result;
         _previewLoading = false;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (mounted && generation == _previewGeneration) {
         setState(() {
           _previewError = error;
@@ -897,7 +897,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       _filterTabController.index = 0;
     } on CsvTaskCancelled {
       // Cancel already switched back to mapping.
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (mounted && generation == _reviewGeneration) {
         setState(() {
           _reviewError = error;
@@ -1005,7 +1005,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
       final ImportStoragePreflightResult preflight = await _storagePreflight
           .check(estimatedBytes: estimateImportRequiredBytes(file.size));
       preflightAllowed = preflight.allowed;
-    } on Object {
+    } on Exception {
       // Preflight is best-effort; SQLite rollback remains the safety net.
     }
     if (!mounted) {
@@ -1148,7 +1148,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         _committedValidation = result;
         _commitError = null;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -1183,7 +1183,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
           _resultUndoError = null;
         }
       });
-    } on Object {
+    } on Exception {
       // Keep the last known result state if the refresh fails.
     }
   }
@@ -1237,7 +1237,7 @@ class _ImportWizardScreenState extends ConsumerState<ImportWizardScreen>
         return;
       }
       setState(() => _resultUndone = true);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

@@ -80,15 +80,18 @@ void main() {
     );
   });
 
-  test('lists accounts and maps read failures to StorageFailure', () async {
-    await repo.insert(account(id: 'a1', name: 'B'));
-    await repo.insert(account(id: 'a2', name: 'A', sortOrder: 0));
-    final List<Account> all = await repo.getAll();
-    expect(all.map((Account a) => a.id).toSet(), <String>{'a1', 'a2'});
+  test(
+    'lists accounts and propagates programming errors after database close',
+    () async {
+      await repo.insert(account(id: 'a1', name: 'B'));
+      await repo.insert(account(id: 'a2', name: 'A', sortOrder: 0));
+      final List<Account> all = await repo.getAll();
+      expect(all.map((Account a) => a.id).toSet(), <String>{'a1', 'a2'});
 
-    await db.close();
-    await expectLater(repo.getAll(), throwsA(isA<StorageFailure>()));
-  });
+      await db.close();
+      await expectLater(repo.getAll(), throwsA(isA<StateError>()));
+    },
+  );
 
   group('createWithOpeningBalance', () {
     test(

@@ -177,7 +177,7 @@ class _BackupCreateScreenState extends ConsumerState<BackupCreateScreen> {
       }
     } on BackupExportCancelled {
       _finishExport();
-    } on Object catch (error) {
+    } on Exception catch (error) {
       _finishExport(error: error);
     } finally {
       if (identical(_cancelToken, token)) {

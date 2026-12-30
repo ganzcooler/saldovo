@@ -365,7 +365,7 @@ class _AdjustmentEditorFormState extends State<_AdjustmentEditorForm> {
           _saveError = failure;
         });
       }
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

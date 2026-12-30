@@ -48,7 +48,7 @@ class _DataResetFailureScreenState
         return;
       }
       setState(() => _retrying = false);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -78,7 +78,7 @@ class _DataResetFailureScreenState
         _exporting = false;
         _exported = true;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

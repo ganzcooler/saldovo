@@ -344,7 +344,7 @@ class _AccountEditFormState extends State<_AccountEditForm> {
       } else {
         _ibanFocus.requestFocus();
       }
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

@@ -14,23 +14,13 @@ import '../../../core/widgets/error_banner.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../../accounts/presentation/account_form_screen.dart';
 import '../../backup/presentation/backup_restore_screen.dart';
-import '../data/onboarding_repository_provider.dart';
+import 'onboarding_controller.dart';
 
 /// Welcome screen shown while `onboarding_completed = 0`.
-class OnboardingWelcomeScreen extends ConsumerStatefulWidget {
+class OnboardingWelcomeScreen extends ConsumerWidget {
   const OnboardingWelcomeScreen({super.key});
 
-  @override
-  ConsumerState<OnboardingWelcomeScreen> createState() =>
-      _OnboardingWelcomeScreenState();
-}
-
-class _OnboardingWelcomeScreenState
-    extends ConsumerState<OnboardingWelcomeScreen> {
-  bool _skipping = false;
-  Object? _error;
-
-  Future<void> _openRestore() {
+  Future<void> _openRestore(BuildContext context) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (BuildContext routeContext) =>
@@ -39,16 +29,16 @@ class _OnboardingWelcomeScreenState
     );
   }
 
-  Future<void> _openAccountForm() {
+  Future<void> _openAccountForm(BuildContext context, WidgetRef ref) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (BuildContext routeContext) {
           return AccountFormScreen(
             onSubmit: (opening) async {
               await ref
-                  .read(onboardingRepositoryProvider)
+                  .read(onboardingControllerProvider.notifier)
                   .completeWithAccount(opening);
-              if (!mounted) {
+              if (!context.mounted) {
                 return;
               }
               ref
@@ -61,35 +51,22 @@ class _OnboardingWelcomeScreenState
     );
   }
 
-  Future<void> _skip() async {
-    if (_skipping) {
+  Future<void> _skip(BuildContext context, WidgetRef ref) async {
+    final bool completed = await ref
+        .read(onboardingControllerProvider.notifier)
+        .skip();
+    if (!completed || !context.mounted) {
       return;
     }
-    setState(() {
-      _skipping = true;
-      _error = null;
-    });
-    try {
-      await ref.read(onboardingRepositoryProvider).completeWithoutAccount();
-      if (!mounted) {
-        return;
-      }
-      ref.read(bootstrapControllerProvider.notifier).markOnboardingCompleted();
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _skipping = false;
-        _error = error;
-      });
-    }
+    ref.read(bootstrapControllerProvider.notifier).markOnboardingCompleted();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
     final SaldovoColors colors = context.saldovoColors;
+    final OnboardingState onboarding = ref.watch(onboardingControllerProvider);
+    final bool submitting = onboarding.submitting;
     return Scaffold(
       backgroundColor: colors.bg,
       body: SafeArea(
@@ -103,10 +80,10 @@ class _OnboardingWelcomeScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  if (_error != null) ...<Widget>[
+                  if (onboarding.error != null) ...<Widget>[
                     ErrorBanner(
-                      message: appErrorMessage(_error!, l10n),
-                      onRetry: () => unawaited(_skip()),
+                      message: appErrorMessage(onboarding.error!, l10n),
+                      onRetry: () => unawaited(_skip(context, ref)),
                     ),
                     const SizedBox(height: SaldovoSpacing.md),
                   ],
@@ -156,23 +133,25 @@ class _OnboardingWelcomeScreenState
                   ),
                   const SizedBox(height: SaldovoSpacing.md),
                   FilledButton(
-                    onPressed: _skipping
+                    onPressed: submitting
                         ? null
-                        : () => unawaited(_openAccountForm()),
+                        : () => unawaited(_openAccountForm(context, ref)),
                     child: Text(l10n.onboardingCreateAccount),
                   ),
                   const SizedBox(height: SaldovoSpacing.xs),
                   OutlinedButton(
                     key: const ValueKey<String>('onboarding-restore-button'),
-                    onPressed: _skipping
+                    onPressed: submitting
                         ? null
-                        : () => unawaited(_openRestore()),
+                        : () => unawaited(_openRestore(context)),
                     child: Text(l10n.onboardingRestoreBackup),
                   ),
                   const SizedBox(height: SaldovoSpacing.xs),
                   TextButton(
-                    onPressed: _skipping ? null : () => unawaited(_skip()),
-                    child: _skipping
+                    onPressed: submitting
+                        ? null
+                        : () => unawaited(_skip(context, ref)),
+                    child: submitting
                         ? Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[

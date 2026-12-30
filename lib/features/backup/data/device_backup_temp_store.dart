@@ -39,7 +39,7 @@ class DeviceBackupTempStore implements BackupTempStore {
     } on StorageFailure {
       await _deletePartial(target);
       rethrow;
-    } on Object {
+    } on Exception {
       await _deletePartial(target);
       throw const StorageFailure();
     }
@@ -55,7 +55,7 @@ class DeviceBackupTempStore implements BackupTempStore {
       } else if (await FileSystemEntity.isDirectory(file.path)) {
         await Directory(file.path).delete(recursive: true);
       }
-    } on Object {
+    } on FileSystemException {
       // Best-effort cleanup; next-start cleanup remains the safety net.
     }
   }
@@ -75,7 +75,7 @@ class DeviceBackupTempStore implements BackupTempStore {
       if (await file.exists()) {
         await file.delete();
       }
-    } on Object {
+    } on FileSystemException {
       // Best-effort cleanup; stale files are removed on next app start.
     }
   }
@@ -92,7 +92,7 @@ class DeviceBackupTempStore implements BackupTempStore {
       await _clearDirectory(
         Directory(p.join(temp.path, AppStoragePaths.sharedCacheDirectoryName)),
       );
-    } on Object {
+    } on Exception {
       // Cleanup must never block app startup.
     }
   }
@@ -107,11 +107,11 @@ class DeviceBackupTempStore implements BackupTempStore {
       )) {
         try {
           await entity.delete(recursive: true);
-        } on Object {
+        } on FileSystemException {
           // Continue clearing other stale files.
         }
       }
-    } on Object {
+    } on FileSystemException {
       // Ignore unavailable cache directories.
     }
   }

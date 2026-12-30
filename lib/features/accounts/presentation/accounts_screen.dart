@@ -22,11 +22,10 @@ import '../../../core/domain/name_key.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/router/router.dart';
 import '../../recurring/presentation/recurring_archive_dialog.dart';
-import '../../recurring/presentation/recurring_queries.dart';
-import '../data/account_repository_provider.dart';
 import '../domain/account.dart';
 import 'account_presentation.dart';
 import 'account_queries.dart';
+import 'accounts_action_controller.dart';
 
 DateTime _systemNow() => DateTime.now();
 
@@ -43,91 +42,40 @@ class AccountsScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountsScreenState extends ConsumerState<AccountsScreen> {
-  Object? _actionError;
-  Future<void> Function()? _retryAction;
-  bool _retryWithoutBusy = false;
-  bool _busy = false;
+  late final AccountsActionController _actionController;
 
-  Future<bool> _runAction(Future<void> Function() operation) async {
-    if (_busy) {
-      return false;
-    }
-    setState(() {
-      _busy = true;
-      _actionError = null;
-      _retryAction = null;
-      _retryWithoutBusy = false;
+  @override
+  void initState() {
+    super.initState();
+    _actionController = ref.read(accountsActionControllerProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _actionController.reset();
     });
-    try {
-      await operation();
-      if (!mounted) {
-        return false;
-      }
-      ref.invalidate(allAccountsProvider);
-      ref.invalidate(recurringListDataProvider);
-      setState(() => _busy = false);
-      return true;
-    } on Object catch (error) {
-      if (!mounted) {
-        return false;
-      }
-      setState(() {
-        _busy = false;
-        _actionError = error;
-        _retryAction = operation;
-      });
-      return false;
-    }
   }
 
-  Future<void> _retry() async {
-    final Future<void> Function()? retry = _retryAction;
-    if (retry == null) {
-      return;
-    }
-    if (_retryWithoutBusy) {
-      setState(() => _retryWithoutBusy = false);
-      await retry();
-      return;
-    }
-    await _runAction(retry);
+  @override
+  void dispose() {
+    final AccountsActionController controller = _actionController;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.reset();
+    });
+    super.dispose();
   }
 
-  Future<void> _reorder({
+  Future<void> _handleReorder({
     required List<Account> group,
     required int oldIndex,
     required int newIndex,
   }) async {
-    final List<Account> reordered = List<Account>.of(group);
-    final Account moved = reordered.removeAt(oldIndex);
-    reordered.insert(newIndex, moved);
-    final List<String> orderedIds = reordered
-        .map((Account account) => account.id)
-        .toList(growable: false);
-    final AccountType type = group.first.type;
-    final bool ok = await _runAction(() async {
-      await ref
-          .read(accountRepositoryProvider)
-          .reorderActive(type: type, orderedIds: orderedIds);
-    });
-    if (ok && mounted) {
-      _announceMoved(newIndex + 1, reordered.length);
+    final bool ok = await ref
+        .read(accountsActionControllerProvider.notifier)
+        .reorder(group: group, oldIndex: oldIndex, newIndex: newIndex);
+    if (ok) {
+      _announceMoved(newIndex + 1, group.length);
     }
-  }
-
-  Future<void> _moveBy({
-    required Account account,
-    required List<Account> group,
-    required int delta,
-  }) async {
-    final int oldIndex = group.indexWhere(
-      (Account item) => item.id == account.id,
-    );
-    final int newIndex = oldIndex + delta;
-    if (oldIndex < 0 || newIndex < 0 || newIndex >= group.length) {
-      return;
-    }
-    await _reorder(group: group, oldIndex: oldIndex, newIndex: newIndex);
   }
 
   void _announceMoved(int position, int total) {
@@ -142,7 +90,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           View.of(context),
           message,
           Directionality.of(context),
-        ).catchError((Object _) {}),
+        ).onError<Exception>((Exception _, StackTrace _) {}),
       );
     }
     ScaffoldMessenger.of(context)
@@ -152,59 +100,63 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       );
   }
 
-  Future<void> _archive(Account account, int balanceCents) async {
-    final AppLocalizations l10n = context.l10n;
-    final bool confirmed;
-    try {
-      confirmed = await confirmArchiveIfNeeded(
-        context: context,
-        countAffected: () =>
-            affectedRecurringRulesForAccountArchive(ref, account.id),
-        title: l10n.accountsArchiveDialogTitle,
-        body: balanceCents != 0 ? l10n.accountsArchiveDialogWarning : null,
-      );
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _actionError = error;
-        _retryAction = () => _archive(account, balanceCents);
-        _retryWithoutBusy = true;
-      });
-      return;
-    }
-    if (!confirmed || !mounted) {
-      return;
-    }
-    await _runAction(() async {
-      await ref
-          .read(accountRepositoryProvider)
-          .archive(id: account.id, archivedAt: widget.clock());
-    });
-  }
-
-  Future<void> _restore(Account account) async {
-    await _runAction(() async {
-      await ref.read(accountRepositoryProvider).restore(id: account.id);
-    });
-  }
-
   Future<void> _handleRowAction(
     _AccountsRowAction action,
     Account account,
     List<Account> group,
     int balanceCents,
   ) async {
+    final AccountsActionController controller = ref.read(
+      accountsActionControllerProvider.notifier,
+    );
     switch (action) {
       case _AccountsRowAction.moveUp:
-        await _moveBy(account: account, group: group, delta: -1);
+        final int? position = await controller.moveBy(
+          account: account,
+          group: group,
+          delta: -1,
+        );
+        if (position != null) {
+          _announceMoved(position, group.length);
+        }
       case _AccountsRowAction.moveDown:
-        await _moveBy(account: account, group: group, delta: 1);
+        final int? position = await controller.moveBy(
+          account: account,
+          group: group,
+          delta: 1,
+        );
+        if (position != null) {
+          _announceMoved(position, group.length);
+        }
       case _AccountsRowAction.archive:
-        await _archive(account, balanceCents);
+        final AppLocalizations l10n = context.l10n;
+        await controller.archive(
+          account: account,
+          archivedAt: widget.clock(),
+          confirm: () async {
+            if (!mounted) {
+              return false;
+            }
+            try {
+              return await confirmArchiveIfNeeded(
+                context: context,
+                countAffected: () =>
+                    affectedRecurringRulesForAccountArchive(ref, account.id),
+                title: l10n.accountsArchiveDialogTitle,
+                body: balanceCents != 0
+                    ? l10n.accountsArchiveDialogWarning
+                    : null,
+              );
+            } on Exception {
+              if (!mounted) {
+                return false;
+              }
+              rethrow;
+            }
+          },
+        );
       case _AccountsRowAction.restore:
-        await _restore(account);
+        await controller.restore(account: account);
     }
   }
 
@@ -269,6 +221,14 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
     Map<String, int> balances,
   ) {
     final AppLocalizations l10n = context.l10n;
+    final AccountsActionState actionState = ref.watch(
+      accountsActionControllerProvider,
+    );
+    final AccountsActionController actionController = ref.read(
+      accountsActionControllerProvider.notifier,
+    );
+    final bool busy = actionState.busy;
+    final Object? actionError = actionState.actionError;
     final List<Account> active = accounts
         .where((Account account) => account.archivedAt == null)
         .toList(growable: false);
@@ -293,12 +253,12 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
       );
     }
     final List<Widget> slivers = <Widget>[];
-    if (_busy) {
+    if (busy) {
       slivers.add(
         const SliverToBoxAdapter(child: LinearProgressIndicator(minHeight: 2)),
       );
     }
-    if (_actionError != null) {
+    if (actionError != null) {
       slivers.add(
         SliverToBoxAdapter(
           child: Padding(
@@ -309,8 +269,9 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
               0,
             ),
             child: ErrorBanner(
-              message: appErrorMessage(_actionError!, l10n),
-              onRetry: () => unawaited(_retry()),
+              message: appErrorMessage(actionError, l10n),
+              onRetry: () =>
+                  unawaited(actionController.retry().then((bool _) {})),
             ),
           ),
         ),
@@ -360,7 +321,11 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 return;
               }
               unawaited(
-                _reorder(group: group, oldIndex: oldIndex, newIndex: newIndex),
+                _handleReorder(
+                  group: group,
+                  oldIndex: oldIndex,
+                  newIndex: newIndex,
+                ),
               );
             },
             itemBuilder: (BuildContext context, int index) {
@@ -372,7 +337,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 reorderIndex: index,
                 reorderCount: group.length,
                 archived: false,
-                enabled: !_busy,
+                enabled: !busy,
                 onTap: () => _openDetail(account),
                 onAction: (_AccountsRowAction action) => unawaited(
                   _handleRowAction(
@@ -421,7 +386,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                 reorderIndex: null,
                 reorderCount: 0,
                 archived: true,
-                enabled: !_busy,
+                enabled: !busy,
                 onTap: () => _openDetail(account),
                 onAction: (_AccountsRowAction action) => unawaited(
                   _handleRowAction(

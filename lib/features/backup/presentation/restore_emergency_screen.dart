@@ -58,7 +58,7 @@ class _RestoreEmergencyScreenState
           Navigator.of(context).maybePop();
         }
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -88,7 +88,7 @@ class _RestoreEmergencyScreenState
         _exporting = false;
         _exported = true;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

@@ -44,7 +44,7 @@ class DeviceBackupFilePicker implements BackupFilePicker {
       rethrow;
     } on StorageFailure {
       rethrow;
-    } on Object {
+    } on Exception {
       throw const StorageFailure(kind: StorageFailureKind.corrupt);
     }
   }
@@ -75,7 +75,7 @@ class DeviceBackupFilePicker implements BackupFilePicker {
       rethrow;
     } on StorageFailure {
       rethrow;
-    } on Object {
+    } on Exception {
       throw const StorageFailure(kind: StorageFailureKind.corrupt);
     }
   }

@@ -32,6 +32,7 @@ import 'transaction_actions.dart';
 import 'transaction_filter_sheet.dart';
 import 'transaction_list_header.dart';
 import 'transaction_list_row.dart';
+import 'transactions_controller.dart';
 import 'transactions_revision.dart';
 
 /// Transactions tab: account-statement ledger with running balances and
@@ -57,36 +58,17 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 }
 
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
-  static const int _pageSize = 50;
-  static const Duration _searchDebounce = Duration(milliseconds: 250);
-
   DateTime Function() get _clock => widget.clock ?? ref.read(appClockProvider);
 
-  late TransactionListFilter _filter;
+  TransactionsController get _controller =>
+      ref.read(transactionsControllerProvider.notifier);
+
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
-  Timer? _searchTimer;
-  String _searchText = '';
-  String _appliedSearch = '';
-  bool _searchDebouncing = false;
-  bool _searchLoading = false;
-  List<Transaction> _items = <Transaction>[];
-  Map<String, Map<String, int>> _balancesByTransaction =
-      <String, Map<String, int>>{};
-  Set<String> _seenIds = <String>{};
-  TransactionCursor? _cursor;
-  bool _hasMore = false;
-  int _pagesLoaded = 0;
   bool _focusAfterMutation = false;
   String? _focusAfterMutationId;
-  bool _loadingInitial = true;
-  bool _loadingMore = false;
-  bool _reloading = false;
-  Object? _listError;
-  Object? _loadMoreError;
   Object? _actionError;
   Future<void> Function()? _retryAction;
-  int _generation = 0;
   final ScrollController _scrollController = ScrollController();
   final FocusNode _listFocusNode = FocusNode(debugLabel: 'transactions-list');
   final Map<String, FocusNode> _rowFocusNodes = <String, FocusNode>{};
@@ -96,13 +78,21 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     super.initState();
     _searchController = TextEditingController();
     _searchFocusNode = FocusNode(debugLabel: 'transactions-search');
-    _filter = widget.initialFilter ?? const TransactionListFilter();
-    unawaited(_reload(showSkeleton: true));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      unawaited(
+        _controller.initialize(
+          initialFilter: widget.initialFilter,
+          now: _clock(),
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
-    _searchTimer?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();
@@ -117,18 +107,6 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     if (_scrollController.hasClients) {
       _scrollController.jumpTo(0);
     }
-  }
-
-  void _cancelSearchDebounce() {
-    _searchTimer?.cancel();
-    _searchTimer = null;
-  }
-
-  void _resetSearchState() {
-    _searchText = '';
-    _appliedSearch = '';
-    _searchDebouncing = false;
-    _searchLoading = false;
   }
 
   FocusNode _rowFocusNode(String id) {
@@ -146,116 +124,33 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final TransactionListFilter newFilter =
         widget.initialFilter ?? const TransactionListFilter();
     if (oldFilter != newFilter || oldWidget.requestId != widget.requestId) {
-      _cancelSearchDebounce();
       _searchController.clear();
-      _resetSearchState();
-      _filter = newFilter;
       _focusAfterMutation = false;
       _focusAfterMutationId = null;
       _scrollToTop();
-      unawaited(_reload(showSkeleton: false));
-    }
-  }
-
-  Future<void> _reload({
-    required bool showSkeleton,
-    bool preserveLoaded = false,
-  }) async {
-    final int generation = ++_generation;
-    final int targetPages = preserveLoaded
-        ? (_pagesLoaded > 0 ? _pagesLoaded : 1)
-        : 1;
-    if (mounted) {
-      setState(() {
-        if (showSkeleton) {
-          _loadingInitial = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
         }
-        _listError = null;
-        _loadMoreError = null;
-        _loadingMore = false;
-        _reloading = true;
-      });
-    }
-    try {
-      final TransactionRepository repository = ref.read(
-        transactionRepositoryProvider,
-      );
-      final TransactionListFilter queryFilter = _filter.resolve(_clock());
-      final String? querySearch = _appliedSearch.isEmpty
-          ? null
-          : _appliedSearch;
-      final List<Transaction> collected = <Transaction>[];
-      TransactionCursor? cursor;
-      bool hasMore = false;
-      int pages = 0;
-      while (pages < targetPages) {
-        final TransactionPage page = await repository.listPage(
-          cursor: cursor,
-          filter: queryFilter,
-          search: querySearch,
-          limit: _pageSize,
-        );
-        if (page.items.isEmpty) {
-          hasMore = page.hasMore;
-          cursor = page.nextCursor;
-          break;
-        }
-        collected.addAll(page.items);
-        pages++;
-        hasMore = page.hasMore;
-        cursor = page.nextCursor;
-        if (!hasMore || cursor == null) {
-          break;
-        }
-      }
-      final List<String> ids = collected
-          .map((Transaction transaction) => transaction.id)
-          .toList(growable: false);
-      final List<RunningBalance> balances = await repository
-          .runningBalancesForPage(ids, accountFilter: queryFilter.accountId);
-      if (!mounted || generation != _generation) {
-        return;
-      }
-      setState(() {
-        _items = collected;
-        _balancesByTransaction = _balancesMap(balances);
-        _seenIds = ids.toSet();
-        _hasMore = hasMore;
-        _cursor = cursor;
-        _pagesLoaded = pages;
-        _loadingInitial = false;
-        _loadingMore = false;
-        _reloading = false;
-        _loadMoreError = null;
-        _searchLoading = false;
-      });
-      _restorePendingFocus();
-      _pruneFocusNodes();
-    } on Object catch (error) {
-      if (!mounted || generation != _generation) {
-        return;
-      }
-      setState(() {
-        _loadingInitial = false;
-        _loadingMore = false;
-        _reloading = false;
-        _listError = error;
-        _searchLoading = false;
+        unawaited(_controller.resetForFilterChange(newFilter, now: _clock()));
       });
     }
   }
 
   void _prepareDeleteFocus(String deletedId) {
     _focusAfterMutation = true;
-    final int index = _items.indexWhere(
+    final List<Transaction> items = ref
+        .read(transactionsControllerProvider)
+        .items;
+    final int index = items.indexWhere(
       (Transaction transaction) => transaction.id == deletedId,
     );
     _focusAfterMutationId = index < 0
         ? null
-        : index + 1 < _items.length
-        ? _items[index + 1].id
+        : index + 1 < items.length
+        ? items[index + 1].id
         : index > 0
-        ? _items[index - 1].id
+        ? items[index - 1].id
         : null;
   }
 
@@ -279,13 +174,16 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     });
   }
 
-  void _pruneFocusNodes() {
+  void _pruneFocusNodes(Iterable<Transaction> items) {
+    final Set<String> seenIds = items
+        .map((Transaction transaction) => transaction.id)
+        .toSet();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
       }
       final List<String> stale = _rowFocusNodes.keys
-          .where((String id) => !_seenIds.contains(id))
+          .where((String id) => !seenIds.contains(id))
           .toList(growable: false);
       for (final String id in stale) {
         final FocusNode? node = _rowFocusNodes.remove(id);
@@ -294,169 +192,38 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     });
   }
 
-  static Map<String, Map<String, int>> _balancesMap(
-    List<RunningBalance> balances,
-  ) {
-    final Map<String, Map<String, int>> byTransaction =
-        <String, Map<String, int>>{};
-    for (final RunningBalance balance in balances) {
-      final Map<String, int> accountBalances =
-          byTransaction[balance.transactionId] ?? <String, int>{};
-      accountBalances[balance.accountId] = balance.balanceCents;
-      byTransaction[balance.transactionId] = accountBalances;
-    }
-    return byTransaction;
-  }
-
-  void _mergeBalances(List<RunningBalance> balances) {
-    final Map<String, Map<String, int>> merged = <String, Map<String, int>>{
-      for (final MapEntry<String, Map<String, int>> entry
-          in _balancesByTransaction.entries)
-        entry.key: Map<String, int>.of(entry.value),
-    };
-    for (final RunningBalance balance in balances) {
-      final Map<String, int> accountBalances =
-          merged[balance.transactionId] ?? <String, int>{};
-      accountBalances[balance.accountId] = balance.balanceCents;
-      merged[balance.transactionId] = accountBalances;
-    }
-    _balancesByTransaction = merged;
-  }
-
-  Future<void> _loadMore() async {
-    if (_loadingMore ||
-        _reloading ||
-        !_hasMore ||
-        _cursor == null ||
-        _loadingInitial) {
-      return;
-    }
-    final int generation = _generation;
-    setState(() {
-      _loadingMore = true;
-      _loadMoreError = null;
-    });
-    try {
-      final TransactionRepository repository = ref.read(
-        transactionRepositoryProvider,
-      );
-      final TransactionListFilter queryFilter = _filter.resolve(_clock());
-      final TransactionPage page = await repository.listPage(
-        cursor: _cursor,
-        filter: queryFilter,
-        search: _appliedSearch.isEmpty ? null : _appliedSearch,
-        limit: _pageSize,
-      );
-      final List<String> ids = page.items
-          .map((Transaction transaction) => transaction.id)
-          .toList(growable: false);
-      final List<RunningBalance> balances = await repository
-          .runningBalancesForPage(ids, accountFilter: queryFilter.accountId);
-      if (!mounted || generation != _generation) {
-        return;
-      }
-      final List<Transaction> fresh = <Transaction>[
-        for (final Transaction transaction in page.items)
-          if (!_seenIds.contains(transaction.id)) transaction,
-      ];
-      setState(() {
-        _seenIds.addAll(fresh.map((Transaction transaction) => transaction.id));
-        _items = <Transaction>[..._items, ...fresh];
-        _mergeBalances(balances);
-        _hasMore = page.hasMore;
-        _cursor = page.nextCursor;
-        if (page.items.isNotEmpty) {
-          _pagesLoaded += 1;
-        }
-        _loadingMore = false;
-        _loadMoreError = null;
-      });
-    } on Object catch (error) {
-      if (!mounted || generation != _generation) {
-        return;
-      }
-      setState(() {
-        _loadingMore = false;
-        _loadMoreError = error;
-      });
-    }
-  }
-
   void _setFilter(TransactionListFilter next) {
-    if (!mounted || next == _filter) {
+    if (!mounted || next == ref.read(transactionsControllerProvider).filter) {
       return;
     }
-    setState(() {
-      _filter = next;
-      _listError = null;
-      _loadMoreError = null;
-    });
     _scrollToTop();
-    unawaited(_reload(showSkeleton: false));
+    _controller.setFilter(next, now: _clock());
   }
 
   void _handleSearchChanged(String value) {
-    _cancelSearchDebounce();
-    setState(() {
-      _searchText = value;
-      _searchDebouncing = value.trim().isNotEmpty;
-    });
-    _searchTimer = Timer(
-      _searchDebounce,
-      () => unawaited(_applySearchNow(value)),
-    );
-  }
-
-  Future<void> _applySearchNow(String value) async {
-    _cancelSearchDebounce();
-    if (!mounted) {
-      return;
-    }
-    final bool changed = value != _appliedSearch;
-    if (!changed) {
-      setState(() => _searchDebouncing = false);
-      return;
-    }
-    setState(() {
-      _appliedSearch = value;
-      _searchDebouncing = false;
-      _searchLoading = true;
-    });
-    _scrollToTop();
-    await _reload(showSkeleton: false);
+    _controller.searchChanged(value, now: _clock());
   }
 
   void _handleSearchSubmitted(String value) {
-    _cancelSearchDebounce();
-    setState(() {
-      _searchText = value;
-      _searchDebouncing = false;
-    });
-    unawaited(_applySearchNow(value));
+    unawaited(_controller.submitSearch(value, now: _clock()));
   }
 
   void _clearSearch() {
-    _cancelSearchDebounce();
-    final bool changed = _appliedSearch.isNotEmpty;
+    final bool changed = ref
+        .read(transactionsControllerProvider)
+        .appliedSearch
+        .isNotEmpty;
     _searchController.clear();
-    setState(_resetSearchState);
     if (changed) {
       _scrollToTop();
-      unawaited(_reload(showSkeleton: false));
     }
+    unawaited(_controller.clearSearch(now: _clock()));
   }
 
   Future<void> _resetSearchAndFilters() async {
-    _cancelSearchDebounce();
     _searchController.clear();
-    setState(() {
-      _resetSearchState();
-      _filter = const TransactionListFilter();
-      _listError = null;
-      _loadMoreError = null;
-    });
     _scrollToTop();
-    await _reload(showSkeleton: false);
+    await _controller.resetSearchAndFilters(now: _clock());
   }
 
   Future<void> _openFilters() async {
@@ -471,7 +238,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     }
     await showTransactionFilterSheet(
       context: context,
-      filter: _filter,
+      filter: ref.read(transactionsControllerProvider).filter,
       accounts: accountsAsync.requireValue,
       categories: categoriesAsync.requireValue,
       now: _clock(),
@@ -483,8 +250,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     );
   }
 
-  String? _searchHintText(AppLocalizations l10n) {
-    final String trimmed = _searchText.trim();
+  String? _searchHintText(AppLocalizations l10n, String searchText) {
+    final String trimmed = searchText.trim();
     if (trimmed.isEmpty) {
       return null;
     }
@@ -497,10 +264,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     return null;
   }
 
-  String _noResultsDescription(AppLocalizations l10n) {
-    final String query = _appliedSearch.trim();
+  String _noResultsDescription(AppLocalizations l10n, TransactionsState state) {
+    final String query = state.appliedSearch.trim();
     final bool searchActive = buildFtsMatchQuery(query) != null;
-    final bool filtersActive = _filter.hasActiveFilters;
+    final bool filtersActive = state.filter.hasActiveFilters;
     if (searchActive && filtersActive) {
       return l10n.transactionsNoResultsForQueryAndFilters(query);
     }
@@ -525,13 +292,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           return;
         }
         _prepareDeleteFocus(id);
-        setState(() {
-          _items = _items
-              .where((Transaction item) => item.id != id)
-              .toList(growable: false);
-          _seenIds.remove(id);
-          _balancesByTransaction.remove(id);
-        });
+        _controller.removeLocal(id);
       },
     );
   }
@@ -544,12 +305,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     setState(() {
       _actionError = null;
       _retryAction = null;
-      _items = _items
-          .where((Transaction item) => item.id != transaction.id)
-          .toList(growable: false);
-      _seenIds.remove(transaction.id);
-      _balancesByTransaction.remove(transaction.id);
     });
+    _controller.removeLocal(transaction.id);
     try {
       final TransactionRepository repository = ref.read(
         transactionRepositoryProvider,
@@ -568,7 +325,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         repository: repository,
         transactionId: transaction.id,
       );
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -576,7 +333,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _actionError = error;
         _retryAction = () => _deleteBySwipe(transaction);
       });
-      unawaited(_reload(showSkeleton: false, preserveLoaded: true));
+      unawaited(
+        _controller.reload(
+          showSkeleton: false,
+          preserveLoaded: true,
+          now: _clock(),
+        ),
+      );
     }
   }
 
@@ -595,14 +358,15 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     if (notification.metrics.axis != Axis.vertical) {
       return false;
     }
+    final TransactionsState state = ref.read(transactionsControllerProvider);
     if (notification.metrics.extentAfter <= 220 &&
-        _items.isNotEmpty &&
-        _hasMore &&
-        !_loadingMore &&
-        !_reloading &&
-        !_loadingInitial &&
-        _loadMoreError == null) {
-      unawaited(_loadMore());
+        state.items.isNotEmpty &&
+        state.hasMore &&
+        !state.loadingMore &&
+        !state.reloading &&
+        !state.loadingInitial &&
+        state.loadMoreError == null) {
+      unawaited(_controller.loadMore(now: _clock()));
     }
     return false;
   }
@@ -613,6 +377,22 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final DateTime Function() clock =
         widget.clock ?? ref.watch(appClockProvider);
     final DateTime now = clock();
+    final TransactionsState state = ref.watch(transactionsControllerProvider);
+    ref.listen<TransactionsState>(transactionsControllerProvider, (
+      TransactionsState? previous,
+      TransactionsState next,
+    ) {
+      if (previous == null) {
+        return;
+      }
+      if (previous.appliedSearch != next.appliedSearch) {
+        _scrollToTop();
+      }
+      if (previous.reloading && !next.reloading && next.listError == null) {
+        _restorePendingFocus();
+        _pruneFocusNodes(next.items);
+      }
+    });
     ref.listen<int>(transactionsRevisionProvider, (int? previous, int next) {
       if (previous == null || previous == next) {
         return;
@@ -621,7 +401,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         if (!mounted) {
           return;
         }
-        unawaited(_reload(showSkeleton: false, preserveLoaded: true));
+        unawaited(
+          _controller.reload(
+            showSkeleton: false,
+            preserveLoaded: true,
+            now: _clock(),
+          ),
+        );
       });
     });
     final AsyncValue<List<Account>> accountsAsync = ref.watch(
@@ -646,41 +432,42 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     final Map<String, Category> categoriesById = <String, Category>{
       for (final Category category in categories) category.id: category,
     };
-    final bool activeSearch = buildFtsMatchQuery(_appliedSearch.trim()) != null;
-    final bool activeQuery = _filter.hasActiveFilters || activeSearch;
+    final bool activeSearch =
+        buildFtsMatchQuery(state.appliedSearch.trim()) != null;
+    final bool activeQuery = state.filter.hasActiveFilters || activeSearch;
     final bool hideHeader =
-        _listError == null &&
+        state.listError == null &&
         !referenceError &&
-        !_loadingInitial &&
+        !state.loadingInitial &&
         !referenceLoading &&
-        _items.isEmpty &&
+        state.items.isEmpty &&
         !activeQuery &&
-        _searchText.isEmpty &&
-        _appliedSearch.isEmpty;
+        state.searchText.isEmpty &&
+        state.appliedSearch.isEmpty;
     Widget body;
-    if (_listError != null || referenceError) {
+    if (state.listError != null || referenceError) {
       body = ScreenErrorState(
         title: l10n.transactionsLoadError,
         description: l10n.errorUnexpected,
         onRetry: () {
           ref.invalidate(allAccountsProvider);
           ref.invalidate(allCategoriesProvider);
-          unawaited(_reload(showSkeleton: true));
+          unawaited(_controller.reload(showSkeleton: true, now: _clock()));
         },
       );
-    } else if (_loadingInitial || referenceLoading) {
+    } else if (state.loadingInitial || referenceLoading) {
       body = const DelayedSkeleton(child: _TransactionsSkeleton());
-    } else if (_items.isEmpty && activeQuery) {
+    } else if (state.items.isEmpty && activeQuery) {
       body = EmptyState.full(
         icon: Icons.search_off,
         title: l10n.transactionsNoResultsTitle,
-        description: _noResultsDescription(l10n),
+        description: _noResultsDescription(l10n, state),
         primaryActionLabel: l10n.transactionsNoResultsReset,
         onPrimaryAction: () => unawaited(_resetSearchAndFilters()),
         secondaryActionLabel: l10n.transactionsNoResultsAdjust,
         onSecondaryAction: () => unawaited(_openFilters()),
       );
-    } else if (_items.isEmpty) {
+    } else if (state.items.isEmpty) {
       body = EmptyState.full(
         icon: Icons.receipt_long_outlined,
         title: l10n.transactionsEmptyTitle,
@@ -689,7 +476,14 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         onPrimaryAction: () => unawaited(_openCapture()),
       );
     } else {
-      body = _buildList(context, l10n, accountsById, categoriesById, now);
+      body = _buildList(
+        context,
+        l10n,
+        accountsById,
+        categoriesById,
+        now,
+        state,
+      );
     }
     final Widget content = hideHeader
         ? body
@@ -699,10 +493,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               TransactionListHeader(
                 searchController: _searchController,
                 searchFocusNode: _searchFocusNode,
-                searchText: _searchText,
-                searchPending: _searchDebouncing || _searchLoading,
-                searchHint: _searchHintText(l10n),
-                filter: _filter,
+                searchText: state.searchText,
+                searchPending: state.searchDebouncing || state.searchLoading,
+                searchHint: _searchHintText(l10n, state.searchText),
+                filter: state.filter,
                 accountsById: accountsById,
                 categoriesById: categoriesById,
                 now: now,
@@ -728,6 +522,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     Map<String, Account> accountsById,
     Map<String, Category> categoriesById,
     DateTime now,
+    TransactionsState state,
   ) {
     final String currentMonth =
         '${now.year.toString().padLeft(4, '0')}-'
@@ -737,6 +532,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       currentMonth,
       accountsById,
       categoriesById,
+      state,
     );
     final SaldovoColors colors = context.saldovoColors;
     return ColoredBox(
@@ -767,7 +563,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
               SliverList(
                 delegate: SliverChildBuilderDelegate(
                   (BuildContext context, int index) =>
-                      _buildEntry(context, l10n, entries[index]),
+                      _buildEntry(context, l10n, entries[index], state),
                   childCount: entries.length,
                 ),
               ),
@@ -783,12 +579,13 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     String currentMonth,
     Map<String, Account> accountsById,
     Map<String, Category> categoriesById,
+    TransactionsState state,
   ) {
     final List<_ListEntry> entries = <_ListEntry>[];
     String? currentMonthKey;
     String? currentDayKey;
     bool hasDayGroupInMonth = false;
-    for (final Transaction transaction in _items) {
+    for (final Transaction transaction in state.items) {
       final String occurredDate = transaction.occurredAt.length >= 10
           ? transaction.occurredAt.substring(0, 10)
           : transaction.occurredAt;
@@ -824,7 +621,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           transaction: transaction,
           accountsById: accountsById,
           categoriesById: categoriesById,
-          balances: _balancesByTransaction[transaction.id] ?? <String, int>{},
+          balances:
+              state.balancesByTransaction[transaction.id] ?? <String, int>{},
         ),
       );
     }
@@ -859,6 +657,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     BuildContext context,
     AppLocalizations l10n,
     _ListEntry entry,
+    TransactionsState state,
   ) {
     switch (entry.kind) {
       case _ListEntryKind.monthHeader:
@@ -887,7 +686,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             accountsById: entry.accountsById!,
             categoriesById: entry.categoriesById!,
             balances: entry.balances!,
-            accountFilterId: _filter.accountId,
+            accountFilterId: state.filter.accountId,
             focusNode: _rowFocusNode(transaction.id),
             onTap: () => unawaited(_openDetail(transaction)),
           ),
@@ -904,15 +703,19 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
           child: row,
         );
       case _ListEntryKind.footer:
-        return _buildFooter(context, l10n);
+        return _buildFooter(context, l10n, state);
       case _ListEntryKind.bottomSpacing:
         return const SizedBox(height: SaldovoSpacing.xxl);
     }
   }
 
-  Widget _buildFooter(BuildContext context, AppLocalizations l10n) {
+  Widget _buildFooter(
+    BuildContext context,
+    AppLocalizations l10n,
+    TransactionsState state,
+  ) {
     final SaldovoColors colors = context.saldovoColors;
-    if (_loadMoreError != null) {
+    if (state.loadMoreError != null) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(
           SaldovoSpacing.md,
@@ -923,11 +726,11 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         child: ErrorBanner(
           key: const ValueKey<String>('transactions-load-more-error'),
           message: l10n.transactionsLoadMoreError,
-          onRetry: () => unawaited(_loadMore()),
+          onRetry: () => unawaited(_controller.loadMore(now: _clock())),
         ),
       );
     }
-    if (_loadingMore) {
+    if (state.loadingMore) {
       return const SizedBox(
         height: 84,
         child: DelayedSkeleton(
@@ -949,7 +752,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         ),
       );
     }
-    if (_hasMore) {
+    if (state.hasMore) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(
           SaldovoSpacing.md,
@@ -963,13 +766,16 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             Center(
               child: FilledButton.tonal(
                 key: const ValueKey<String>('transactions-load-more-button'),
-                onPressed: () => unawaited(_loadMore()),
+                onPressed: () => unawaited(_controller.loadMore(now: _clock())),
                 child: Text(l10n.transactionsLoadMore),
               ),
             ),
             const SizedBox(height: SaldovoSpacing.xs),
             Text(
-              l10n.transactionsLoadedMoreAvailable(_items.length, _pagesLoaded),
+              l10n.transactionsLoadedMoreAvailable(
+                state.items.length,
+                state.pagesLoaded,
+              ),
               key: const ValueKey<String>('transactions-footer'),
               textAlign: TextAlign.center,
               style: SaldovoTypography.rowDetail.copyWith(
@@ -989,7 +795,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         0,
       ),
       child: Text(
-        l10n.transactionsAllLoaded(_items.length),
+        l10n.transactionsAllLoaded(state.items.length),
         key: const ValueKey<String>('transactions-footer'),
         textAlign: TextAlign.center,
         style: SaldovoTypography.rowDetail.copyWith(

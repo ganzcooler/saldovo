@@ -63,6 +63,9 @@ void _layoutIsolateEntry(List<Object?> message) {
   try {
     final CsvParsedLayout layout = buildCsvParsedLayout(bytes, config);
     reply.send(<Object?>[1, layout]);
+    // The isolate must always reply to the parent port, including when a
+    // programming error escapes the work callback.
+    // ignore: avoid_catching_errors
   } on Object catch (error) {
     reply.send(<Object?>[2, error.toString()]);
   }
@@ -82,6 +85,9 @@ void _validationIsolateEntry(List<Object?> message) {
             },
     );
     reply.send(<Object?>[1, result]);
+    // The isolate must always reply to the parent port, including when a
+    // programming error escapes the work callback.
+    // ignore: avoid_catching_errors
   } on Object catch (error) {
     reply.send(<Object?>[2, error.toString()]);
   }

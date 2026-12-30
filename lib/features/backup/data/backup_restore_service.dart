@@ -92,7 +92,7 @@ class BackupRestoreService {
       rethrow;
     } on AppFailure {
       rethrow;
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'backup.restore_verify_failed',
         error: error,
@@ -134,7 +134,7 @@ class BackupRestoreService {
       rethrow;
     } on RestoreRecoveryFailure {
       rethrow;
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'backup.restore_execute_failed',
         error: error,

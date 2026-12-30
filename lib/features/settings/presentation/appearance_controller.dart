@@ -142,7 +142,7 @@ class AppearanceController extends _$AppearanceController {
             state = state.copyWith(writeError: null);
           }
         }
-      } on Object catch (error) {
+      } on Exception catch (error) {
         if (_isLatest(write.field, operation)) {
           _failed = write;
           state = write.revertIn(state, _persisted).copyWith(writeError: error);

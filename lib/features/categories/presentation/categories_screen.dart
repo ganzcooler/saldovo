@@ -71,7 +71,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       }
       setState(() => _busy = false);
       return true;
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return false;
       }
@@ -110,7 +110,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         cancelKey: const ValueKey<String>('category-archive-cancel'),
         confirmKey: const ValueKey<String>('category-archive-confirm'),
       );
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

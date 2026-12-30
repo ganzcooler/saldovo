@@ -29,7 +29,7 @@ class DeviceBackupRestoreStoragePreflight
         availableBytes: availableBytes,
         requiredBytes: estimatedBytes,
       );
-    } on Object {
+    } on Exception {
       return const BackupRestoreStoragePreflightResult.allowed();
     }
   }

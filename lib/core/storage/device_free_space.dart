@@ -30,7 +30,7 @@ Future<int?> readAvailableBytes(Directory directory) async {
       return null;
     }
     return availableKb * 1024;
-  } on Object {
+  } on ProcessException {
     return null;
   }
 }

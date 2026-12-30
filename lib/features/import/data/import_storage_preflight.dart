@@ -29,7 +29,7 @@ class DeviceImportStoragePreflight implements ImportStoragePreflight {
         availableBytes: availableBytes,
         requiredBytes: estimatedBytes,
       );
-    } on Object {
+    } on Exception {
       return const ImportStoragePreflightResult.allowed();
     }
   }
