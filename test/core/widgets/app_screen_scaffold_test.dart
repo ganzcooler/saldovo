@@ -42,4 +42,48 @@ void main() {
     );
     handle.dispose();
   });
+
+  testWidgets('wide screen caps and centers the body at screenMaxWidth', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1024, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpTestApp(
+      tester,
+      const AppScreenScaffold(
+        title: 'Konten',
+        child: SizedBox(
+          key: ValueKey<String>('scaffold-body'),
+          width: double.infinity,
+          height: double.infinity,
+        ),
+      ),
+    );
+    final Finder body = find.byKey(const ValueKey<String>('scaffold-body'));
+    expect(tester.getSize(body).width, 640);
+    expect(tester.getSize(body).height, greaterThan(600));
+    expect(tester.getCenter(body).dx, closeTo(512, 0.1));
+  });
+
+  testWidgets('phone-width screen keeps the body full width without overflow', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpTestApp(
+      tester,
+      const AppScreenScaffold(
+        title: 'Konten',
+        child: SizedBox(
+          key: ValueKey<String>('scaffold-body'),
+          width: double.infinity,
+          height: double.infinity,
+        ),
+      ),
+    );
+    final Finder body = find.byKey(const ValueKey<String>('scaffold-body'));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(body).width, 390);
+    expect(tester.getSize(body).height, greaterThan(600));
+  });
 }

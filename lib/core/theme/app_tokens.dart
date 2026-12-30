@@ -42,6 +42,7 @@ abstract final class SaldovoSizes {
   static const double progressHeight = 6;
   static const double progressRadius = 3;
   static const double contentMaxWidth = 420;
+  static const double screenMaxWidth = 640;
   static const double dockShadowBlur = 18;
   static const double dockShadowOffsetY = 7;
 }
