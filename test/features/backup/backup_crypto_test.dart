@@ -134,6 +134,77 @@ void main() {
     expect(result.mac, _hex('530f8afbc74536b9a963b4f1c4cb738b'));
   });
 
+  test('AES-256-GCM pre-validates key, nonce and MAC sizes', () async {
+    final Uint8List key = Uint8List(32);
+    final Uint8List nonce = Uint8List(12);
+    final Uint8List plaintext = Uint8List.fromList(<int>[1, 2, 3]);
+    final Uint8List aad = Uint8List(0);
+
+    Future<void> expectInvalidParameters(Future<Object?> future) async {
+      await expectLater(
+        future,
+        throwsA(
+          isA<CryptoFailure>().having(
+            (CryptoFailure e) => e.kind,
+            'kind',
+            CryptoFailureKind.invalidParameters,
+          ),
+        ),
+      );
+    }
+
+    await expectInvalidParameters(
+      encryptBackupAesGcm(
+        plaintext: plaintext,
+        keyBytes: Uint8List(31),
+        nonce: nonce,
+        aad: aad,
+      ),
+    );
+    await expectInvalidParameters(
+      encryptBackupAesGcm(
+        plaintext: plaintext,
+        keyBytes: key,
+        nonce: Uint8List(11),
+        aad: aad,
+      ),
+    );
+
+    final AesGcmResult valid = await encryptBackupAesGcm(
+      plaintext: plaintext,
+      keyBytes: key,
+      nonce: nonce,
+      aad: aad,
+    );
+    final Uint8List decrypted = await decryptBackupAesGcm(
+      ciphertext: valid.ciphertext,
+      mac: valid.mac,
+      keyBytes: key,
+      nonce: nonce,
+      aad: aad,
+    );
+    expect(decrypted, plaintext);
+
+    await expectInvalidParameters(
+      decryptBackupAesGcm(
+        ciphertext: valid.ciphertext,
+        mac: Uint8List(15),
+        keyBytes: key,
+        nonce: nonce,
+        aad: aad,
+      ),
+    );
+    await expectInvalidParameters(
+      decryptBackupAesGcm(
+        ciphertext: valid.ciphertext,
+        mac: valid.mac,
+        keyBytes: Uint8List(31),
+        nonce: nonce,
+        aad: aad,
+      ),
+    );
+  });
+
   test('NFC-normalized passphrases derive the same key', () async {
     final BackupKdfParameters parameters = BackupKdfProfile.minimum.parameters(
       salt: _fixedSalt,
