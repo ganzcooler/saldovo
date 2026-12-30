@@ -325,7 +325,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         repository: repository,
         transactionId: transaction.id,
       );
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

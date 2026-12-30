@@ -177,7 +177,7 @@ class _TransactionDetailSheetState
         };
         _loadingBalances = false;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -270,7 +270,7 @@ class _TransactionDetailSheetState
         return;
       }
       Navigator.of(context).pop(TransactionDetailDeleted(_transaction.id));
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -478,7 +478,7 @@ class _TransactionDetailSheetState
       _focusFirstError(<CaptureField, CaptureError>{
         mapped.field: mapped.error,
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

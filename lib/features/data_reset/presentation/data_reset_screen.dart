@@ -55,7 +55,7 @@ class _DataResetScreenState extends ConsumerState<DataResetScreen> {
     final bool enabled;
     try {
       enabled = await ref.read(appLockGateProvider).isEnabled();
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

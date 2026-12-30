@@ -379,7 +379,7 @@ void main() {
     expect(find.byType(ImportWizardScreen), findsNothing);
     expect(find.text(l10n.importFilePickError), findsNothing);
 
-    picker.error = StateError('picker failed');
+    picker.error = Exception('picker failed');
     await _tap(
       tester,
       find.byKey(const ValueKey<String>('import-select-file')),

@@ -44,7 +44,7 @@ class FakeSystemSettingsLauncher implements SystemSettingsLauncher {
     calls++;
     if (failNext) {
       failNext = false;
-      throw StateError('security settings unavailable');
+      throw Exception('security settings unavailable');
     }
   }
 }
@@ -64,7 +64,7 @@ class FakeAppLockAuthenticator implements AppLockAuthenticator {
   Future<bool> isDeviceLockAvailable() async {
     availabilityChecks++;
     if (failAvailabilityCheck) {
-      throw StateError('availability unavailable');
+      throw Exception('availability unavailable');
     }
     final Completer<bool>? pending = pendingAvailabilityCompleter;
     if (pending != null) {

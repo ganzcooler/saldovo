@@ -38,7 +38,7 @@ class _AppLockSecuritySettingsLinkState
     Object? error;
     try {
       await ref.read(systemSettingsLauncherProvider).openSecuritySettings();
-    } on Object catch (caught) {
+    } on Exception catch (caught) {
       error = caught;
     }
     if (!mounted) {

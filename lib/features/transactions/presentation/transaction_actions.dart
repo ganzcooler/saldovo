@@ -113,7 +113,7 @@ Future<void> _undoDelete({
         duration: const Duration(seconds: 2),
       ),
     );
-  } on Object catch (error) {
+  } on Exception catch (error) {
     messenger.removeCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
@@ -155,7 +155,7 @@ Future<void> openTransactionDetailById({
     final Transaction? transaction;
     try {
       transaction = await repository.getById(transactionId);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!context.mounted) {
         return;
       }

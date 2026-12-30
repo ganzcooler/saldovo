@@ -477,7 +477,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
         _errors = <_FormField, _FieldError>{mapped.field: mapped.error};
       });
       _focusFirstError(<_FormField, _FieldError>{mapped.field: mapped.error});
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

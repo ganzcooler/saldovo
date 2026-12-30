@@ -59,7 +59,7 @@ class _ImportHistoryScreenState extends ConsumerState<ImportHistoryScreen> {
         return;
       }
       ref.invalidate(importHistoryProvider);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }

@@ -67,7 +67,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
           View.of(context),
           message,
           Directionality.of(context),
-        ).catchError((Object _) {}),
+        ).onError<Exception>((Exception _, StackTrace _) {}),
       );
     }
     ScaffoldMessenger.of(context)

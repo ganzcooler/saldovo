@@ -696,7 +696,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
       await _commitSave(candidate, mode, now);
     } on ValidationFailure catch (failure) {
       _handleRepositoryValidationFailure(failure);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -752,7 +752,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
     );
     try {
       await repository.insert(transaction, now: now);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
@@ -879,7 +879,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
         message: l10n.captureDiscardedMessage,
         duration: const Duration(seconds: 2),
       );
-    } on Object {
+    } on Exception {
       _showInlineSnack(
         message: l10n.captureUndoFailed,
         transactionId: transactionId,
@@ -945,7 +945,7 @@ class _CaptureFormState extends ConsumerState<_CaptureForm> {
       await repository.softDelete(transactionId, clock().toUtc());
       refreshLedgerAfterMutation(container);
       messenger.removeCurrentSnackBar();
-    } on Object {
+    } on Exception {
       messenger.removeCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(

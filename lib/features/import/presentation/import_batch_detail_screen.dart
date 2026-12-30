@@ -94,7 +94,7 @@ class _ImportBatchDetailScreenState
           ..showSnackBar(SnackBar(content: Text(l10n.importUndoSuccess)));
       }
       return true;
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (mounted) {
         setState(() {
           _busy = false;
@@ -358,7 +358,7 @@ class _MappingSnapshotCard extends StatelessWidget {
     final ImportSnapshotView view;
     try {
       view = ImportSnapshotView.parse(raw);
-    } on Object {
+    } on Exception {
       return _Card(
         child: SelectableText(
           raw,

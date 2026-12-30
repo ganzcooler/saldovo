@@ -206,7 +206,7 @@ mixin _BudgetAmountSheet<T extends StatefulWidget> on State<T> {
         _saving = false;
         _saveError = failure;
       });
-    } on Object catch (error) {
+    } on Exception catch (error) {
       if (!mounted) {
         return;
       }
