@@ -16,6 +16,8 @@ import 'package:saldovo/features/transactions/domain/transaction.dart';
 import '../../helpers/database_fixture.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('SQLITE_FULL maps to StorageFailure.full, rolls back FTS and rows, and '
       'retry succeeds after space is available', () async {
     final AppDatabase db = AppDatabase(NativeDatabase.memory());

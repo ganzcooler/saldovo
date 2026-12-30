@@ -39,11 +39,11 @@ class DataResetService implements DataResetRunner {
         await fresh.ensureReady();
         await store.clearPending();
         return fresh;
-      } on Object {
+      } on Exception {
         if (fresh != null) {
           try {
             await fresh.close();
-          } on Object {
+          } on Exception {
             // Keep the original reset failure.
           }
         }

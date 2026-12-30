@@ -27,7 +27,7 @@ class LocalAuthAppLockAuthenticator implements AppLockAuthenticator {
           : AppLockAuthResult.canceled;
     } on LocalAuthException catch (error) {
       return _mapException(error.code);
-    } on Object {
+    } on Exception {
       return AppLockAuthResult.failed;
     }
   }

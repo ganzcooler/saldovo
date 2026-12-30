@@ -78,7 +78,7 @@ class BootstrapController extends _$BootstrapController {
   Future<void> _cleanupStaleBackupTemp() async {
     try {
       await ref.read(backupTempStoreProvider).cleanupStale();
-    } on Object {
+    } on Exception {
       // Cache cleanup must never block startup.
     }
   }
@@ -102,7 +102,7 @@ class BootstrapController extends _$BootstrapController {
           await ref
               .read(userPreferencesRepositoryProvider)
               .setOnboardingCompleted(true);
-        } on Object catch (error, stackTrace) {
+        } on Exception catch (error, stackTrace) {
           _logger.warning(
             'bootstrap.restore_onboarding_mark_failed',
             error: error,
@@ -120,7 +120,7 @@ class BootstrapController extends _$BootstrapController {
       ref.invalidate(allAccountsProvider);
       ref.invalidate(allCategoriesProvider);
       unawaited(_catchUpRecurring());
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'bootstrap.restore_refresh_failed',
         error: error,
@@ -156,7 +156,7 @@ class BootstrapController extends _$BootstrapController {
     final bool resetPending;
     try {
       resetPending = await ref.read(dataResetStoreProvider).isPending();
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.error(
         'bootstrap.reset_marker_read_failed',
         error: error,
@@ -209,11 +209,11 @@ class BootstrapController extends _$BootstrapController {
       state = BootstrapState.ready(
         onboardingCompleted: preferences.onboardingCompleted,
       );
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       if (fresh != null) {
         try {
           await fresh.close();
-        } on Object {
+        } on Exception {
           // Keep the original reset failure.
         }
       }
@@ -245,7 +245,7 @@ class BootstrapController extends _$BootstrapController {
           state = BootstrapState.emergency(error);
         }
         return;
-      } on Object catch (error, stackTrace) {
+      } on Exception catch (error, stackTrace) {
         _logger.error(
           'bootstrap.restore_recovery_failed',
           error: error,
@@ -287,13 +287,13 @@ class BootstrapController extends _$BootstrapController {
         onboardingCompleted: preferences.onboardingCompleted,
       );
       unawaited(_catchUpRecurring());
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.error('bootstrap.failed', error: error, stackTrace: stackTrace);
       if (database != null) {
         ref.read(databaseHolderProvider.notifier).clear();
         try {
           await database.close();
-        } on Object {
+        } on Exception {
           // The original failure is the meaningful diagnostic.
         }
       }

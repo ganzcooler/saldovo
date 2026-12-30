@@ -29,7 +29,7 @@ class DeviceBackupStoragePreflight implements BackupStoragePreflight {
         availableBytes: availableBytes,
         requiredBytes: estimatedBytes,
       );
-    } on Object {
+    } on Exception {
       return const BackupStoragePreflightResult.allowed();
     }
   }

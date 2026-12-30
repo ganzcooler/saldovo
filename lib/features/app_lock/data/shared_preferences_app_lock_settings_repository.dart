@@ -45,7 +45,7 @@ class SharedPreferencesAppLockSettingsRepository
         if (!enabledSaved || !timeoutSaved) {
           throw const _WriteFailed();
         }
-      } on Object {
+      } on Exception {
         try {
           await preferences.setBool(enabledKey, previousEnabled);
           if (previousTimeout == null) {
@@ -53,7 +53,7 @@ class SharedPreferencesAppLockSettingsRepository
           } else {
             await preferences.setInt(timeoutSecondsKey, previousTimeout);
           }
-        } on Object {
+        } on Exception {
           // Keep the original write failure.
         }
         rethrow;

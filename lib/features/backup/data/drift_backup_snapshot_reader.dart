@@ -55,7 +55,7 @@ class DriftBackupSnapshotReader implements BackupSnapshotReader {
         return pageCount * pageSize;
       }
       return 0;
-    } on Object {
+    } on Exception {
       return 0;
     }
   }

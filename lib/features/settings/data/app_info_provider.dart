@@ -23,7 +23,7 @@ Future<AppInfo?> appInfo(Ref ref) async {
     return null;
   } on PlatformException {
     return null;
-  } on Object catch (error, stackTrace) {
+  } on Exception catch (error, stackTrace) {
     AppLogger('app_info')
         .error('app_info.load_failed', error: error, stackTrace: stackTrace);
     return null;

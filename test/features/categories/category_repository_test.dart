@@ -93,18 +93,21 @@ void main() {
     );
   });
 
-  test('enforces case-insensitive uniqueness and maps read failures', () async {
-    await repo.insert(category(id: 'c1', name: 'Mobilität'));
-    await expectLater(
-      repo.insert(category(id: 'c2', name: '  MOBILITÄT ')),
-      throwsA(isA<StorageFailure>()),
-    );
-    final List<Category> all = await repo.getAll();
-    expect(all.single.id, 'c1');
+  test(
+    'enforces case-insensitive uniqueness and propagates closed-db errors',
+    () async {
+      await repo.insert(category(id: 'c1', name: 'Mobilität'));
+      await expectLater(
+        repo.insert(category(id: 'c2', name: '  MOBILITÄT ')),
+        throwsA(isA<StorageFailure>()),
+      );
+      final List<Category> all = await repo.getAll();
+      expect(all.single.id, 'c1');
 
-    await db.close();
-    await expectLater(repo.getById('c1'), throwsA(isA<StorageFailure>()));
-  });
+      await db.close();
+      await expectLater(repo.getById('c1'), throwsA(isA<StateError>()));
+    },
+  );
 
   group('create and updateDetails', () {
     test('rejects duplicates across active and archived categories', () async {

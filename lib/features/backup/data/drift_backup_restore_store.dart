@@ -95,7 +95,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
     );
     try {
       await fileSystem.writeJournal(paths.journal, journal);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       _logger.warning('backup.restore_journal_write_failed', error: error);
       throw _mapRawStorageError(error);
     }
@@ -128,7 +128,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       live = await readLiveDatabase();
       try {
         await live.customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
-      } on Object {
+      } on Exception {
         // Closing the connection still checkpoints; proceed carefully.
       }
       await live.close();
@@ -157,7 +157,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       journal = journal.withState(RestoreJournalState.done);
       try {
         await fileSystem.writeJournal(paths.journal, journal);
-      } on Object catch (error) {
+      } on Exception catch (error) {
         _logger.warning(
           'backup.restore_journal_done_write_failed',
           error: error,
@@ -167,7 +167,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       try {
         await fileSystem.deleteWithSidecars(paths.backup);
         await fileSystem.deleteJournal(paths.journal);
-      } on Object catch (error) {
+      } on Exception catch (error) {
         // The restore itself succeeded; next startup removes the done journal
         // and the pre-restore copy.
         _logger.warning('backup.restore_cleanup_failed', error: error);
@@ -176,7 +176,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
     } on BackupRestoreCancelled {
       await _cleanupOnCancellation(paths, staging, liveClosed: liveClosed);
       rethrow;
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       await _cleanupQuietly(staging);
       if (committed) {
         throw _mapRawStorageError(error);
@@ -201,7 +201,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       try {
         final AppDatabase reopened = await openDatabase(File(paths.live));
         await onDatabaseReplaced(reopened);
-      } on Object catch (rollbackError, rollbackStack) {
+      } on Exception catch (rollbackError, rollbackStack) {
         _logger.error(
           'backup.restore_rollback_failed',
           error: rollbackError,
@@ -233,7 +233,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
     try {
       await fileSystem.deleteWithSidecars(paths.staged);
       await fileSystem.deleteJournal(paths.journal);
-    } on Object {
+    } on Exception {
       // Next startup journal recovery finishes cleanup.
     }
   }
@@ -253,7 +253,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       if (replacement != null) {
         try {
           await replacement.close();
-        } on Object {
+        } on Exception {
           // Continue rollback.
         }
       }
@@ -279,7 +279,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       }
       final AppDatabase reopened = await openDatabase(File(paths.live));
       await onDatabaseReplaced(reopened);
-    } on Object catch (rollbackError) {
+    } on Exception catch (rollbackError) {
       _logger.error(
         'backup.restore_rollback_failed',
         error: rollbackError,
@@ -295,7 +295,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
     }
     try {
       await database.close();
-    } on Object {
+    } on Exception {
       // Best effort cleanup.
     }
   }
@@ -337,7 +337,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       });
     } on BackupRestoreCancelled {
       rethrow;
-    } on Object catch (error) {
+    } on Exception catch (error) {
       final Object unwrapped = error is DriftRemoteException
           ? error.remoteCause
           : error;
@@ -406,7 +406,7 @@ class DriftBackupRestoreStore implements BackupRestoreStore {
       await _verifyCounts(staging, plan);
     } on AppFailure {
       rethrow;
-    } on Object catch (error) {
+    } on Exception catch (error) {
       final Object unwrapped = error is DriftRemoteException
           ? error.remoteCause
           : error;

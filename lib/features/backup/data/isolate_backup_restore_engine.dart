@@ -21,7 +21,7 @@ void _enablePlatformCryptoInIsolate(Object? tokenValue) {
   try {
     BackgroundIsolateBinaryMessenger.ensureInitialized(tokenValue);
     FlutterCryptography.registerWith();
-  } on Object {
+  } on Exception {
     // Keep pure Dart crypto when platform channels are unavailable.
   }
 }
@@ -58,6 +58,9 @@ Future<void> _verifyIsolateEntry(Map<String, Object?> message) async {
     });
   } on CryptoFailure catch (error) {
     replyPort.send(<String, Object?>{'ok': false, 'kind': error.kind.name});
+    // The isolate must always reply to the parent port, including when a
+    // programming error escapes the work callback.
+    // ignore: avoid_catching_errors
   } on Object {
     replyPort.send(<String, Object?>{
       'ok': false,

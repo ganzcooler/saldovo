@@ -414,7 +414,7 @@ class DriftRecurringRepository
               return ruleInserted;
             });
             totalInserted += inserted;
-          } on Object catch (error, stackTrace) {
+          } on Exception catch (error, stackTrace) {
             failedRules++;
             _logger.error(
               'recurring.catchup_rule_failed',

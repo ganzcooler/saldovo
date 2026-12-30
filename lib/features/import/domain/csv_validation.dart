@@ -701,7 +701,7 @@ CsvValidatedRow _validateRecord({
         skipOnly: true,
         problems: problems,
       );
-    } on Object {
+    } on Exception {
       preview = null;
     }
     return build(

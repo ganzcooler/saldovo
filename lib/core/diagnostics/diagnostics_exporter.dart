@@ -99,7 +99,7 @@ class FileDiagnosticsExporter implements DiagnosticsExporter {
         );
       });
       return exportFile.path;
-    } on Object {
+    } on Exception {
       throw const StorageFailure();
     }
   }

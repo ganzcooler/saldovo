@@ -24,7 +24,7 @@ class DriftRestoreJournalRecovery implements BackupRestoreRecovery {
     RestoreJournal? journal;
     try {
       journal = await fileSystem.readJournal(paths.journal);
-    } on Object catch (error) {
+    } on Exception catch (error) {
       throw RestoreRecoveryFailure(cause: error);
     }
     if (journal == null) {
@@ -48,7 +48,7 @@ class DriftRestoreJournalRecovery implements BackupRestoreRecovery {
       }
     } on RestoreRecoveryFailure {
       rethrow;
-    } on Object catch (error) {
+    } on Exception catch (error) {
       throw RestoreRecoveryFailure(cause: error);
     }
   }
@@ -127,7 +127,7 @@ class DriftRestoreJournalRecovery implements BackupRestoreRecovery {
       await fileSystem.deleteJournal(paths.journal);
     } on RestoreRecoveryFailure {
       rethrow;
-    } on Object catch (error) {
+    } on Exception catch (error) {
       throw RestoreRecoveryFailure(cause: error);
     }
   }
@@ -162,13 +162,13 @@ class DriftRestoreJournalRecovery implements BackupRestoreRecovery {
       }
       await database.checkFtsIntegrity();
       return true;
-    } on Object {
+    } on Exception {
       return false;
     } finally {
       if (database != null) {
         try {
           await database.close();
-        } on Object {
+        } on Exception {
           // Verification result is already decided.
         }
       }

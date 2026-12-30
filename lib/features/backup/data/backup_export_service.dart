@@ -114,13 +114,13 @@ class BackupExportService {
       } finally {
         try {
           await tempStore.delete(prepared.path);
-        } on Object {
+        } on Exception {
           // Stale cache files are also cleaned on next app start.
         }
       }
     } on BackupExportCancelled {
       rethrow;
-    } catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'backup.export_failed',
         error: error,

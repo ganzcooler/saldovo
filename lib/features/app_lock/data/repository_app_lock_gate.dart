@@ -22,7 +22,7 @@ class RepositoryAppLockGate implements AppLockGate {
       return (await settingsRepository.read()).enabled;
     } on AppFailure {
       rethrow;
-    } on Object {
+    } on Exception {
       throw const StorageFailure();
     }
   }
@@ -33,7 +33,7 @@ class RepositoryAppLockGate implements AppLockGate {
       return await surfaceGuard.run(
         () => authenticator.authenticate(reason: reason),
       );
-    } on Object {
+    } on Exception {
       return AppLockAuthResult.failed;
     }
   }

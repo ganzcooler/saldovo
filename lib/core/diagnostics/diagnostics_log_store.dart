@@ -163,18 +163,18 @@ class DeviceDiagnosticsLogStore implements DiagnosticsLogStore {
       // restore every original file and its content.
       try {
         _copyDirectory(logsDirectory, backup);
-      } on Object {
+      } on FileSystemException {
         _deleteDirectoryQuietly(backup);
         throw const StorageFailure();
       }
       try {
         await _deleteDirectory(logsDirectory);
-      } on Object {
+      } on FileSystemException {
         bool restored = false;
         try {
           _copyDirectory(backup, logsDirectory, overwrite: true);
           restored = true;
-        } on Object {
+        } on FileSystemException {
           // Keep the original storage failure; keep the staged copy for
           // recovery when restoration itself fails.
         }
@@ -213,7 +213,7 @@ class DeviceDiagnosticsLogStore implements DiagnosticsLogStore {
       if (directory.existsSync()) {
         directory.deleteSync(recursive: true);
       }
-    } on Object {
+    } on FileSystemException {
       // Cleanup is best-effort; the live logs were already deleted/restored.
     }
   }

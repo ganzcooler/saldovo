@@ -247,7 +247,7 @@ class DriftImportRepository implements ImportRepository {
       rethrow;
     } on NotFoundFailure {
       rethrow;
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'import.commit_failed',
         error: error,
@@ -258,7 +258,7 @@ class DriftImportRepository implements ImportRepository {
     }
     try {
       await _db.optimize();
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'import.optimize_failed',
         error: error,
@@ -376,7 +376,7 @@ class DriftImportRepository implements ImportRepository {
       await guardStorage(
         () => _db.transaction(() => _insertBatchWithProblems(failed, problems)),
       );
-    } on Object catch (error, stackTrace) {
+    } on Exception catch (error, stackTrace) {
       _logger.warning(
         'import.record_failed_batch_failed',
         error: error,

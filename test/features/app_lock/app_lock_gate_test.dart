@@ -57,6 +57,6 @@ class _ThrowingAuthenticator implements AppLockAuthenticator {
 
   @override
   Future<AppLockAuthResult> authenticate({required String reason}) async {
-    throw StateError('unavailable');
+    throw Exception('unavailable');
   }
 }

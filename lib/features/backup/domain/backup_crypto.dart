@@ -213,7 +213,7 @@ Uint8List inflateBackupPayloadBounded(
     throw const CryptoFailure(kind: CryptoFailureKind.fileTooLarge);
   } on CryptoFailure {
     rethrow;
-  } on Object {
+  } on Exception {
     throw const CryptoFailure(kind: CryptoFailureKind.corrupt);
   }
 }
