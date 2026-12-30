@@ -54,6 +54,28 @@ class _ErrorRepository extends DriftTransactionRepository {
   }
 }
 
+class _LoadMoreErrorRepository extends DriftTransactionRepository {
+  _LoadMoreErrorRepository(super.db);
+
+  @override
+  Future<TransactionPage> listPage({
+    TransactionCursor? cursor,
+    int limit = 50,
+    TransactionListFilter? filter,
+    String? search,
+  }) {
+    if (cursor != null) {
+      return Future<TransactionPage>.error(StateError('programming error'));
+    }
+    return super.listPage(
+      cursor: cursor,
+      limit: limit,
+      filter: filter,
+      search: search,
+    );
+  }
+}
+
 class _DelayedPageRepository extends DriftTransactionRepository {
   _DelayedPageRepository(super.db);
 
@@ -277,11 +299,65 @@ void main() {
       throwsA(isA<StateError>()),
     );
 
-    final TransactionsState state = container.read(
-      transactionsControllerProvider,
-    );
+    TransactionsState state = container.read(transactionsControllerProvider);
     expect(state.listError, isNull);
+    expect(state.loadingInitial, isFalse);
+    expect(state.loadingMore, isFalse);
+    expect(state.reloading, isFalse);
+    expect(state.searchLoading, isFalse);
+
+    await expectLater(
+      controller.submitSearch('query', now: _fixedNow()),
+      throwsA(isA<StateError>()),
+    );
+    state = container.read(transactionsControllerProvider);
+    expect(state.searchLoading, isFalse);
+    expect(state.loadingInitial, isFalse);
+    expect(state.reloading, isFalse);
   });
+
+  test(
+    'loadMore programming error propagates and clears loadingMore',
+    () async {
+      await fx.addAccount(id: 'a', name: 'Giro');
+      for (int i = 0; i < 60; i++) {
+        final DateTime date = DateTime(
+          2026,
+          12,
+          18,
+        ).subtract(Duration(days: i));
+        await fx.addTransaction(
+          id: 'tx-$i',
+          accountId: 'a',
+          amountCents: 100 + i,
+          occurredAt:
+              '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+              '${date.day.toString().padLeft(2, '0')}T10:00',
+          title: 'Buchung $i',
+        );
+      }
+      final ProviderContainer container = createContainer(
+        _LoadMoreErrorRepository(db),
+      );
+      final TransactionsController controller = container.read(
+        transactionsControllerProvider.notifier,
+      );
+      await controller.initialize(now: _fixedNow());
+      expect(container.read(transactionsControllerProvider).hasMore, isTrue);
+
+      await expectLater(
+        controller.loadMore(now: _fixedNow()),
+        throwsA(isA<StateError>()),
+      );
+
+      final TransactionsState state = container.read(
+        transactionsControllerProvider,
+      );
+      expect(state.loadingMore, isFalse);
+      expect(state.loadMoreError, isNull);
+      expect(state.reloading, isFalse);
+    },
+  );
 
   test('disposing the container while a page is pending completes without '
       'mutating state', () async {

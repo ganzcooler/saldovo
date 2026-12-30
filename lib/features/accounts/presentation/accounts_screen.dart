@@ -42,6 +42,29 @@ class AccountsScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountsScreenState extends ConsumerState<AccountsScreen> {
+  late final AccountsActionController _actionController;
+
+  @override
+  void initState() {
+    super.initState();
+    _actionController = ref.read(accountsActionControllerProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _actionController.reset();
+    });
+  }
+
+  @override
+  void dispose() {
+    final AccountsActionController controller = _actionController;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.reset();
+    });
+    super.dispose();
+  }
+
   Future<void> _handleReorder({
     required List<Account> group,
     required int oldIndex,
@@ -110,13 +133,27 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         await controller.archive(
           account: account,
           archivedAt: widget.clock(),
-          confirm: () => confirmArchiveIfNeeded(
-            context: context,
-            countAffected: () =>
-                affectedRecurringRulesForAccountArchive(ref, account.id),
-            title: l10n.accountsArchiveDialogTitle,
-            body: balanceCents != 0 ? l10n.accountsArchiveDialogWarning : null,
-          ),
+          confirm: () async {
+            if (!mounted) {
+              return false;
+            }
+            try {
+              return await confirmArchiveIfNeeded(
+                context: context,
+                countAffected: () =>
+                    affectedRecurringRulesForAccountArchive(ref, account.id),
+                title: l10n.accountsArchiveDialogTitle,
+                body: balanceCents != 0
+                    ? l10n.accountsArchiveDialogWarning
+                    : null,
+              );
+            } on Exception {
+              if (!mounted) {
+                return false;
+              }
+              rethrow;
+            }
+          },
         );
       case _AccountsRowAction.restore:
         await controller.restore(account: account);

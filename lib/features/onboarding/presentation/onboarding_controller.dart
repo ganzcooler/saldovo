@@ -36,6 +36,10 @@ class OnboardingController extends _$OnboardingController {
         state = OnboardingState(error: error);
       }
       return false;
+    } finally {
+      if (ref.mounted && state.submitting) {
+        state = const OnboardingState();
+      }
     }
   }
 
@@ -49,11 +53,10 @@ class OnboardingController extends _$OnboardingController {
       if (ref.mounted) {
         state = const OnboardingState();
       }
-    } on Exception {
-      if (ref.mounted) {
+    } finally {
+      if (ref.mounted && state.submitting) {
         state = const OnboardingState();
       }
-      rethrow;
     }
   }
 }

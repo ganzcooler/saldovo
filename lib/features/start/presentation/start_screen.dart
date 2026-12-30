@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -719,8 +720,11 @@ class _AccountsGrid extends StatelessWidget {
             ((constraints.maxWidth + spacing) / (minCardWidth + spacing))
                 .floor()
                 .clamp(1, 4);
-        final double width =
+        final double rawWidth =
             (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        // Shave off rounding noise so the computed columns always fit on one
+        // run instead of wrapping due to floating-point multiplication.
+        final double width = math.max(0, rawWidth - 1e-6);
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,

@@ -387,7 +387,8 @@ class _MappingSnapshotCard extends StatelessWidget {
       return parts.isEmpty ? '—' : parts.join(' · ');
     }
 
-    final String? fallbackId = view.mapping['fallbackCategoryId'] as String?;
+    final Object? fallbackRaw = view.mapping['fallbackCategoryId'];
+    final String? fallbackId = fallbackRaw is String ? fallbackRaw : null;
     final String fallbackLabel = fallbackId == null
         ? l10n.captureWithoutCategory
         : (categoryNames[fallbackId] ?? fallbackId);

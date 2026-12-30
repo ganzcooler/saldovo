@@ -258,6 +258,22 @@ void main() {
     expect(firstCard.width, greaterThanOrEqualTo(140));
   });
 
+  testWidgets('accounts grid keeps three columns on fractional width', (
+    WidgetTester tester,
+  ) async {
+    for (int index = 0; index < 3; index++) {
+      final String id = String.fromCharCode('a'.codeUnitAt(0) + index);
+      await fx.addAccount(id: id, name: 'Konto $id', sortOrder: index);
+    }
+    await pumpStart(tester, surfaceSize: const Size(476.8, 800));
+
+    final Set<double> topDys = <double>{
+      for (final String id in <String>['a', 'b', 'c'])
+        tester.getTopLeft(find.byKey(ValueKey<String>('start-account-$id'))).dy,
+    };
+    expect(topDys, hasLength(1));
+  });
+
   testWidgets(
     'accounts grid stays single-column-safe at narrow width with large text',
     (WidgetTester tester) async {

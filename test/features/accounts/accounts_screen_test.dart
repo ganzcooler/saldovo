@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saldovo/core/database/app_database.dart';
@@ -7,11 +8,14 @@ import 'package:saldovo/core/l10n/l10n.dart';
 import 'package:saldovo/features/accounts/data/drift_account_repository.dart';
 import 'package:saldovo/features/accounts/domain/account.dart';
 import 'package:saldovo/features/accounts/presentation/account_form_screen.dart';
+import 'package:saldovo/features/accounts/presentation/accounts_action_controller.dart';
 import 'package:saldovo/features/accounts/presentation/accounts_screen.dart';
+import 'package:saldovo/features/recurring/data/drift_recurring_repository.dart';
 import 'package:saldovo/features/transactions/data/drift_transaction_repository.dart';
 import 'package:saldovo/features/transactions/domain/transaction.dart';
 
 import '../../helpers/controllable_account_repository.dart';
+import '../../helpers/controllable_recurring_repository.dart';
 import '../../helpers/database_fixture.dart';
 import '../../helpers/router_app.dart';
 
@@ -392,6 +396,57 @@ void main() {
         (await DriftAccountRepository(db).getById('a'))?.archivedAt,
         isNull,
       );
+    },
+  );
+
+  testWidgets(
+    'stale confirmation error is cleared after leaving and reopening accounts',
+    (WidgetTester tester) async {
+      await fx.addAccount(id: 'a', name: 'Giro');
+      final DriftTransactionRepository transactions =
+          DriftTransactionRepository(db);
+      final ControllableRecurringRepository recurring =
+          ControllableRecurringRepository(
+            DriftRecurringRepository(db, transactions),
+          )..failGetAll = true;
+      final router = await pumpRouterApp(
+        tester,
+        db,
+        initialLocation: '/more/entry/accounts',
+        transactionRepository: transactions,
+        recurringRepository: recurring,
+      );
+      final AppLocalizations l10n = await _l10n();
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(AccountsScreen)),
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('account-overflow-a')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.actionArchive));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.errorStorage), findsOneWidget);
+
+      router.go('/more');
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountsScreen), findsNothing);
+      expect(
+        await container.read(accountsActionControllerProvider.notifier).retry(),
+        isFalse,
+      );
+      expect(
+        container.read(accountsActionControllerProvider).actionError,
+        isNull,
+      );
+
+      router.go('/more/entry/accounts');
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountsScreen), findsOneWidget);
+      expect(find.text(l10n.errorStorage), findsNothing);
+      expect(find.text(l10n.actionRetry), findsNothing);
+      expect(tester.takeException(), isNull);
     },
   );
 

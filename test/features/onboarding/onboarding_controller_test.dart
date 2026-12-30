@@ -13,10 +13,15 @@ class _RecordingOnboardingRepository implements OnboardingRepository {
   AccountOpening? lastOpening;
   bool failSkip = false;
   bool failAccount = false;
+  bool crashSkip = false;
+  bool crashAccount = false;
 
   @override
   Future<void> completeWithAccount(AccountOpening opening) async {
     lastOpening = opening;
+    if (crashAccount) {
+      throw StateError('programming error');
+    }
     if (failAccount) {
       throw const StorageFailure();
     }
@@ -25,6 +30,9 @@ class _RecordingOnboardingRepository implements OnboardingRepository {
   @override
   Future<void> completeWithoutAccount() async {
     skipCalls++;
+    if (crashSkip) {
+      throw StateError('programming error');
+    }
     if (failSkip) {
       throw const StorageFailure();
     }
@@ -108,6 +116,47 @@ void main() {
       final OnboardingState state = container.read(
         onboardingControllerProvider,
       );
+      expect(state.submitting, isFalse);
+      expect(state.error, isNull);
+    },
+  );
+
+  test('skip programming error propagates and clears submitting', () async {
+    repo.crashSkip = true;
+    final OnboardingController controller = container.read(
+      onboardingControllerProvider.notifier,
+    );
+
+    await expectLater(controller.skip(), throwsA(isA<StateError>()));
+
+    final OnboardingState state = container.read(onboardingControllerProvider);
+    expect(repo.skipCalls, 1);
+    expect(state.submitting, isFalse);
+    expect(state.error, isNull);
+  });
+
+  test(
+    'completeWithAccount programming error propagates and clears submitting',
+    () async {
+      const AccountOpening opening = AccountOpening(
+        name: 'Girokonto',
+        type: AccountType.asset,
+        icon: AccountIcon.bank,
+      );
+      repo.crashAccount = true;
+      final OnboardingController controller = container.read(
+        onboardingControllerProvider.notifier,
+      );
+
+      await expectLater(
+        controller.completeWithAccount(opening),
+        throwsA(isA<StateError>()),
+      );
+
+      final OnboardingState state = container.read(
+        onboardingControllerProvider,
+      );
+      expect(repo.lastOpening, opening);
       expect(state.submitting, isFalse);
       expect(state.error, isNull);
     },

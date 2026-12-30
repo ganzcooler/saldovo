@@ -152,6 +152,20 @@ class TransactionsController extends _$TransactionsController {
         listError: error,
         searchLoading: false,
       );
+    } finally {
+      if (ref.mounted &&
+          generation == _generation &&
+          (state.loadingInitial ||
+              state.loadingMore ||
+              state.reloading ||
+              state.searchLoading)) {
+        state = state.copyWith(
+          loadingInitial: false,
+          loadingMore: false,
+          reloading: false,
+          searchLoading: false,
+        );
+      }
     }
   }
 
@@ -212,6 +226,10 @@ class TransactionsController extends _$TransactionsController {
         return;
       }
       state = state.copyWith(loadingMore: false, loadMoreError: error);
+    } finally {
+      if (ref.mounted && generation == _generation && state.loadingMore) {
+        state = state.copyWith(loadingMore: false);
+      }
     }
   }
 

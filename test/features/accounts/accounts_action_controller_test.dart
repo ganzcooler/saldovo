@@ -13,17 +13,31 @@ import 'package:saldovo/features/transactions/data/drift_transaction_repository.
 import '../../helpers/controllable_account_repository.dart';
 import '../../helpers/database_fixture.dart';
 
+class _ErroringAccountRepository extends ControllableAccountRepository {
+  _ErroringAccountRepository(super.delegate);
+
+  bool failArchiveWithError = false;
+
+  @override
+  Future<void> archive({required String id, required DateTime archivedAt}) {
+    if (failArchiveWithError) {
+      return Future<void>.error(StateError('programming error'));
+    }
+    return super.archive(id: id, archivedAt: archivedAt);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late DbFixture fx;
-  late ControllableAccountRepository repo;
+  late _ErroringAccountRepository repo;
   late ProviderContainer container;
 
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
     await db.ensureReady();
     fx = DbFixture(db);
-    repo = ControllableAccountRepository(
+    repo = _ErroringAccountRepository(
       DriftAccountRepository(db, transactions: DriftTransactionRepository(db)),
     );
     container = ProviderContainer(
@@ -192,5 +206,65 @@ void main() {
       (await DriftAccountRepository(db).getById('a'))?.archivedAt,
       isNotNull,
     );
+  });
+
+  test('reset clears error and retry state', () async {
+    final Account account = await fx.addAccount(id: 'a', name: 'Giro');
+    int confirmCalls = 0;
+    final AccountsActionController controller = container.read(
+      accountsActionControllerProvider.notifier,
+    );
+
+    expect(
+      await controller.archive(
+        account: account,
+        archivedAt: DateTime.utc(2026, 12, 30),
+        confirm: () async {
+          confirmCalls++;
+          throw const StorageFailure();
+        },
+      ),
+      isFalse,
+    );
+    expect(
+      container.read(accountsActionControllerProvider).actionError,
+      isA<StorageFailure>(),
+    );
+
+    controller.reset();
+
+    final AccountsActionState state = container.read(
+      accountsActionControllerProvider,
+    );
+    expect(state.busy, isFalse);
+    expect(state.actionError, isNull);
+    expect(await controller.retry(), isFalse);
+    expect(confirmCalls, 1);
+    expect((await DriftAccountRepository(db).getById('a'))?.archivedAt, isNull);
+  });
+
+  test('programming error propagates and clears busy state', () async {
+    final Account account = await fx.addAccount(id: 'a', name: 'Giro');
+    repo.failArchiveWithError = true;
+    final AccountsActionController controller = container.read(
+      accountsActionControllerProvider.notifier,
+    );
+
+    await expectLater(
+      controller.archive(
+        account: account,
+        archivedAt: DateTime.utc(2026, 12, 30),
+        confirm: () async => true,
+      ),
+      throwsA(isA<StateError>()),
+    );
+
+    final AccountsActionState state = container.read(
+      accountsActionControllerProvider,
+    );
+    expect(state.busy, isFalse);
+    expect(state.actionError, isNull);
+    expect(await controller.retry(), isFalse);
+    expect((await DriftAccountRepository(db).getById('a'))?.archivedAt, isNull);
   });
 }

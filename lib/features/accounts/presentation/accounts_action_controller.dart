@@ -24,6 +24,15 @@ class AccountsActionController extends _$AccountsActionController {
   @override
   AccountsActionState build() => const AccountsActionState();
 
+  /// Clears stored action error/retry state owned by the previous screen.
+  void reset() {
+    if (!ref.mounted) {
+      return;
+    }
+    state = const AccountsActionState();
+    _retryAction = null;
+  }
+
   Future<bool> reorder({
     required List<Account> group,
     required int oldIndex,
@@ -127,6 +136,10 @@ class AccountsActionController extends _$AccountsActionController {
       state = state.copyWith(busy: false, actionError: error);
       _retryAction = () => _runAction(operation);
       return false;
+    } finally {
+      if (ref.mounted && state.busy) {
+        state = state.copyWith(busy: false);
+      }
     }
   }
 }

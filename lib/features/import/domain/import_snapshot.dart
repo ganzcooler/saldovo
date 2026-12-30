@@ -38,6 +38,8 @@ Map<String, Object?> csvMappingToJson(CsvImportMapping mapping) {
 
 int? _intOrNull(Object? value) => value is int ? value : null;
 
+String? _stringOrNull(Object? value) => value is String ? value : null;
+
 DirectionalColumnMapping _directionalFromJson(Object? raw) {
   if (raw is! Map) {
     return const DirectionalColumnMapping();
@@ -163,8 +165,8 @@ class ImportSnapshotView {
       headerLine: decoded['headerline'] is int
           ? decoded['headerline']! as int
           : null,
-      dateFormat: decoded['dateFormat'] as String?,
-      numberFormat: decoded['numberFormat'] as String?,
+      dateFormat: _stringOrNull(decoded['dateFormat']),
+      numberFormat: _stringOrNull(decoded['numberFormat']),
       columns: columns,
       mapping: mapping,
       raw: raw,
