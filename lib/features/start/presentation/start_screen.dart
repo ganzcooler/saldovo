@@ -714,7 +714,13 @@ class _AccountsGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         const double spacing = SaldovoSpacing.sm;
-        final double width = (constraints.maxWidth - spacing) / 2;
+        const double minCardWidth = 140;
+        final int columns =
+            ((constraints.maxWidth + spacing) / (minCardWidth + spacing))
+                .floor()
+                .clamp(1, 4);
+        final double width =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,
